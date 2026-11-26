@@ -6404,6 +6404,26 @@ WINDOWS_AND_MAC_EXISTING_USERS_NOT_SYNCING = NimbusTargetingConfig(
     application_choice_names=(Application.DESKTOP.name,),
 )
 
+WINDOWS_AND_MAC_EXISTING_USERS_WITHOUT_BACKUPS = NimbusTargetingConfig(
+    name="Existing users on Windows or Mac without backups",
+    slug="windows_and_mac_existing_users_without_backups",
+    description=(
+        "Existing users with a profile age of at least 28 days, on Windows or "
+        "Mac, without enterprise policies, without backups enabled, and "
+        "without having backups intentionally disabled."
+    ),
+    targeting=(
+        f"{PROFILE28DAYS} && {NO_ENTERPRISE_MAC_WINDOWS_ONLY.targeting} && "
+        "('browser.backup.enabled'|preferenceValue) && "
+        "(!'browser.backup.scheduled.enabled'|preferenceValue) && "
+        "(!'browser.backup.scheduled.user-disabled'|preferenceValue)"
+    ),
+    desktop_telemetry="",
+    sticky_required=False,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
 WREXHAM_REPACK_USERS = NimbusTargetingConfig(
     name="Existing users of the Wrexham partner repack.",
     slug="wrexham_repack_users",
