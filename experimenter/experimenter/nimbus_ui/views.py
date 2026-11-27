@@ -1153,19 +1153,24 @@ class NimbusFeaturesView(TemplateView):
                 )
             )
 
-            schema_cache = []
+            parsed_schemas = []
             for schema in schemas:
-                schema_cache.append(json.loads(schema.schema))
+                try:
+                    parsed_schemas.append(
+                        (schema, schema.schema, json.loads(schema.schema))
+                    )
+                except (TypeError, ValueError):
+                    parsed_schemas.append((schema, '"{}"', {}))
 
             # Pair each schema with its previous version
-            for i, schema in enumerate(schemas):
-                current_json = schema.schema
-                previous_json = schemas[i + 1].schema if i + 1 < len(schemas) else '"{}"'
-
-                if i + 1 < len(schemas):
+            for (schema, current_json, current_schema), previous in zip(
+                parsed_schemas, [*parsed_schemas[1:], None]
+            ):
+                if previous is not None:
+                    _, previous_json, previous_schema = previous
                     diff = DeepDiff(
-                        schema_cache[i + 1],
-                        schema_cache[i],
+                        previous_schema,
+                        current_schema,
                         ignore_order=True,
                     )
 
@@ -1190,6 +1195,7 @@ class NimbusFeaturesView(TemplateView):
                     if total_changes > 0:
                         schemas_with_changes += 1
                 else:
+                    previous_json = '"{}"'
                     total_changes = 0
                     size_label = labels["first_version"]
 
