@@ -22,5 +22,5 @@ def get_branch_errors(validation_errors, is_reference, branch_index):
     treatment_branches = validation_errors.get("treatment_branches", [])
     try:
         return treatment_branches[branch_index]
-    except (IndexError, TypeError):
+    except (KeyError, IndexError, TypeError):
         return {}
