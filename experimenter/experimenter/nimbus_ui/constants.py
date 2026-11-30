@@ -205,9 +205,9 @@ Optional - We expect this to <describe impact> on <core metric>.
     STICKY_ENROLLMENT_DESCRIPTION = (
         "Clients remain enrolled even if they no longer meet the targeting."
     )
-    LOCALIZED_ROLLOUT_LABEL = "Does this rollout use off-train localizations?"
-    LOCALIZED_ROLLOUT_DESCRIPTION = (
-        "For rollouts with user-facing text that Firefox doesn't already translate."
+    LOCALIZED_DELIVERY_LABEL = "Does this delivery use off-train localizations?"
+    LOCALIZED_DELIVERY_DESCRIPTION = (
+        "For deliveries with user-facing text that Firefox doesn't already translate."
     )
     TIMELINE_TOOLTIPS = {
         "Draft": (
@@ -519,9 +519,9 @@ Optional - We expect this to <describe impact> on <core metric>.
     ERROR_ROLLOUT_PLAN_FIX_ERRORS = (
         "Resolve the highlighted errors above before saving this plan."
     )
-    ROLLOUT_APPLICATION_TOOLTIP = (
-        "Rollouts can only target one Application at a time. Application can "
-        "not be changed after a rollout is created."
+    DELIVERY_APPLICATION_TOOLTIP = (
+        "Deliveries can only target one application at a time. Application can "
+        "not be changed after a delivery is created."
     )
     ROLLOUT_REVIEW_PENDING_TOOLTIP = "A review is currently pending."
     ROLLOUT_NO_NEXT_PHASE_TOOLTIP = "There is no further phase to start."

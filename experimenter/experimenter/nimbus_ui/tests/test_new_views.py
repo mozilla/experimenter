@@ -779,10 +779,7 @@ class NewViewTestMixin:
         self.assertIsInstance(response.context["form"], form_class)
         self.assertEqual(
             response.context["cancel_url"],
-            reverse(
-                "new-nimbus-ui-rollout-detail",
-                kwargs={"slug": response.context["experiment"].slug},
-            ),
+            response.context["experiment"].get_new_ui_detail_url(),
         )
 
     def overview_data(self, experiment, documentation_link=None, **overrides):
@@ -842,6 +839,59 @@ class NewViewTestMixin:
         }
         data.update(overrides)
         return data
+
+
+class TestNimbusNewExperimentDetailView(AuthTestCase):
+    def get_detail_url(self, experiment):
+        return reverse(
+            "new-nimbus-ui-experiment-detail", kwargs={"slug": experiment.slug}
+        )
+
+    @parameterized.expand(
+        [
+            ({"is_rollout": True},),
+            (
+                {
+                    "is_rollout": False,
+                    "is_firefox_labs_opt_in": True,
+                    "firefox_labs_title": "test-fx-labs-title",
+                    "firefox_labs_description": "test-fx-labs-description",
+                    "firefox_labs_group": "group",
+                },
+            ),
+        ]
+    )
+    def test_returns_404_for_ineligible_deliveries(self, factory_vals):
+        experiment = NimbusExperimentFactory.create(**factory_vals)
+
+        response = self.client.get(self.get_detail_url(experiment))
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_renders_experiment_detail(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED
+        )
+
+        response = self.client.get(self.get_detail_url(experiment))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "new/experiments/experiment_detail.html")
+        self.assertEqual(response.context["experiment"], experiment)
+
+    def test_old_experiment_detail_page_unchanged(self):
+        experiment = NimbusExperimentFactory.create(is_rollout=False)
+
+        response = self.client.get(
+            reverse("nimbus-ui-detail", kwargs={"slug": experiment.slug})
+        )
+
+        self.assertEqual(
+            experiment.get_detail_url(),
+            reverse("nimbus-ui-detail", kwargs={"slug": experiment.slug}),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "nimbus_experiments/detail.html")
 
 
 class TestNimbusRolloutDetailView(AuthTestCase):
@@ -2268,7 +2318,8 @@ class TestNewRisksUpdateView(NewViewTestMixin, AuthTestCase):
 
     def test_get_returns_edit_form_for_draft(self):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.CREATED
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=True,
         )
 
         response = self.client.get(
@@ -2418,6 +2469,7 @@ class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):
             NimbusExperimentFactory.Lifecycles.CREATED,
             application=NimbusExperiment.Application.FENIX,
             is_first_run=True,
+            is_rollout=True,
         )
 
         response = self.client.get(
@@ -2456,6 +2508,7 @@ class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):
             application=NimbusExperiment.Application.FENIX,
             is_first_run=False,
             proposed_release_date=None,
+            is_rollout=True,
         )
 
         response = self.client.post(
@@ -2510,7 +2563,7 @@ class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, NimbusUIConstants.LOCALIZED_ROLLOUT_LABEL)
+        self.assertContains(response, NimbusUIConstants.LOCALIZED_DELIVERY_LABEL)
         self.assertContains(response, 'id="id_is_localized"')
 
     def test_get_explains_what_a_localized_rollout_is(self):
@@ -2525,7 +2578,7 @@ class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(
-            response, escape(NimbusUIConstants.LOCALIZED_ROLLOUT_DESCRIPTION)
+            response, escape(NimbusUIConstants.LOCALIZED_DELIVERY_DESCRIPTION)
         )
         self.assertContains(
             response, NimbusUIConstants.AUDIENCE_PAGE_LINKS["localization_url"]
@@ -4779,13 +4832,35 @@ class TestNewCloneView(AuthTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.headers["HX-Redirect"],
-            reverse("nimbus-ui-detail", kwargs={"slug": "test-experiment-copy"}),
+            reverse(
+                "new-nimbus-ui-experiment-detail", kwargs={"slug": "test-experiment-copy"}
+            ),
         )
         experiment = NimbusExperiment.objects.get(slug="test-experiment-copy")
         self.assertEqual(experiment.application, NimbusExperiment.Application.DESKTOP)
         self.assertEqual(experiment.owner, self.user)
         self.assertEqual(
             experiment.firefox_min_version, NimbusExperiment.Version.FIREFOX_120
+        )
+
+    def test_post_clones_rollout_and_redirects_to_rollout_detail(self):
+        rollout = NimbusExperimentFactory.create(
+            slug="test-rollout",
+            is_rollout=True,
+            application="firefox-desktop",
+            firefox_min_version=NimbusExperiment.Version.FIREFOX_120,
+        )
+
+        response = self.client.post(
+            reverse("nimbus-ui-new-clone", kwargs={"slug": rollout.slug}),
+            {"owner": self.user, "name": "Test Rollout Copy"},
+            headers={"Hx-Request": "true"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.headers["HX-Redirect"],
+            reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": "test-rollout-copy"}),
         )
 
     def test_form_invalid_renders_with_experiment_context(self):

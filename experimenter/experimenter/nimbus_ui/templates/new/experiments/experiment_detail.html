@@ -1,0 +1,26 @@
+{% extends "new/common/base.html" %}
+
+{% load static %}
+{% load nimbus_extras nimbus_devtools %}
+
+{% block title %}{{ experiment.name }}{% endblock %}
+{% block sidebar %}
+  {% include "new/experiments/sidebar.html" with experiment=experiment %}
+
+{% endblock sidebar %}
+{% block promote_option %}
+{% endblock promote_option %}
+{% block promote_modal %}
+{% endblock promote_modal %}
+{% block main_content %}
+  {% devtools_integration experiment "experiment" %}
+  <div id="ExperimentSummary" class="d-flex flex-column gap-4">
+    {% include "new/common/audience_overlap_warnings.html" %}
+    {% include "new/rollouts/detail_card.html" with card_id="overview" title="Overview" show_edit_btn=experiment.is_draft body_template="new/rollouts/overview/card.html" %}
+    {% include "new/rollouts/detail_card.html" with card_id="audience" title="Audience" show_edit_btn=experiment.is_draft body_template="new/rollouts/audience/card.html" %}
+    {% include "new/rollouts/detail_card.html" with card_id="signoff" title="Sign-Offs" show_edit_btn=True body_template="new/rollouts/signoff/card.html" %}
+    {% include "new/rollouts/detail_card.html" with card_id="risks" title="Risks" show_edit_btn=experiment.is_draft body_template="new/rollouts/risks/card.html" %}
+    {% include "new/rollouts/detail_card.html" with card_id="qa" title="Quality Assurance Checks (QA)" show_edit_btn=True body_template="new/rollouts/qa/card.html" %}
+
+  </div>
+{% endblock %}

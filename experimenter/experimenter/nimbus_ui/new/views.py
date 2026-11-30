@@ -72,7 +72,7 @@ def trigger_toast(response, toast_id, **events):
 class OldRolloutUIRedirectMixin:
     def get_old_rollout_ui_redirect_url(self):
         experiment = self.get_object()
-        if experiment.is_rollout and not experiment.uses_new_rollout_ui:
+        if not experiment.uses_new_ui:
             return experiment.get_detail_url()
         return None
 
@@ -82,6 +82,9 @@ class OldRolloutUIRedirectMixin:
             response.headers["HX-Redirect"] = redirect_url
             return response
         return HttpResponseRedirect(redirect_url)
+
+    def get_success_redirect_url(self):
+        return self.object.get_detail_url()
 
     def get(self, request, *args, **kwargs):
         if redirect_url := self.get_old_rollout_ui_redirect_url():
@@ -94,7 +97,7 @@ class OldRolloutUIRedirectMixin:
 
         response = super().post(request, *args, **kwargs)
         if response.status_code == 302:
-            return self.htmx_redirect(self.object.get_detail_url())
+            return self.htmx_redirect(self.get_success_redirect_url())
         return response
 
 
@@ -462,18 +465,35 @@ class NimbusRolloutDetailView(
         )
 
 
+class NimbusNewExperimentDetailView(
+    PrefetchExperimentQuerysetMixin,
+    RolloutSetupProgressMixin,
+    NimbusExperimentViewMixin,
+    CloneExperimentFormMixin,
+    DetailView,
+):
+    template_name = "new/experiments/experiment_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(build_experiment_context(self.object))
+        return context
+
+    def get_queryset(self):
+        return (
+            super().get_queryset().filter(is_rollout=False, is_firefox_labs_opt_in=False)
+        )
+
+
 class CardMixin:
     form_class: type[forms.ModelForm]
     template_name = None
-    cancel_url_name = "new-nimbus-ui-rollout-detail"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         if not isinstance(kwargs.get("form"), self.form_class):
             context["form"] = self.form_class(instance=self.object)
-        context["cancel_url"] = reverse(
-            self.cancel_url_name, kwargs={"slug": self.object.slug}
-        )
+        context["cancel_url"] = self.object.get_new_ui_detail_url()
         return context
 
 
@@ -984,9 +1004,15 @@ class NewCloneView(
     def get_context_data(self, **kwargs):
         return super().get_context_data(experiment=self.get_object(), **kwargs)
 
+    def get_success_redirect_url(self):
+        return self.object.get_new_ui_detail_url()
+
 
 class NewPromoteToExperimentView(NewCloneView):
     form_class = NimbusRolloutPromoteToExperimentForm
+
+    def get_success_redirect_url(self):
+        return super(NewCloneView, self).get_success_redirect_url()
 
 
 class NewToggleArchiveView(

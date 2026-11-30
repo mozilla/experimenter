@@ -2,7 +2,7 @@
 
 {% block card %}
   <div id="rollout-audience-body"
-       hx-get="{% url 'new-nimbus-ui-rollout-detail' experiment.slug %}"
+       hx-get="{{ experiment.get_new_ui_detail_url }}"
        hx-trigger="rolloutSaved from:body"
        hx-select="#rollout-audience-body"
        hx-swap="outerHTML"
@@ -246,7 +246,7 @@
         {# First run #}
         <div class="col-6 col-lg-4 col-xxl-3 order-1">
           <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
-            <div class="small text-secondary mb-1">First Run Rollout</div>
+            <div class="small text-secondary mb-1">First Run {{ experiment.is_rollout|yesno:"Rollout,Experiment" }}</div>
             {% if experiment.is_first_run %}
               <div class="text-body">
                 <i id="rollout-audience-first-run" class="fas fa-check text-success"></i> Yes
@@ -276,7 +276,7 @@
       {# Localization #}
       <div class="col-6 col-lg-4 col-xxl-3 order-1">
         <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
-          <div class="small text-secondary mb-1">{{ NimbusUIConstants.LOCALIZED_ROLLOUT_LABEL }}</div>
+          <div class="small text-secondary mb-1">{{ NimbusUIConstants.LOCALIZED_DELIVERY_LABEL }}</div>
           {% if experiment.is_localized %}
             <div class="text-body">
               <i id="rollout-audience-localized" class="fas fa-check text-success"></i> Yes
