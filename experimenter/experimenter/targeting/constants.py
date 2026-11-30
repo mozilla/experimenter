@@ -103,6 +103,7 @@ PROFILELESSTHAN2DAYS = "(currentDate|date - profileAgeCreated|date) / 3600000 < 
 PROFILE2DAYS = "(currentDate|date - profileAgeCreated|date) / 3600000 >= 48"
 PROFILEMORETHAN7DAYS = "(currentDate|date - profileAgeCreated|date) / 86400000 > 7"
 PROFILEMORETHAN14DAYS = "(currentDate|date - profileAgeCreated|date) / 86400000 > 14"
+PROFILE90DAYS = "(currentDate|date - profileAgeCreated|date) / 86400000 >= 90"
 PROFILE1TO2DAYS = (
     "(currentDate|date - profileAgeCreated|date) / 86400000 > 1"
     " && (currentDate|date - profileAgeCreated|date) / 86400000 < 3"
@@ -1987,6 +1988,42 @@ CORE_USER_HAS_DEFAULT_NEED_PIN = NimbusTargetingConfig(
     targeting=f"{CORE_USER_NEED_PIN.targeting} && isDefaultBrowser",
     desktop_telemetry="",
     sticky_required=False,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
+OCCASIONAL_USER_URIS = NimbusTargetingConfig(
+    name="Occasionals (4-11 active days in past 28, profile 90+ days)",
+    slug="occasional_user_uris_profile_90_days",
+    description=(
+        "Between 4 and 11 days of activity in the past 28 days, "
+        "with a profile age of at least 90 days"
+    ),
+    targeting=(
+        f"{PROFILE90DAYS} "
+        "&& userMonthlyActivity|length >= 4 "
+        "&& userMonthlyActivity|length <= 11"
+    ),
+    desktop_telemetry="",
+    sticky_required=True,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
+DROP_IN_USER_URIS = NimbusTargetingConfig(
+    name="Drop-ins (1-3 active days in past 28, profile 90+ days)",
+    slug="drop_in_user_uris_profile_90_days",
+    description=(
+        "Between 1 and 3 days of activity in the past 28 days, "
+        "with a profile age of at least 90 days"
+    ),
+    targeting=(
+        f"{PROFILE90DAYS} "
+        "&& userMonthlyActivity|length >= 1 "
+        "&& userMonthlyActivity|length <= 3"
+    ),
+    desktop_telemetry="",
+    sticky_required=True,
     is_first_run_required=False,
     application_choice_names=(Application.DESKTOP.name,),
 )
