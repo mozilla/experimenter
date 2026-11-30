@@ -25,3 +25,35 @@ class TestFixIndonesianLanguageCodeMigration(MigratorTestCase):
         # Check that other languages were not affected
         polish = Language.objects.get(name="Polish")
         self.assertEqual(polish.code, "pl")
+
+
+class TestAddKosovoCountryMigration(MigratorTestCase):
+    migrate_from = ("base", "0008_alter_siteflag_name")
+    migrate_to = ("base", "0009_add_kosovo_country")
+
+    def prepare(self):
+        Country = self.old_state.apps.get_model("base", "Country")
+        Country.objects.create(name="Poland", code="PL")
+
+    def test_migration(self):
+        Country = self.new_state.apps.get_model("base", "Country")
+
+        kosovo = Country.objects.get(code="XK")
+        self.assertEqual(kosovo.name, "Kosovo")
+        self.assertEqual(kosovo.id, 250)
+        self.assertEqual(Country.objects.filter(code="PL").count(), 1)
+
+
+class TestAddKosovoCountryMigrationAlreadyExists(MigratorTestCase):
+    migrate_from = ("base", "0008_alter_siteflag_name")
+    migrate_to = ("base", "0009_add_kosovo_country")
+
+    def prepare(self):
+        Country = self.old_state.apps.get_model("base", "Country")
+        Country.objects.create(name="Kosovo (old)", code="XK")
+
+    def test_migration(self):
+        Country = self.new_state.apps.get_model("base", "Country")
+
+        self.assertEqual(Country.objects.filter(code="XK").count(), 1)
+        self.assertEqual(Country.objects.get(code="XK").name, "Kosovo")

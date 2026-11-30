@@ -1049,8 +1049,10 @@ class NimbusExperimentFactory(factory.django.DjangoModelFactory):
             # Simple build, do nothing.
             return
 
-        if extracted is None and Country.objects.exists():
-            extracted = Country.objects.all()[:3]
+        # Kosovo is seeded by a migration, unlike the other countries
+        countries = Country.objects.exclude(code="XK")
+        if extracted is None and countries.exists():
+            extracted = countries[:3]
 
         if extracted:
             self.countries.add(*extracted)
