@@ -714,6 +714,9 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
 
         return reverse("nimbus-ui-detail", kwargs={"slug": self.slug})
 
+    def get_new_ui_rollout_detail_url(self):
+        return reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": self.slug})
+
     def get_history_url(self):
         return reverse("nimbus-ui-history", kwargs={"slug": self.slug})
 

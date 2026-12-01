@@ -793,6 +793,14 @@ class TestNimbusExperiment(TestCase):
             reverse("nimbus-ui-detail", kwargs={"slug": experiment.slug}),
         )
 
+    def test_get_new_ui_rollout_detail_url(self):
+        experiment = NimbusExperimentFactory.create(slug="my-rollout", is_rollout=True)
+
+        self.assertEqual(
+            experiment.get_new_ui_rollout_detail_url(),
+            reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": experiment.slug}),
+        )
+
     def test_get_detail_url_caches_site_flag_query(self):
         experiment = NimbusExperimentFactory.create(slug="my-rollout", is_rollout=True)
 

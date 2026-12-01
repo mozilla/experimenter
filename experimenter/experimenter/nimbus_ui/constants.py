@@ -6,6 +6,9 @@ from experimenter.experiments.constants import NimbusConstants
 
 
 class NimbusUIConstants:
+    DELIVERY_ROLLOUT = "rollout"
+    DELIVERY_EXPERIMENT = "experiment"
+
     HYPOTHESIS_PLACEHOLDER = """
 Hypothesis: If we <do this/build this/create this change in the experiment> for <these users>, then we will see <this outcome>.
 
@@ -91,6 +94,13 @@ Optional - We expect this to <describe impact> on <core metric>.
         "This rollout has ended. Monitoring data reflects the last update "
         "before the rollout concluded."
     )
+    MONITORING_ENDED_MESSAGE = {
+        DELIVERY_ROLLOUT: MONITORING_ROLLOUT_ENDED_MESSAGE,
+        DELIVERY_EXPERIMENT: (
+            "This experiment has ended. Monitoring data reflects the last update "
+            "before the experiment concluded."
+        ),
+    }
     MONITORING_SECTION_UNENROLLMENT = "Unenrollment"
     MONITORING_SECTION_SRM = "Sample Ratio Mismatch (SRM)"
     MONITORING_SRM_SUBTITLE = "branches enrolling at unexpected ratios may indicate a bug"
@@ -205,9 +215,9 @@ Optional - We expect this to <describe impact> on <core metric>.
     STICKY_ENROLLMENT_DESCRIPTION = (
         "Clients remain enrolled even if they no longer meet the targeting."
     )
-    LOCALIZED_ROLLOUT_LABEL = "Does this rollout use off-train localizations?"
-    LOCALIZED_ROLLOUT_DESCRIPTION = (
-        "For rollouts with user-facing text that Firefox doesn't already translate."
+    LOCALIZED_LABEL = "Does this delivery use off-train localizations?"
+    LOCALIZED_DESCRIPTION = (
+        "For deliveries with user-facing text that Firefox doesn't already translate."
     )
     TIMELINE_TOOLTIPS = {
         "Draft": (
@@ -525,9 +535,9 @@ Optional - We expect this to <describe impact> on <core metric>.
     ERROR_ROLLOUT_PLAN_FIX_ERRORS = (
         "Resolve the highlighted errors above before saving this plan."
     )
-    ROLLOUT_APPLICATION_TOOLTIP = (
-        "Rollouts can only target one Application at a time. Application can "
-        "not be changed after a rollout is created."
+    APPLICATION_TOOLTIP = (
+        "Deliveries can only target one Application at a time. Application can "
+        "not be changed after a delivery is created."
     )
     ROLLOUT_REVIEW_PENDING_TOOLTIP = "A review is currently pending."
     ROLLOUT_NO_NEXT_PHASE_TOOLTIP = "There is no further phase to start."
@@ -564,6 +574,10 @@ Optional - We expect this to <describe impact> on <core metric>.
     ROLLOUT_ARCHIVED_EDIT_TOOLTIP = (
         "This rollout is archived. Unarchive it before editing."
     )
+    ARCHIVED_EDIT_TOOLTIP = {
+        DELIVERY_ROLLOUT: ROLLOUT_ARCHIVED_EDIT_TOOLTIP,
+        DELIVERY_EXPERIMENT: "This experiment is archived. Unarchive it before editing.",
+    }
     ROLLOUT_PREVIEW_UNSUPPORTED_TOOLTIP = (
         "This rollout uses features that prevent it from being launched to preview. "
         "We highly recommend QAing this rollout on stage first."
