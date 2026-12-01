@@ -970,9 +970,8 @@ _FULL_VERSION_PARTS = 4
 def _full_version_compare_sql(
     version_col: str, op_symbol: str, version_str: Optional[str]
 ) -> Optional[str]:
-    # The add-on version is compared part by part (145.0.20250919.173227), not by
-    # major version. Each part is zero-padded to a fixed width so the strings sort
-    # in version order, and missing parts count as 0.
+    # Compared part by part, not by major version. Zero-padding makes the strings
+    # sort in version order.
     parts = str(version_str or "").split(".")
     sql_op = {">=": ">=", ">": ">", "<=": "<=", "<": "<", "==": "=", "!=": "!="}.get(
         op_symbol
