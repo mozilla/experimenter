@@ -66,6 +66,8 @@ from experimenter.experiments.tests.jexl_utils import validate_jexl_expr
 from experimenter.features import Features
 from experimenter.features.tests import mock_valid_features
 from experimenter.jetstream.client import get_featmon_slugs
+from experimenter.metrics import NimbusMetrics
+from experimenter.metrics.tests import mock_nimbus_metrics
 from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.openidc.tests.factories import UserFactory
 from experimenter.projects.tests.factories import ProjectFactory
@@ -9336,3 +9338,119 @@ class TestRolloutSidebarStateHelpers(TestCase):
             lifecycle, is_rollout=True
         )
         self.assertEqual(experiment.has_launched, expected)
+
+
+@mock_nimbus_metrics
+class TestNimbusExperimentAnalysisConfiguration(TestCase):
+    # The catalog fixtures: guardrails active_hours and days_of_use, a search
+    # outcome holding ad_clicks and search_count, an onboarding outcome holding
+    # first_run_retention.
+    def setUp(self):
+        NimbusMetrics.clear_cache()
+        self.addCleanup(NimbusMetrics.clear_cache)
+
+    def experiment(self, **kwargs):
+        return NimbusExperimentFactory.create(
+            application=NimbusExperiment.Application.DESKTOP, **kwargs
+        )
+
+    def test_the_guardrails_are_resolved_even_when_nothing_is_chosen(self):
+        experiment = self.experiment(outcomes=[], metrics=[])
+
+        self.assertEqual(experiment.resolved_metrics, ["active_hours", "days_of_use"])
+
+    def test_an_outcome_brings_its_own_metrics(self):
+        experiment = self.experiment(outcomes=["search"], metrics=[])
+
+        self.assertEqual(
+            experiment.resolved_metrics,
+            ["active_hours", "days_of_use", "ad_clicks", "search_count"],
+        )
+
+    def test_metrics_chosen_one_at_a_time_are_resolved_too(self):
+        experiment = self.experiment(outcomes=[], metrics=["uri_count"])
+
+        self.assertEqual(
+            experiment.resolved_metrics, ["active_hours", "days_of_use", "uri_count"]
+        )
+
+    def test_a_metric_named_twice_is_resolved_once(self):
+        # Chosen on its own and brought in by an outcome, and a guardrail chosen again.
+        experiment = self.experiment(
+            outcomes=["search"], metrics=["search_count", "days_of_use"]
+        )
+
+        self.assertEqual(
+            experiment.resolved_metrics,
+            ["active_hours", "days_of_use", "ad_clicks", "search_count"],
+        )
+
+    def test_an_outcome_the_catalog_does_not_know_brings_nothing(self):
+        experiment = self.experiment(outcomes=["not-an-outcome"], metrics=[])
+
+        self.assertEqual(experiment.resolved_metrics, ["active_hours", "days_of_use"])
+
+    def test_an_application_with_no_catalog_resolves_what_was_chosen(self):
+        experiment = NimbusExperimentFactory.create(
+            application=NimbusExperiment.Application.IOS,
+            outcomes=[],
+            metrics=["uri_count"],
+        )
+
+        self.assertEqual(experiment.resolved_metrics, ["uri_count"])
+
+    def test_the_analysis_dates_fall_back_to_the_recorded_ones(self):
+        experiment = self.experiment(
+            _start_date=datetime.date(2026, 10, 1),
+            _end_date=datetime.date(2026, 11, 1),
+            analysis_start_date=None,
+            analysis_end_date=None,
+        )
+
+        self.assertEqual(
+            experiment.effective_analysis_start_date, datetime.date(2026, 10, 1)
+        )
+        self.assertEqual(
+            experiment.effective_analysis_end_date, datetime.date(2026, 11, 1)
+        )
+
+    def test_an_override_wins_over_the_recorded_date(self):
+        experiment = self.experiment(
+            _start_date=datetime.date(2026, 10, 1),
+            _end_date=datetime.date(2026, 11, 1),
+            analysis_start_date=datetime.date(2026, 10, 8),
+            analysis_end_date=datetime.date(2026, 10, 29),
+        )
+
+        self.assertEqual(
+            experiment.effective_analysis_start_date, datetime.date(2026, 10, 8)
+        )
+        self.assertEqual(
+            experiment.effective_analysis_end_date, datetime.date(2026, 10, 29)
+        )
+
+    def test_each_date_falls_back_on_its_own(self):
+        experiment = self.experiment(
+            _start_date=datetime.date(2026, 10, 1),
+            _end_date=datetime.date(2026, 11, 1),
+            analysis_start_date=datetime.date(2026, 10, 8),
+            analysis_end_date=None,
+        )
+
+        self.assertEqual(
+            experiment.effective_analysis_start_date, datetime.date(2026, 10, 8)
+        )
+        self.assertEqual(
+            experiment.effective_analysis_end_date, datetime.date(2026, 11, 1)
+        )
+
+    def test_an_experiment_that_never_started_has_no_analysis_dates(self):
+        experiment = self.experiment(
+            _start_date=None,
+            _end_date=None,
+            analysis_start_date=None,
+            analysis_end_date=None,
+        )
+
+        self.assertIsNone(experiment.effective_analysis_start_date)
+        self.assertIsNone(experiment.effective_analysis_end_date)

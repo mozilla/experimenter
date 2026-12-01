@@ -292,6 +292,7 @@ class NimbusExperimentAdminForm(forms.ModelForm):
         choices=NimbusExperiment.Channel.choices, required=False
     )
     outcomes = pgforms.SimpleArrayField(forms.CharField(), required=False)
+    metrics = pgforms.SimpleArrayField(forms.CharField(), required=False)
     segments = pgforms.SimpleArrayField(forms.CharField(), required=False)
     targeting_config_slug = forms.ChoiceField(
         choices=NimbusExperiment.TargetingConfig.choices, required=False

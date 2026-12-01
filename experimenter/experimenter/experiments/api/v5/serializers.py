@@ -634,6 +634,7 @@ class NimbusReviewSerializer(serializers.ModelSerializer):
         error_messages={"empty": NimbusConstants.ERROR_REQUIRED_FEATURE_CONFIG},
     )
     outcomes = serializers.ListField(child=serializers.CharField(), required=False)
+    metrics = serializers.ListField(child=serializers.CharField(), required=False)
     risk_partner_related = serializers.BooleanField(
         required=True,
         allow_null=False,

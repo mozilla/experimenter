@@ -61,6 +61,7 @@ from experimenter.experiments.monitoring_utils import (
     check_unenrollment_spike,
 )
 from experimenter.jetstream.results_manager import ExperimentResultsManager
+from experimenter.metrics import NimbusMetrics
 from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.projects.models import Project
 from experimenter.targeting.constants import TargetingConstants
@@ -381,6 +382,14 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
         default=list,
         verbose_name="Segments",
     )
+    # The metrics picked one at a time, beside the ones an outcome brings with it.
+    metrics = ArrayField(
+        models.CharField(max_length=255),
+        default=list,
+        verbose_name="Metrics",
+    )
+    analysis_start_date = models.DateField("Analysis Start Date", blank=True, null=True)
+    analysis_end_date = models.DateField("Analysis End Date", blank=True, null=True)
     feature_configs = models.ManyToManyField["NimbusFeatureConfig"](
         "NimbusFeatureConfig", blank=True, verbose_name="Feature configurations"
     )
@@ -1227,6 +1236,31 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
                 .first()
             ):
                 return start_changelog.changed_on.date()
+
+    @property
+    def effective_analysis_start_date(self):
+        # What Highwind analyses from: the override when an owner set one, otherwise
+        # the day the experiment actually started.
+        return self.analysis_start_date or self.start_date
+
+    @property
+    def effective_analysis_end_date(self):
+        return self.analysis_end_date or self.end_date
+
+    @property
+    def resolved_metrics(self):
+        # Everything Highwind computes for this experiment, in one flat list: the
+        # guardrails first, so an experiment cannot opt out of them, then whatever
+        # its outcomes bring, then the metrics chosen one at a time.
+        catalog = NimbusMetrics.by_application(self.application)
+        outcome_metrics = {outcome.slug: outcome.metrics for outcome in catalog.outcomes}
+
+        resolved = list(catalog.guardrails)
+        for outcome in self.outcomes:
+            resolved.extend(outcome_metrics.get(outcome, []))
+        resolved.extend(self.metrics)
+
+        return list(dict.fromkeys(resolved))
 
     @property
     def release_date(self):
