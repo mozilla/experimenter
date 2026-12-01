@@ -216,6 +216,20 @@ class Base(Page):
         )
         logger.info("click_element: done")
 
+    def _gone_or_idle(self, locator):
+        try:
+            element = self.find_element(*locator)
+        except (NoSuchElementException, StaleElementReferenceException):
+            return "gone"
+        classes = (element.get_attribute("class") or "").split()
+        if (
+            element.is_displayed()
+            and element.is_enabled()
+            and "htmx-request" not in classes
+        ):
+            return "idle"
+        return False
+
     def click_until_removed(self, locator, confirm_timeout=5, overall_timeout=30):
         logger.info(f"click_until_removed: {locator}")
         deadline = time.time() + overall_timeout
@@ -225,16 +239,33 @@ class Base(Page):
                 WebDriverWait(self.selenium, confirm_timeout).until_not(
                     EC.presence_of_element_located(locator)
                 )
+            except TimeoutException:
+                pass
+            else:
+                logger.info(f"click_until_removed: {locator} removed")
+                return
+
+            logger.info(
+                f"click_until_removed: {locator} still present after click, "
+                f"waiting for in-flight request"
+            )
+
+            remaining = max(deadline - time.time(), 0.1)
+            try:
+                result = WebDriverWait(self.selenium, remaining).until(
+                    lambda _driver: self._gone_or_idle(locator)
+                )
             except TimeoutException as e:
-                logger.info(f"click_until_removed: {locator} still present after click")
-                if time.time() >= deadline:
-                    raise Exception(
-                        f"{self.PAGE_TITLE}: {locator} still present after "
-                        f"{overall_timeout}s of retried clicks"
-                    ) from e
-                continue
-            logger.info(f"click_until_removed: {locator} removed")
-            return
+                raise Exception(
+                    f"{self.PAGE_TITLE}: {locator} still present after "
+                    f"{overall_timeout}s of retried clicks"
+                ) from e
+
+            if result == "gone":
+                logger.info(f"click_until_removed: {locator} removed")
+                return
+
+            logger.info(f"click_until_removed: {locator} idle, clicking again")
 
     def js_click(self, elem):
         logger.info("js_click")
