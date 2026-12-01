@@ -4,11 +4,7 @@ from django.db import migrations
 def add_kosovo(apps, schema_editor):
     Country = apps.get_model("base", "Country")
 
-    Country.objects.update_or_create(
-        code="XK",
-        defaults={"name": "Kosovo"},
-        create_defaults={"id": 250, "name": "Kosovo"},
-    )
+    Country.objects.update_or_create(code="XK", defaults={"name": "Kosovo"})
 
 
 class Migration(migrations.Migration):
