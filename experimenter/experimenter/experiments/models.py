@@ -1249,18 +1249,20 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
 
     @property
     def resolved_metrics(self):
-        # Everything Highwind computes for this experiment, in one flat list: the
-        # guardrails first, so an experiment cannot opt out of them, then whatever
-        # its outcomes bring, then the metrics chosen one at a time.
+        # Everything Highwind computes for this experiment: the guardrails, which an
+        # experiment cannot opt out of, whatever its outcomes bring, and the metrics
+        # chosen one at a time. A metric named by two outcomes is computed once.
+        # Sorted because nothing here reads an order, and a stable one keeps the API
+        # from reporting a different list each time it is asked.
         catalog = NimbusMetrics.by_application(self.application)
         outcome_metrics = {outcome.slug: outcome.metrics for outcome in catalog.outcomes}
 
-        resolved = list(catalog.guardrails)
+        resolved = set(catalog.guardrails)
         for outcome in self.outcomes:
-            resolved.extend(outcome_metrics.get(outcome, []))
-        resolved.extend(self.metrics)
+            resolved.update(outcome_metrics.get(outcome, []))
+        resolved.update(self.metrics)
 
-        return list(dict.fromkeys(resolved))
+        return sorted(resolved)
 
     @property
     def release_date(self):

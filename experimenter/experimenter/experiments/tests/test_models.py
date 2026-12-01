@@ -9364,7 +9364,7 @@ class TestNimbusExperimentAnalysisConfiguration(TestCase):
 
         self.assertEqual(
             experiment.resolved_metrics,
-            ["active_hours", "days_of_use", "ad_clicks", "search_count"],
+            ["active_hours", "ad_clicks", "days_of_use", "search_count"],
         )
 
     def test_metrics_chosen_one_at_a_time_are_resolved_too(self):
@@ -9382,7 +9382,7 @@ class TestNimbusExperimentAnalysisConfiguration(TestCase):
 
         self.assertEqual(
             experiment.resolved_metrics,
-            ["active_hours", "days_of_use", "ad_clicks", "search_count"],
+            ["active_hours", "ad_clicks", "days_of_use", "search_count"],
         )
 
     def test_an_outcome_the_catalog_does_not_know_brings_nothing(self):
