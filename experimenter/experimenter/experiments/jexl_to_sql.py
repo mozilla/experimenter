@@ -368,6 +368,7 @@ KNOWN_UNTRANSLATABLE = {
     "device_manufacturer",
     "deviceModel",
     "device_model",
+    "app_build",  # SDK targeting context only, absent from the sizing context blob
     "isReviewCheckerEnabled",
     "is_review_checker_enabled",
     "is_default_browser",

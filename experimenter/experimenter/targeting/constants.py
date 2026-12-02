@@ -57,7 +57,7 @@ PRESERVED_TARGETING_KEYS_BY_APPLICATION = {
         "is_large_device",
         "number_of_app_launches",
     },
-    Application.IOS: {"current_date", "nimbus_id"},
+    Application.IOS: {"app_build", "current_date", "nimbus_id"},
 }
 
 DESKTOP_TRANSFORMS = {
@@ -5890,6 +5890,17 @@ BUILDID_20260601084312 = NimbusTargetingConfig(
     sticky_required=False,
     is_first_run_required=False,
     application_choice_names=(Application.DESKTOP.name,),
+)
+
+IOS_BUILD_81690 = NimbusTargetingConfig(
+    name="Firefox for iOS build 81690",
+    slug="ios_build_81690",
+    description="Firefox for iOS users on TestFlight build 81690 only",
+    targeting="app_build == '81690'",
+    desktop_telemetry="",
+    sticky_required=False,
+    is_first_run_required=False,
+    application_choice_names=(Application.IOS.name,),
 )
 
 PROFILES_NUM_ZERO = NimbusTargetingConfig(
