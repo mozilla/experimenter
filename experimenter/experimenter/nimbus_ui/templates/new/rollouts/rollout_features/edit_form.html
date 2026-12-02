@@ -5,7 +5,7 @@
 
 {# ── Edit form ── #}
 <div id="rollout-rollout-features-body">
-  {% include "new/common/sidebar_setup_refresh.html" %}
+  {% include sidebar_refresh_template %}
 
   <form id="branches-form"
         hx-post="{% url 'nimbus-ui-new-update-rollout-features' experiment.slug %}"

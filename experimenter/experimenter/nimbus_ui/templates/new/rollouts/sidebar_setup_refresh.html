@@ -1,0 +1,10 @@
+{% if hx_swap_oob %}
+  {% include "new/common/setup_progress.html" with oob=True %}
+  {% include "new/rollouts/sidebar_setup_nav.html" with oob=True %}
+  {% include "new/common/setup_issues_modal.html" with oob=True %}
+  {% include "new/rollouts/sidebar_preview_button.html" with oob=True %}
+
+{% elif editing_card %}
+  {% include "new/rollouts/sidebar_preview_button.html" with oob=True %}
+
+{% endif %}
