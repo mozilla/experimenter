@@ -23,6 +23,7 @@ from experimenter.nimbus_ui.new.forms import (
     AdvancePhaseReviewApproveRolloutForm,
     AdvancePhaseReviewRejectRolloutForm,
     AdvancePhaseReviewRolloutForm,
+    AudienceCardForm,
     CollaboratorsForm,
     DisabledToLiveDuplicatePhaseReviewRolloutForm,
     DisabledToLiveReviewApproveRolloutForm,
@@ -37,26 +38,25 @@ from experimenter.nimbus_ui.new.forms import (
     LiveToDisabledReviewApproveRolloutForm,
     LiveToDisabledReviewRejectRolloutForm,
     LiveToDisabledReviewRolloutForm,
-    NimbusExperimentCreateForm,
-    NimbusExperimentSidebarCloneForm,
+    NimbusDeliveryCreateForm,
+    NimbusDeliverySidebarCloneForm,
     NimbusFirefoxLabsCreateForm,
     NimbusRolloutCreateForm,
     NimbusRolloutPromoteToExperimentForm,
+    OverviewCardForm,
     PreviewReviewRolloutForm,
     PreviewToDraftRolloutForm,
-    RolloutAudienceForm,
+    QAStatusCardForm,
+    RisksCardForm,
     RolloutFeaturesForm,
-    RolloutOverviewForm,
     RolloutPhaseCreateForm,
     RolloutPhaseDeleteForm,
     RolloutPlanApplyForm,
     RolloutPlanCreateForm,
-    RolloutQAStatusForm,
-    RolloutRisksForm,
     RolloutScheduleForm,
     RolloutScreenshotCreateForm,
     RolloutScreenshotDeleteForm,
-    RolloutSignoffForm,
+    SignoffCardForm,
     SubscribeForm,
     TagAssignForm,
     ToggleReviewSlackNotificationsForm,
@@ -101,7 +101,13 @@ class OldRolloutUIRedirectMixin:
 class CloneExperimentFormMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["clone_form"] = NimbusExperimentSidebarCloneForm(instance=self.object)
+        context["clone_form"] = NimbusDeliverySidebarCloneForm(instance=self.object)
+        return context
+
+
+class PromoteToExperimentFormMixin:
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
         context["promote_to_experiment_form"] = NimbusRolloutPromoteToExperimentForm(
             instance=self.object
         )
@@ -131,7 +137,7 @@ class RenderResponseMixin:
 class NimbusDeliveryViewMixin:
     model = NimbusExperiment
     context_object_name = "experiment"
-    delivery_type = NimbusUIConstants.DELIVERY_ROLLOUT
+    delivery_type = None
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -144,7 +150,7 @@ class NimbusDeliveryViewMixin:
             else []
         )
         context["all_tags"] = Tag.objects.all().order_by("name")
-        context["create_form"] = NimbusExperimentCreateForm()
+        context["create_form"] = NimbusDeliveryCreateForm()
         context["create_rollout_form"] = NimbusRolloutCreateForm()
         context["create_labs_form"] = NimbusFirefoxLabsCreateForm()
 
@@ -156,8 +162,12 @@ class NimbusDeliveryViewMixin:
         return context
 
 
-class NimbusExperimentsCreateView(NimbusDeliveryViewMixin, RequestFormMixin, CreateView):
-    form_class = NimbusExperimentCreateForm
+class NimbusRolloutViewMixin(NimbusDeliveryViewMixin):
+    delivery_type = NimbusUIConstants.DELIVERY_ROLLOUT
+
+
+class NimbusDeliveryCreateView(NimbusRolloutViewMixin, RequestFormMixin, CreateView):
+    form_class = NimbusDeliveryCreateForm
     template_name = "nimbus_experiments/create.html"
 
     def get_form_kwargs(self):
@@ -178,7 +188,7 @@ class NimbusExperimentsCreateView(NimbusDeliveryViewMixin, RequestFormMixin, Cre
         return response
 
 
-class NimbusRolloutsCreateView(NimbusExperimentsCreateView):
+class NimbusRolloutsCreateView(NimbusDeliveryCreateView):
     form_class = NimbusRolloutCreateForm
     template_name = "nimbus_experiments/create.html"
 
@@ -186,7 +196,7 @@ class NimbusRolloutsCreateView(NimbusExperimentsCreateView):
         return self.object.get_detail_url()
 
 
-class NimbusFirefoxLabsCreateView(NimbusExperimentsCreateView):
+class NimbusFirefoxLabsCreateView(NimbusDeliveryCreateView):
     form_class = NimbusFirefoxLabsCreateForm
     template_name = "nimbus_experiments/create.html"
 
@@ -238,7 +248,7 @@ def get_rollout_phase_population_estimates(experiment):
 
 
 class NimbusExperimentDetailView(
-    NimbusDeliveryViewMixin,
+    NimbusRolloutViewMixin,
     CloneExperimentFormMixin,
     UpdateView,
 ):
@@ -284,6 +294,8 @@ class UpdateRedirectViewMixin:
 
 
 class RolloutSetupProgressMixin:
+    sidebar_refresh_template = "new/rollouts/sidebar_setup_refresh.html"
+
     def drop_documentation_link_title_errors(self, field_errors):
         # The title select has no blank option so a just-added link always errors
         # until the next save picks up its default
@@ -325,6 +337,7 @@ class RolloutSetupProgressMixin:
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["sidebar_refresh_template"] = self.sidebar_refresh_template
         review_errors = self.object.get_invalid_fields_errors(
             serializer_class=NimbusRolloutReviewSerializer
         )
@@ -442,7 +455,8 @@ class NimbusRolloutDetailView(
     OldRolloutUIRedirectMixin,
     PrefetchExperimentQuerysetMixin,
     RolloutSetupProgressMixin,
-    NimbusDeliveryViewMixin,
+    NimbusRolloutViewMixin,
+    PromoteToExperimentFormMixin,
     CloneExperimentFormMixin,
     DetailView,
 ):
@@ -474,15 +488,7 @@ class CardMixin:
         return context
 
 
-class NewCardUpdateView(
-    OldRolloutUIRedirectMixin,
-    PrefetchExperimentQuerysetMixin,
-    RolloutSetupProgressMixin,
-    NimbusDeliveryViewMixin,
-    RequestFormMixin,
-    UpdateRedirectViewMixin,
-    UpdateView,
-):
+class CardUpdateMixin:
     display_template = None
     save_toast_id = NimbusUIConstants.TOAST_SAVED
 
@@ -513,22 +519,35 @@ class NewCardUpdateView(
         )
 
 
+class NewCardUpdateView(
+    CardUpdateMixin,
+    OldRolloutUIRedirectMixin,
+    PrefetchExperimentQuerysetMixin,
+    RolloutSetupProgressMixin,
+    NimbusRolloutViewMixin,
+    RequestFormMixin,
+    UpdateRedirectViewMixin,
+    UpdateView,
+):
+    pass
+
+
 class NewOverviewUpdateView(CardMixin, NewCardUpdateView):
-    form_class = RolloutOverviewForm
-    display_template = "new/rollouts/overview/card.html"
-    template_name = "new/rollouts/overview/edit_form.html"
+    form_class = OverviewCardForm
+    display_template = "new/common/cards/overview/card.html"
+    template_name = "new/common/cards/overview/edit_form.html"
 
 
 class NewRisksUpdateView(CardMixin, NewCardUpdateView):
-    form_class = RolloutRisksForm
-    display_template = "new/rollouts/risks/card.html"
-    template_name = "new/rollouts/risks/edit_form.html"
+    form_class = RisksCardForm
+    display_template = "new/common/cards/risks/card.html"
+    template_name = "new/common/cards/risks/edit_form.html"
 
 
 class NewAudienceUpdateView(CardMixin, NewCardUpdateView):
-    form_class = RolloutAudienceForm
+    form_class = AudienceCardForm
     display_template = "new/rollouts/audience/card.html"
-    template_name = "new/rollouts/audience/edit_form.html"
+    template_name = "new/common/cards/audience/edit_form.html"
 
     def render_valid_response(self):
         self.object.refresh_from_db()
@@ -600,18 +619,18 @@ class NewRolloutScreenshotDeleteView(
 
 
 class NewQAUpdateView(CardMixin, NewCardUpdateView):
-    form_class = RolloutQAStatusForm
-    display_template = "new/rollouts/qa/card.html"
-    template_name = "new/rollouts/qa/edit_form.html"
+    form_class = QAStatusCardForm
+    display_template = "new/common/cards/qa/card.html"
+    template_name = "new/common/cards/qa/edit_form.html"
 
     def can_edit(self):
         return True
 
 
 class NewSignoffUpdateView(CardMixin, NewCardUpdateView):
-    form_class = RolloutSignoffForm
-    display_template = "new/rollouts/signoff/card.html"
-    template_name = "new/rollouts/signoff/edit_form.html"
+    form_class = SignoffCardForm
+    display_template = "new/common/cards/signoff/card.html"
+    template_name = "new/common/cards/signoff/edit_form.html"
 
     def can_edit(self):
         return True
@@ -654,7 +673,7 @@ class NewDocumentationLinkDeleteView(CardMutationMixin, NewOverviewUpdateView):
         self.object.documentation_links.filter(id=link_id).delete()
 
 
-class NewM2MSearchView(OldRolloutUIRedirectMixin, NimbusDeliveryViewMixin, DetailView):
+class NewM2MSearchView(OldRolloutUIRedirectMixin, NimbusRolloutViewMixin, DetailView):
     """Base for search-as-you-type views that find items not yet assigned to an
     experiment M2M relation.
 
@@ -687,7 +706,7 @@ class NewM2MSearchView(OldRolloutUIRedirectMixin, NimbusDeliveryViewMixin, Detai
 
 
 class NewTagSearchView(NewM2MSearchView):
-    template_name = "new/rollouts/overview/tag_search_results.html"
+    template_name = "new/common/cards/overview/tag_search_results.html"
     m2m_attr = "tags"
     context_key = "tags"
     filterset_class = TagSearchFilterSet
@@ -735,8 +754,8 @@ class NewTagView(NewM2MDeltaMixin, CardMixin, NewOverviewFieldUpdateView):
     m2m_attr = "tags"
     form_field = "tags"
     form_class = TagAssignForm
-    template_name = "new/rollouts/overview/edit_form.html"
-    field_template = "new/rollouts/overview/tags_field.html"
+    template_name = "new/common/cards/overview/edit_form.html"
+    field_template = "new/common/cards/overview/tags_field.html"
 
     def can_edit(self):
         return True
@@ -751,7 +770,7 @@ class NewRemoveTagView(NewTagView):
 
 
 class NewSubscriberSearchView(NewM2MSearchView):
-    template_name = "new/rollouts/overview/subscriber_search_results.html"
+    template_name = "new/common/cards/overview/subscriber_search_results.html"
     m2m_attr = "subscribers"
     context_key = "users"
     filterset_class = UserSearchFilterSet
@@ -764,8 +783,8 @@ class NewSubscriberView(NewM2MDeltaMixin, CardMixin, NewOverviewFieldUpdateView)
     m2m_attr = "subscribers"
     form_field = "collaborators"
     form_class = CollaboratorsForm
-    template_name = "new/rollouts/overview/edit_form.html"
-    field_template = "new/rollouts/overview/subscribers_field.html"
+    template_name = "new/common/cards/overview/edit_form.html"
+    field_template = "new/common/cards/overview/subscribers_field.html"
 
 
 class NewAddSubscriberView(NewSubscriberView):
@@ -783,6 +802,7 @@ class StatusUpdateView(
     NimbusExperimentDetailView,
 ):
     fields = None
+    sidebar_template = "new/rollouts/sidebar.html"
 
     def get_template_names(self):
         if self.request.headers.get("HX-Request"):
@@ -815,7 +835,7 @@ class StatusUpdateView(
         if not self.request.headers.get("HX-Request"):
             return super().form_invalid(form)
 
-        self.template_name = "new/common/sidebar.html"
+        self.template_name = self.sidebar_template
         response = super().form_invalid(form)
         return trigger_toast(response, NimbusUIConstants.TOAST_STATUS_CHANGED)
 
@@ -955,7 +975,7 @@ class NewRolloutPlanCreateView(NewRolloutScheduleUpdateView):
 
 
 class NewSubscribeView(
-    OldRolloutUIRedirectMixin, NimbusDeliveryViewMixin, RequestFormMixin, UpdateView
+    OldRolloutUIRedirectMixin, NimbusRolloutViewMixin, RequestFormMixin, UpdateView
 ):
     model = NimbusExperiment
     form_class = SubscribeForm
@@ -975,9 +995,9 @@ class NewUnsubscribeView(NewSubscribeView):
 
 
 class NewCloneView(
-    OldRolloutUIRedirectMixin, NimbusDeliveryViewMixin, RequestFormMixin, UpdateView
+    OldRolloutUIRedirectMixin, NimbusRolloutViewMixin, RequestFormMixin, UpdateView
 ):
-    form_class = NimbusExperimentSidebarCloneForm
+    form_class = NimbusDeliverySidebarCloneForm
     template_name = "new/common/clone_form.html"
 
     def get_form_kwargs(self):
@@ -995,14 +1015,9 @@ class NewPromoteToExperimentView(NewCloneView):
 
 
 class NewToggleArchiveView(
-    OldRolloutUIRedirectMixin,
-    RolloutSetupProgressMixin,
-    NimbusDeliveryViewMixin,
-    RequestFormMixin,
-    UpdateView,
+    OldRolloutUIRedirectMixin, NimbusRolloutViewMixin, RequestFormMixin, UpdateView
 ):
     form_class = ToggleArchiveForm
-    template_name = "new/common/base.html"
 
     def form_valid(self, form):
         form.save()
@@ -1013,7 +1028,7 @@ class NewToggleArchiveView(
 
 
 class NewToggleReviewSlackNotificationsView(
-    OldRolloutUIRedirectMixin, NimbusDeliveryViewMixin, RequestFormMixin, UpdateView
+    OldRolloutUIRedirectMixin, NimbusRolloutViewMixin, RequestFormMixin, UpdateView
 ):
     model = NimbusExperiment
     form_class = ToggleReviewSlackNotificationsForm

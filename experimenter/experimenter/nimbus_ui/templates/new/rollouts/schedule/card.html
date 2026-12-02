@@ -1,4 +1,4 @@
-{% extends "new/common/card_base.html" %}
+{% extends "new/common/cards/card_base.html" %}
 
 {% load error_helpers %}
 
@@ -184,7 +184,7 @@
     </div>
   </div>
   {% if hx_swap_oob and experiment.is_rolling_out %}
-    {% include "new/common/sidebar_rollout_actions.html" with oob=True %}
+    {% include "new/rollouts/sidebar_rollout_actions.html" with oob=True %}
 
   {% endif %}
   {% if hx_swap_oob %}

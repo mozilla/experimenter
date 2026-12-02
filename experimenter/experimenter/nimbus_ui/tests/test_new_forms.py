@@ -37,6 +37,7 @@ from experimenter.nimbus_ui.new.forms import (
     AdvancePhaseReviewApproveRolloutForm,
     AdvancePhaseReviewRejectRolloutForm,
     AdvancePhaseReviewRolloutForm,
+    AudienceCardForm,
     CollaboratorsForm,
     DisabledToLiveDuplicatePhaseReviewRolloutForm,
     DisabledToLiveReviewApproveRolloutForm,
@@ -52,19 +53,18 @@ from experimenter.nimbus_ui.new.forms import (
     LiveToDisabledReviewRejectRolloutForm,
     LiveToDisabledReviewRolloutForm,
     NimbusBranchFeatureValueForm,
-    NimbusExperimentCreateForm,
-    NimbusExperimentSidebarCloneForm,
+    NimbusDeliveryCreateForm,
+    NimbusDeliverySidebarCloneForm,
     NimbusFirefoxLabsCreateForm,
     NimbusRolloutCreateForm,
     NimbusRolloutPromoteToExperimentForm,
+    OverviewCardForm,
     PreviewReviewRolloutForm,
     PreviewToDraftRolloutForm,
-    RolloutAudienceForm,
+    QAStatusCardForm,
+    RisksCardForm,
     RolloutFeaturesForm,
-    RolloutOverviewForm,
     RolloutPhaseForm,
-    RolloutQAStatusForm,
-    RolloutRisksForm,
     RolloutScreenshotCreateForm,
     RolloutScreenshotDeleteForm,
     TagAssignForm,
@@ -106,7 +106,7 @@ class SlackEmojiMockMixin:
         self.addCleanup(self.mock_remove_emoji_task.stop)
 
 
-class TestNimbusExperimentCreateForm(RequestFormTestCase):
+class TestNimbusDeliveryCreateForm(RequestFormTestCase):
     def test_valid_form_creates_experiment_with_changelog(self):
         data = {
             "owner": self.user,
@@ -114,7 +114,7 @@ class TestNimbusExperimentCreateForm(RequestFormTestCase):
             "hypothesis": "test hypothesis",
             "application": NimbusExperiment.Application.DESKTOP,
         }
-        form = NimbusExperimentCreateForm(data, request=self.request)
+        form = NimbusDeliveryCreateForm(data, request=self.request)
         self.assertTrue(form.is_valid(), form.errors)
 
         experiment = form.save()
@@ -135,7 +135,7 @@ class TestNimbusExperimentCreateForm(RequestFormTestCase):
             "hypothesis": "test hypothesis",
             "application": NimbusExperiment.Application.DESKTOP,
         }
-        form = NimbusExperimentCreateForm(data, request=self.request)
+        form = NimbusDeliveryCreateForm(data, request=self.request)
         self.assertFalse(form.is_valid())
         self.assertEqual(form.errors["name"], [NimbusUIConstants.ERROR_NAME_INVALID])
 
@@ -147,12 +147,12 @@ class TestNimbusExperimentCreateForm(RequestFormTestCase):
             "hypothesis": "test hypothesis",
             "application": NimbusExperiment.Application.DESKTOP,
         }
-        form = NimbusExperimentCreateForm(data, request=self.request)
+        form = NimbusDeliveryCreateForm(data, request=self.request)
         self.assertFalse(form.is_valid())
         self.assertEqual(form.errors["name"], [NimbusUIConstants.ERROR_SLUG_DUPLICATE])
 
     def test_form_prefills_the_experiment_hypothesis_placeholder(self):
-        form = NimbusExperimentCreateForm(request=self.request)
+        form = NimbusDeliveryCreateForm(request=self.request)
 
         self.assertEqual(
             form.fields["hypothesis"].initial,
@@ -166,7 +166,7 @@ class TestNimbusExperimentCreateForm(RequestFormTestCase):
             "hypothesis": NimbusUIConstants.HYPOTHESIS_PLACEHOLDER,
             "application": NimbusExperiment.Application.DESKTOP,
         }
-        form = NimbusExperimentCreateForm(data, request=self.request)
+        form = NimbusDeliveryCreateForm(data, request=self.request)
         self.assertFalse(form.is_valid())
         self.assertEqual(
             form.errors["hypothesis"], [NimbusUIConstants.ERROR_HYPOTHESIS_PLACEHOLDER]
@@ -179,7 +179,7 @@ class TestNimbusExperimentCreateForm(RequestFormTestCase):
             "hypothesis": "test hypothesis",
             "application": NimbusExperiment.Application.DESKTOP,
         }
-        form = NimbusExperimentCreateForm(data, request=self.request)
+        form = NimbusDeliveryCreateForm(data, request=self.request)
         self.assertTrue(form.is_valid(), form.errors)
 
         experiment = form.save()
@@ -284,7 +284,7 @@ class TestNimbusFirefoxLabsCreateForm(RequestFormTestCase):
         self.assertIn("application", form.errors)
 
 
-class TestNimbusExperimentSidebarCloneForm(RequestFormTestCase):
+class TestNimbusDeliverySidebarCloneForm(RequestFormTestCase):
     def test_valid_clone_form_creates_experiment(self):
         parent_experiment = NimbusExperiment.objects.create(
             owner=self.user,
@@ -298,7 +298,7 @@ class TestNimbusExperimentSidebarCloneForm(RequestFormTestCase):
             "name": "Cloned Experiment",
             "slug": "cloned-experiment",
         }
-        form = NimbusExperimentSidebarCloneForm(
+        form = NimbusDeliverySidebarCloneForm(
             data, instance=parent_experiment, request=self.request
         )
         changelog_message = form.get_changelog_message()
@@ -331,7 +331,7 @@ class TestNimbusExperimentSidebarCloneForm(RequestFormTestCase):
             "name": "$.",
             "slug": "",
         }
-        form = NimbusExperimentSidebarCloneForm(
+        form = NimbusDeliverySidebarCloneForm(
             data, instance=parent_experiment, request=self.request
         )
         self.assertFalse(form.is_valid())
@@ -357,7 +357,7 @@ class TestNimbusExperimentSidebarCloneForm(RequestFormTestCase):
             "name": "Cloned Experiment.",
             "slug": "cloned-experiment",
         }
-        form = NimbusExperimentSidebarCloneForm(
+        form = NimbusDeliverySidebarCloneForm(
             data, instance=parent_experiment, request=self.request
         )
         self.assertFalse(form.is_valid())
@@ -378,7 +378,7 @@ class TestNimbusExperimentSidebarCloneForm(RequestFormTestCase):
             "name": "a" * (NimbusExperiment.MAX_SLUG_LEN + 1),
             "slug": "",
         }
-        form = NimbusExperimentSidebarCloneForm(
+        form = NimbusDeliverySidebarCloneForm(
             data, instance=parent_experiment, request=self.request
         )
         self.assertFalse(form.is_valid())
@@ -449,7 +449,7 @@ class TestRolloutOverviewForm(RequestFormTestCase):
             documentation_links=[documentation_link],
         )
 
-        form = RolloutOverviewForm(
+        form = OverviewCardForm(
             instance=experiment,
             data={
                 "name": "new rollout name",
@@ -491,7 +491,7 @@ class TestRolloutOverviewForm(RequestFormTestCase):
             documentation_links=[documentation_link],
         )
 
-        form = RolloutOverviewForm(
+        form = OverviewCardForm(
             instance=experiment,
             data={
                 "name": "new rollout name",
@@ -525,7 +525,7 @@ class TestRolloutOverviewForm(RequestFormTestCase):
             "documentation_links-INITIAL_FORMS": "0",
         }
 
-        form = RolloutOverviewForm(data=form_data)
+        form = OverviewCardForm(data=form_data)
 
         self.assertFalse(form.is_valid())
         self.assertIn("name", form.errors)
@@ -610,7 +610,7 @@ class TestRolloutRisksForm(RequestFormTestCase):
             risk_partner_related=False,
             risk_ai=False,
         )
-        form = RolloutRisksForm(
+        form = RisksCardForm(
             instance=experiment,
             data={
                 "risk_brand": True,
@@ -642,7 +642,7 @@ class TestRolloutAudienceForm(RequestFormTestCase):
             application=NimbusExperiment.Application.DESKTOP,
         )
 
-        form = RolloutAudienceForm(instance=experiment, request=self.request)
+        form = AudienceCardForm(instance=experiment, request=self.request)
 
         self.assertEqual(form.fields["locales"].widget.attrs["title"], "All Locales")
         self.assertEqual(form.fields["languages"].widget.attrs["title"], "All Languages")
@@ -690,7 +690,7 @@ class TestRolloutAudienceForm(RequestFormTestCase):
             languages=[],
         )
 
-        form = RolloutAudienceForm(
+        form = AudienceCardForm(
             instance=experiment,
             data=self._audience_data(
                 channels=[
@@ -765,7 +765,7 @@ class TestRolloutAudienceForm(RequestFormTestCase):
             channels=[NimbusExperiment.Channel.BETA],
         )
 
-        form = RolloutAudienceForm(instance=experiment, request=self.request)
+        form = AudienceCardForm(instance=experiment, request=self.request)
 
         self.assertEqual(
             form.fields["newtab_addon_min_version"].choices,
@@ -789,7 +789,7 @@ class TestRolloutAudienceForm(RequestFormTestCase):
             channels=[NimbusExperiment.Channel.BETA],
         )
 
-        form = RolloutAudienceForm(
+        form = AudienceCardForm(
             instance=experiment,
             data=self._audience_data(newtab_addon_min_version=version),
             request=self.request,
@@ -806,7 +806,7 @@ class TestRolloutAudienceForm(RequestFormTestCase):
             localizations="",
         )
 
-        form = RolloutAudienceForm(
+        form = AudienceCardForm(
             instance=experiment,
             data=self._audience_data(
                 is_localized=True,
@@ -831,7 +831,7 @@ class TestRolloutAudienceForm(RequestFormTestCase):
             proposed_release_date=datetime.date(2026, 10, 1),
         )
 
-        form = RolloutAudienceForm(
+        form = AudienceCardForm(
             instance=experiment,
             data=self._audience_data(
                 is_first_run=False,
@@ -856,7 +856,7 @@ class TestRolloutAudienceForm(RequestFormTestCase):
             channels=[NimbusExperiment.Channel.BETA],
         )
 
-        form = RolloutAudienceForm(
+        form = AudienceCardForm(
             instance=experiment,
             data=self._audience_data(population_percent=10),
             request=self.request,
@@ -875,7 +875,7 @@ class TestRolloutAudienceForm(RequestFormTestCase):
             application=NimbusExperiment.Application.DESKTOP,
         )
 
-        form = RolloutAudienceForm(instance=experiment, request=self.request)
+        form = AudienceCardForm(instance=experiment, request=self.request)
 
         actual_choices = form.fields["targeting_config_slug"].choices
         application = NimbusExperiment.Application(experiment.application)
@@ -909,7 +909,7 @@ class TestRolloutAudienceForm(RequestFormTestCase):
             excluded_experiments_branches=[excluded],
         )
 
-        form = RolloutAudienceForm(instance=experiment, request=self.request)
+        form = AudienceCardForm(instance=experiment, request=self.request)
 
         self.assertEqual(
             form.initial["required_experiments_branches"],
@@ -1529,7 +1529,7 @@ class TestRolloutQAStatusForm(RequestFormTestCase):
             "qa_run_test_plan_url": "https://www.example.com/test-plan",
             "qa_run_testrail_url": "https://www.example.com/testrail",
         }
-        form = RolloutQAStatusForm(data, request=self.request, instance=experiment)
+        form = QAStatusCardForm(data, request=self.request, instance=experiment)
 
         self.assertTrue(form.is_valid(), form.errors)
 
@@ -1559,7 +1559,7 @@ class TestRolloutQAStatusForm(RequestFormTestCase):
             "qa_run_test_plan_url": "",
             "qa_run_testrail_url": "",
         }
-        form = RolloutQAStatusForm(data, request=self.request, instance=experiment)
+        form = QAStatusCardForm(data, request=self.request, instance=experiment)
 
         self.assertTrue(form.is_valid(), form.errors)
 
@@ -1579,7 +1579,7 @@ class TestSelectedFirstMixin(TestCase):
         experiment = NimbusExperimentFactory.create()
         experiment.locales.set([locale1, locale2])
 
-        form = RolloutAudienceForm(instance=experiment)
+        form = AudienceCardForm(instance=experiment)
         bound_field = form["locales"]
 
         first_two_ids = {
