@@ -1073,6 +1073,63 @@
         ]
       }
     },
+    "/api/v9/experiments/": {
+      "get": {
+        "operationId": "listNimbusExperiments",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NimbusExperiment"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      }
+    },
+    "/api/v9/experiments/{slug}/": {
+      "get": {
+        "operationId": "retrieveNimbusExperiment",
+        "description": "",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NimbusExperiment"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      }
+    },
     "/api/v5/fml-errors/{slug}/": {
       "put": {
         "operationId": "updateNimbusExperiment",
@@ -1706,6 +1763,18 @@
           "targetingSql": {
             "type": "string",
             "readOnly": true
+          },
+          "analysisStartDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "analysisEndDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "metrics": {
+            "type": "string",
+            "readOnly": true
           }
         },
         "required": [
@@ -1713,7 +1782,9 @@
           "channel",
           "bucketConfig",
           "startDate",
-          "publishedDate"
+          "publishedDate",
+          "analysisStartDate",
+          "analysisEndDate"
         ]
       },
       "FmlFeatureValue": {
