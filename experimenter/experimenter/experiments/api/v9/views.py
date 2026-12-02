@@ -12,10 +12,16 @@ class NimbusExperimentViewSet(
     viewsets.GenericViewSet,
 ):
     lookup_field = "slug"
-    # The experiments Highwind analyses: the ones enrolling or observing now.
+    # The experiments Highwind analyses: the ones running now, and the ones that have
+    # finished, since a run can be asked for again long after an experiment ends.
     queryset = (
         NimbusExperiment.objects.with_related()
-        .filter(status=NimbusExperiment.Status.LIVE)
+        .exclude(
+            status__in=[
+                NimbusExperiment.Status.DRAFT,
+                NimbusExperiment.Status.PREVIEW,
+            ]
+        )
         .order_by("slug")
     )
     serializer_class = NimbusExperimentSerializer

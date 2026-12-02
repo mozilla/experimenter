@@ -33,7 +33,10 @@ class TestNimbusExperimentViewSet(TestCase):
             experiment = NimbusExperimentFactory.create_with_lifecycle(
                 lifecycle, slug=lifecycle.name
             )
-            if experiment.status == NimbusExperiment.Status.LIVE:
+            if experiment.status in [
+                NimbusExperiment.Status.LIVE,
+                NimbusExperiment.Status.COMPLETE,
+            ]:
                 expected_slugs.append(experiment.slug)
 
         response = self.client.get(reverse(self.LIST_VIEW))
@@ -41,6 +44,17 @@ class TestNimbusExperimentViewSet(TestCase):
         self.assertEqual(response.status_code, 200)
         returned = [e["slug"] for e in json.loads(response.content)]
         self.assertEqual(sorted(returned), sorted(expected_slugs))
+
+    def test_a_complete_experiment_is_still_served(self):
+        # A run can be asked for again long after an experiment ends.
+        NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.ENDING_APPROVE_APPROVE,
+            slug="finished-last-month",
+        )
+
+        response = self.client.get(reverse(self.LIST_VIEW))
+
+        self.assertIn("finished-last-month", response.content.decode())
 
     def test_a_draft_experiment_is_not_analysed(self):
         NimbusExperimentFactory.create_with_lifecycle(
