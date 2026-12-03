@@ -1633,18 +1633,6 @@
             "type": "string",
             "readOnly": true
           },
-          "isHoldback": {
-            "type": "string",
-            "readOnly": true
-          },
-          "doRerun": {
-            "type": "string",
-            "readOnly": true
-          },
-          "doRerunTimestamp": {
-            "type": "string",
-            "readOnly": true
-          },
           "bucketConfig": {
             "type": "object",
             "properties": {
@@ -1692,10 +1680,6 @@
             "type": "string",
             "readOnly": true
           },
-          "targeting": {
-            "type": "string",
-            "readOnly": true
-          },
           "startDate": {
             "type": "string",
             "format": "date"
@@ -1720,10 +1704,6 @@
             "type": "string",
             "readOnly": true
           },
-          "featureValidationOptOut": {
-            "type": "string",
-            "readOnly": true
-          },
           "localizations": {
             "type": "string",
             "readOnly": true
@@ -1736,31 +1716,7 @@
             "type": "string",
             "format": "date-time"
           },
-          "isFirefoxLabsOptIn": {
-            "type": "string",
-            "readOnly": true
-          },
-          "firefoxLabsTitle": {
-            "type": "string",
-            "readOnly": true
-          },
-          "firefoxLabsDescription": {
-            "type": "string",
-            "readOnly": true
-          },
-          "firefoxLabsDescriptionLinks": {
-            "type": "string",
-            "readOnly": true
-          },
-          "firefoxLabsGroup": {
-            "type": "string",
-            "readOnly": true
-          },
           "requiresRestart": {
-            "type": "string",
-            "readOnly": true
-          },
-          "targetingSql": {
             "type": "string",
             "readOnly": true
           },
