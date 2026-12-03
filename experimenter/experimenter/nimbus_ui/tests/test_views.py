@@ -5555,6 +5555,35 @@ class TestHighwindResultsGrid(AuthTestCase):
             {"bar_width", "left_percent", "left_bounds_percent", "bounds_width"},
         )
 
+    def test_the_metrics_are_grouped_by_the_experiments_configuration(self):
+        experiment = self.create_experiment(
+            lambda ref, treat: [
+                highwind_metric("active_hours", ref, treat),
+                highwind_metric("search_count", ref, treat),
+                highwind_metric("uri_count", ref, treat),
+            ]
+        )
+        experiment.outcomes = ["search"]
+        experiment.save()
+
+        response = self.get_page(experiment)
+
+        self.assertContains(response, "Guardrails")
+        self.assertContains(response, "Search")
+        self.assertContains(response, "Other metrics")
+        groups = [
+            (group["name"], [metric["slug"] for metric in group["metrics"]])
+            for group in response.context["metric_groups"]
+        ]
+        self.assertEqual(
+            groups,
+            [
+                ("Guardrails", ["active_hours"]),
+                ("Search", ["search_count"]),
+                ("Other metrics", ["uri_count"]),
+            ],
+        )
+
     def test_explains_what_each_status_means(self):
         experiment = self.create_experiment(
             lambda ref, treat: [highwind_metric("days_of_use", ref, treat)]
