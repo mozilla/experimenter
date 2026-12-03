@@ -776,6 +776,16 @@ wallpaper-engagement-sheet-feature:
       type: string
       description: |
         Identifies the wallpaper campaign. The sheet is shown once per slug, so a new value is needed for every wallpaper drop.
+wallpapers-improvements-feature:
+  description: |
+    Controls wallpaper improvements, such as setting a custom wallpaper from the photo library.
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    custom-wallpapers-enabled:
+      type: boolean
+      description: |
+        Whether users can set a custom wallpaper from the photo library.
 wayback-machine-feature:
   description: |
     This property determines whether we show the wayback entry point on the native error pages

@@ -1283,6 +1283,17 @@ features:
           Identifies the wallpaper campaign. The sheet is shown once per slug, so a new value is needed for every wallpaper drop.
         type: String
         default: ''
+  wallpapers-improvements-feature:
+    description: |
+      Controls wallpaper improvements, such as setting a custom wallpaper from the photo library.
+    no-lint:
+    - MISSING_CONTACTS
+    variables:
+      custom-wallpapers-enabled:
+        description: |
+          Whether users can set a custom wallpaper from the photo library.
+        type: Boolean
+        default: false
   wayback-machine-feature:
     description: |
       This property determines whether we show the wayback entry point on the native error pages
