@@ -54,11 +54,10 @@ class NimbusBranchSerializer(serializers.ModelSerializer):
 
 class NimbusBranchSerializerDesktop(NimbusBranchSerializer):
     feature = serializers.SerializerMethodField()
-    firefoxLabsTitle = serializers.ReadOnlyField(source="firefox_labs_title")
 
     class Meta:
         model = NimbusBranch
-        fields = ("slug", "ratio", "feature", "features", "firefoxLabsTitle")
+        fields = ("slug", "ratio", "feature", "features")
 
     def get_feature(self, obj):
         return {

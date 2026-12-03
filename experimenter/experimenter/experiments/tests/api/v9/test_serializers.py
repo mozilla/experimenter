@@ -94,7 +94,6 @@ class TestNimbusExperimentSerializerSharedWithV8(TestCase):
                         }
                         for fv in branch.feature_values.all()
                     ],
-                    "firefoxLabsTitle": branch.firefox_labs_title,
                 },
                 branches_data,
             )
@@ -410,12 +409,20 @@ class TestNimbusExperimentSerializer(TestCase):
 
         data = NimbusExperimentSerializer(experiment).data
         v8_data = NimbusExperimentV8Serializer(experiment).data
-        shared = set(data) & set(v8_data)
+        # Branches are trimmed in v9 too, so they are compared below rather than here.
+        shared = (set(data) & set(v8_data)) - {"branches"}
 
         self.assertEqual(
             {key: data[key] for key in shared},
             {key: v8_data[key] for key in shared},
         )
+
+    def test_a_branch_carries_only_what_highwind_reads(self):
+        data = NimbusExperimentSerializer(self.experiment()).data
+
+        for branch in data["branches"]:
+            with self.subTest(branch=branch["slug"]):
+                self.assertEqual(set(branch), {"slug", "ratio", "feature", "features"})
 
     def test_it_leaves_out_what_highwind_does_not_read(self):
         data = NimbusExperimentSerializer(self.experiment()).data
