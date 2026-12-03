@@ -381,6 +381,39 @@ class HighwindResultsManager:
 
         return metrics
 
+    def get_metric_groups(self, segment_slug=ALL_ENROLLED):
+        # Grouped the way the experiment is configured: the guardrails, then each
+        # outcome it chose, then whatever else the run reported. A metric goes to the
+        # first group that claims it, so nothing is listed twice and nothing is lost.
+        catalog = NimbusMetrics.by_application(self.experiment.application)
+        metrics = self.get_metrics(segment_slug)
+        by_slug = {metric["slug"]: metric for metric in metrics}
+        outcomes = {outcome.slug: outcome for outcome in catalog.outcomes}
+
+        claimed = set()
+
+        def claim(slugs):
+            taken = []
+            for slug in slugs:
+                if slug in by_slug and slug not in claimed:
+                    claimed.add(slug)
+                    taken.append(by_slug[slug])
+            return taken
+
+        groups = []
+        if guardrails := claim(catalog.guardrails):
+            groups.append({"name": "Guardrails", "metrics": guardrails})
+
+        for slug in self.experiment.outcomes:
+            outcome = outcomes.get(slug)
+            if outcome and (chosen := claim(outcome.metrics)):
+                groups.append({"name": slug.replace("_", " ").title(), "metrics": chosen})
+
+        if rest := [metric for metric in metrics if metric["slug"] not in claimed]:
+            groups.append({"name": "Other metrics", "metrics": rest})
+
+        return groups
+
     def get_notable_metrics(self, segment_slug=ALL_ENROLLED):
         return [
             metric

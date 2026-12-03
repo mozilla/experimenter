@@ -999,6 +999,7 @@ class HighwindResultsView(
             ("disjoint", "Separate windows"),
         ]
         context["metrics"] = results_manager.get_metrics()
+        context["metric_groups"] = results_manager.get_metric_groups()
         context["notable_metrics"] = results_manager.get_notable_metrics()
         context["branch_leading_screenshot_forms"] = {
             branch.slug: BranchLeadingScreenshotForm(instance=branch.screenshots.first())
