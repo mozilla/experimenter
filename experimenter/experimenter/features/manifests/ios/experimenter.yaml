@@ -762,6 +762,14 @@ vpn-feature:
       type: boolean
       description: |
         Shows the VPN onboarding sheet the first time a website is opened.
+    reconnect-at-launch:
+      type: boolean
+      description: |
+        Reconnects the VPN at launch if it was on when the app was closed, blocking browsing until it connects.
+    status-pill:
+      type: boolean
+      description: |
+        Briefly shows the VPN status below the top bar when returning to the app.
 wallpaper-engagement-sheet-feature:
   description: |
     Controls the wallpaper engagement bottom sheet shown on the homepage when new wallpapers are available. Only meant to be used with rollouts.
@@ -776,6 +784,16 @@ wallpaper-engagement-sheet-feature:
       type: string
       description: |
         Identifies the wallpaper campaign. The sheet is shown once per slug, so a new value is needed for every wallpaper drop.
+wallpapers-improvements-feature:
+  description: |
+    Controls wallpaper improvements, such as setting a custom wallpaper from the photo library.
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    custom-wallpapers-enabled:
+      type: boolean
+      description: |
+        Whether users can set a custom wallpaper from the photo library.
 wayback-machine-feature:
   description: |
     This property determines whether we show the wayback entry point on the native error pages
