@@ -163,7 +163,9 @@
         <div>
           <div class="form-check">
             {{ form.is_first_run|add_error_class:"is-invalid" }}
-            <label class="form-check-label small text-body" for="id_is_first_run">First run rollout</label>
+            <label class="form-check-label small text-body" for="id_is_first_run">
+              First run {{ experiment.is_rollout|yesno:"rollout,experiment" }}
+            </label>
           </div>
           {% for error in form.is_first_run.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
           {% for error in validation_errors.is_first_run %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
@@ -192,9 +194,9 @@
       <div class="form-check">
         {{ form.is_localized }}
         <label class="form-check-label small text-body" for="id_is_localized">
-          {{ NimbusUIConstants.LOCALIZED_ROLLOUT_LABEL }}
+          {{ NimbusUIConstants.LOCALIZED_DELIVERY_LABEL }}
           <span class="d-block text-secondary fw-normal">
-            {{ NimbusUIConstants.LOCALIZED_ROLLOUT_DESCRIPTION }}
+            {{ NimbusUIConstants.LOCALIZED_DELIVERY_DESCRIPTION }}
             <a target="_blank"
                rel="noopener noreferrer"
                href="{{ NimbusUIConstants.AUDIENCE_PAGE_LINKS.localization_url }}">Learn more</a>

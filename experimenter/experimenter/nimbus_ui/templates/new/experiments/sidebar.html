@@ -1,0 +1,48 @@
+{% load nimbus_extras %}
+
+{# Set up card #}
+<div class="accordion accordion-flush rounded-4 {% if experiment.is_draft %}bg-primary-subtle{% else %}bg-body-secondary{% endif %}"
+     style="--bs-accordion-btn-active-color: var(--bs-body-color);
+            --bs-accordion-btn-active-bg: transparent;
+            --bs-accordion-active-color: var(--bs-body-color)"
+     id="accordion-setup">
+  <div class="accordion-item border-0 bg-transparent rounded-4">
+    <h2 class="accordion-header">
+      <button class="accordion-button bg-transparent shadow-none fw-semibold text-body small{% if not experiment.is_draft %} collapsed{% endif %}"
+              type="button"
+              data-bs-toggle="collapse"
+              data-bs-target="#sidebar-setup"
+              aria-expanded="{% if experiment.is_draft %}true{% else %}false{% endif %}"
+              aria-controls="sidebar-setup">
+        {% if experiment.is_setup_complete %}
+          <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-2 align-self-start mt-1 p-1">
+            <i class="fa-solid fa-check" style="font-size: 10px"></i>
+          </span>
+        {% else %}
+          <i class="fa-regular fa-pen-to-square text-secondary me-2 align-self-start mt-1"></i>
+        {% endif %}
+        <span class="d-flex flex-column">
+          <span>Set up</span>
+          {% if experiment.draft_date %}
+            <span class="text-secondary fw-normal mt-1" style="font-size: 11px">
+              {{ experiment.draft_date|date:"M j, Y" }}
+              <span class="text-body-tertiary">|</span>
+              {% with days=experiment.draft_date|days_since %}{{ days }} day{{ days|pluralize }}{% endwith %}
+            </span>
+          {% endif %}
+        </span>
+      </button>
+    </h2>
+    <div class="accordion-collapse collapse{% if experiment.is_draft %} show{% endif %}"
+         id="sidebar-setup"
+         data-bs-parent="#accordion-setup">
+      <div class="accordion-body pt-0 px-3 pb-3">
+        {% include "new/common/setup_progress.html" %}
+        {% include "new/experiments/sidebar_setup_nav.html" %}
+
+      </div>
+    </div>
+  </div>
+</div>
+{# Links, History & Help #}
+{% include "new/common/sidebar_footer.html" %}

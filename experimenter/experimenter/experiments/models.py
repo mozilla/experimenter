@@ -723,6 +723,20 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
 
         return reverse("nimbus-ui-detail", kwargs={"slug": self.slug})
 
+    @property
+    def uses_new_ui(self):
+        if self.is_rollout:
+            return self.uses_new_rollout_ui
+        return not self.is_firefox_labs_opt_in
+
+    def get_new_ui_detail_url(self):
+        url_name = (
+            "new-nimbus-ui-rollout-detail"
+            if self.is_rollout
+            else "new-nimbus-ui-experiment-detail"
+        )
+        return reverse(url_name, kwargs={"slug": self.slug})
+
     def get_history_url(self):
         return reverse("nimbus-ui-history", kwargs={"slug": self.slug})
 
