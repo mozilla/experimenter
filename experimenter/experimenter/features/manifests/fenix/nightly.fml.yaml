@@ -21,7 +21,7 @@ features:
       enabled:
         description: If true, the new UI for Account Sync is shown.
         type: Boolean
-        default: false
+        default: true
   addressbar-focus-mode:
     description: |
       When starting to edit the current URL show the website details in the awesomebar instead of the addressbar.
@@ -431,17 +431,18 @@ features:
         type: Boolean
         default: false
   homepage-wrexham-widget:
-    description: Feature to enable Homepage Wrexham Widget for users on Firefox for Android.
+    description: Feature to configure the Homepage Wrexham Widget for users on Firefox for Android.
     no-lint:
     - MISSING_CONTACTS
     variables:
-      enabled:
-        description: If true, Homepage Wrexham Widget is enabled.
-        type: Boolean
-        default: true
       fetch-throttle-seconds:
         description: |
           Minimum interval, in seconds, that the client will wait between Sports Widget fetches. Guards the upstream Merino endpoint against refresh-button spam and Home/onResume thrash. The default aligns with the upstream cache TTL — a shorter interval just returns the same payload at the cost of battery and bandwidth. Lower this remotely only if the upstream cache TTL is also lowered, otherwise users will see no fresher data.
+        type: Int
+        default: 60
+      live-match-poll-interval-seconds:
+        description: |
+          Interval, in seconds, between Sports Widget fetches while a match is live and the homepage is shown. This should not be less than the upstream cache TTL or fetch-throttle-seconds.
         type: Int
         default: 60
   homescreen:
@@ -1698,7 +1699,7 @@ features:
         description: |
           Whether or not to enable the tab groups strip.
         type: Boolean
-        default: false
+        default: true
   tab-groups-ungroup:
     description: Control whether the ungroup option is available for tab groups.
     no-lint:
