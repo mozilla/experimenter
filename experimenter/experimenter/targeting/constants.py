@@ -53,7 +53,6 @@ PRESERVED_TARGETING_KEYS_BY_APPLICATION = {
     Application.FENIX: {
         "current_date",
         "nimbus_id",
-        "isFirstRun",
         "is_large_device",
         "number_of_app_launches",
     },
@@ -864,7 +863,7 @@ MOBILE_FIRST_RUN_USER = NimbusTargetingConfig(
     name="First run Users on Mobile",
     slug="mobile_first_run",
     description="First-run users on Fenix and Firefox for iOS",
-    targeting="isFirstRun == 'true'",
+    targeting="is_first_run",
     desktop_telemetry="",
     sticky_required=True,
     is_first_run_required=True,
@@ -3270,7 +3269,7 @@ TEST_MOBILE_FIRST_RUN_TARGETING_CRITERIA_IOS = NimbusTargetingConfig(
         "days since install is less than 7. Additionally, though this targets first run "
         "users this advanced targeting option does not require first run to be enabled."
     ),
-    targeting="(isFirstRun == 'true' || is_first_run == true) && days_since_install < 7",
+    targeting="is_first_run && days_since_install < 7",
     desktop_telemetry="",
     sticky_required=True,
     is_first_run_required=False,
@@ -3739,7 +3738,7 @@ IOS_IPHONE_FIRST_RUN_USER = NimbusTargetingConfig(
     name="First run Users on iPhone",
     slug="ios_iphone_first_run_user",
     description="First-run users on Firefox for iOS on iPhones",
-    targeting="isFirstRun == 'true' && is_phone",
+    targeting="is_first_run && is_phone",
     desktop_telemetry="",
     sticky_required=False,
     is_first_run_required=True,
