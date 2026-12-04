@@ -4328,6 +4328,21 @@ TOP_AD_BLOCKER_INSTALLED = NimbusTargetingConfig(
     application_choice_names=(Application.DESKTOP.name,),
 )
 
+NO_TOP_AD_BLOCKER_INSTALLED = NimbusTargetingConfig(
+    name="No top ad blocker installed",
+    slug="no_top_ad_blocker_installed",
+    description=(
+        "Users with none of the top ad blocker extensions enabled: "
+        "uBlock Origin, Adblock Plus, AdBlock, AdGuard, AdBlocker Ultimate, "
+        "or Ghostery."
+    ),
+    targeting=f"!{HAS_AD_BLOCKER_V2}",
+    desktop_telemetry="",
+    sticky_required=False,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
 EARLY_DAY_WIN1903_USER_HAS_DEFAULT = NimbusTargetingConfig(
     name="Early Day Windows 10 1903 User Has Default",
     slug="early_day_win1903_user_has_default",
