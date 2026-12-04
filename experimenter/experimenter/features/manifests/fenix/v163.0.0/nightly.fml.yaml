@@ -444,6 +444,11 @@ features:
           Minimum interval, in seconds, that the client will wait between Sports Widget fetches. Guards the upstream Merino endpoint against refresh-button spam and Home/onResume thrash. The default aligns with the upstream cache TTL — a shorter interval just returns the same payload at the cost of battery and bandwidth. Lower this remotely only if the upstream cache TTL is also lowered, otherwise users will see no fresher data.
         type: Int
         default: 60
+      live-match-poll-interval-seconds:
+        description: |
+          Interval, in seconds, between Sports Widget fetches while a match is live and the homepage is shown. This should not be less than the upstream cache TTL or fetch-throttle-seconds.
+        type: Int
+        default: 60
   homescreen:
     description: The homescreen that the user goes to when they press home or new tab.
     no-lint:
