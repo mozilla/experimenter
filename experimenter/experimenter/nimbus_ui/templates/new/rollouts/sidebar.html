@@ -1,6 +1,6 @@
 {% load nimbus_extras %}
 
-{% include "new/common/sidebar_review_controls.html" %}
+{% include "new/rollouts/sidebar_review_controls.html" %}
 
 {% with stage=experiment.active_rollout_stage %}
   {# Set up card #}
@@ -43,8 +43,8 @@
           {% include "new/common/setup_progress.html" %}
 
           <div class="d-flex flex-column gap-1">
-            {% include "new/common/sidebar_setup_nav.html" %}
-            {% include "new/common/sidebar_preview_button.html" %}
+            {% include "new/rollouts/sidebar_setup_nav.html" %}
+            {% include "new/rollouts/sidebar_preview_button.html" %}
 
           </div>
         </div>
@@ -199,7 +199,7 @@
                   {{ NimbusUIConstants.ROLLOUT_LIVE_MESSAGE }}
                 {% endif %}
               </p>
-              {% include "new/common/sidebar_rollout_actions.html" %}
+              {% include "new/rollouts/sidebar_rollout_actions.html" %}
 
             </div>
           {% endif %}

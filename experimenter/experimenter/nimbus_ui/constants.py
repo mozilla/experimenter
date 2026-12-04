@@ -701,7 +701,7 @@ Optional - We expect this to <describe impact> on <core metric>.
         },
     }
 
-    ROLLOUT_CARD_ICONS = {
+    CARD_ICONS = {
         "monitoring": "fa-regular fa-chart-bar",
         "population_sizing": "fa-solid fa-user-group",
         "schedule": "fa-regular fa-calendar-days",
