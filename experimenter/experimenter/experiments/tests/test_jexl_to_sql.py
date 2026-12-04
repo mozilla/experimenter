@@ -316,11 +316,6 @@ class TestJEXLToSQL(TestCase):
             ("pdf_handler_parent", "defaultPDFHandler", "defaultPDFHandler"),
             ("default_handler_parent", "isDefaultHandler", "isDefaultHandler"),
             (
-                "newtab_addon_version",
-                "newtabAddonVersion|versionCompare('145.0') >= 0",
-                "newtabAddonVersion",
-            ),
-            (
                 "default_profile_subfield",
                 "defaultProfile.profileAgeCreated > 0",
                 "defaultProfile.profileAgeCreated",
@@ -537,6 +532,80 @@ class TestJEXLToSQL(TestCase):
             "userMonthlyActivity|mapToProperty('1')[0]|date > 0", app=FENIX_APP
         )
         self.assertIsNone(result.sql)
+
+    @parameterized.expand(
+        [
+            ("is_default", "isDefault"),
+            ("is_custom_url", "isCustomUrl"),
+            ("is_web_ext", "isWebExt"),
+        ]
+    )
+    def test_newtab_settings_booleans(self, _name, key):
+        result = jexl_to_sql(f"newtabSettings.{key}")
+        self.assertEqual(
+            result.sql,
+            "CAST(JSON_VALUE(metrics.object.nimbus_targeting_context_newtab_settings,"
+            f" '$.{key}') AS BOOL)",
+        )
+        self.assertEqual(result.warnings, [])
+
+    @parameterized.expand(
+        [("url", "newtabSettings.url"), ("host", "newtabSettings.host")]
+    )
+    def test_newtab_settings_url_and_host_still_warn(self, _name, attribute):
+        result = jexl_to_sql(attribute)
+        self.assertIsNone(result.sql)
+        self.assertIn(attribute, result.warnings)
+
+    def test_search_engine_equals(self):
+        result = jexl_to_sql("searchEngines.current == 'bing'")
+        self.assertEqual(
+            result.sql,
+            "JSON_VALUE(metrics.object.nimbus_targeting_context_search_engines,"
+            " '$.current') = 'bing'",
+        )
+
+    def test_search_engine_in_is_a_substring_test(self):
+        result = jexl_to_sql("'google' in searchEngines.current")
+        self.assertEqual(
+            result.sql,
+            "(STRPOS(COALESCE(JSON_VALUE(metrics.object."
+            "nimbus_targeting_context_search_engines, '$.current'), ''), 'google') > 0)",
+        )
+        self.assertEqual(result.warnings, [])
+
+    def test_search_engine_installed_list_still_warns(self):
+        result = jexl_to_sql("'google' in searchEngines.installed")
+        self.assertIsNone(result.sql)
+
+    def test_newtab_addon_version_compares_every_part(self):
+        result = jexl_to_sql(
+            "newtabAddonVersion|versionCompare('145.0.20250919.173227') >= 0"
+        )
+        self.assertIn(
+            "SPLIT(metrics.string.nimbus_targeting_context_newtab_addon_version",
+            result.sql,
+        )
+        self.assertTrue(
+            result.sql.endswith(
+                ">= '00000000000000000145.00000000000000000000"
+                ".00000000000020250919.00000000000000173227'"
+            )
+        )
+        self.assertEqual(result.warnings, [])
+
+    def test_newtab_addon_version_short_comparand_is_padded(self):
+        result = jexl_to_sql("newtabAddonVersion|versionCompare('148.0') < 0")
+        self.assertTrue(
+            result.sql.endswith(
+                "< '" + ".".join(f"{n:020d}" for n in (148, 0, 0, 0)) + "'"
+            )
+        )
+
+    def test_newtab_addon_version_unparseable_comparand_warns(self):
+        result = jexl_to_sql("newtabAddonVersion|versionCompare('abc') >= 0")
+        self.assertIsNone(result.sql)
+        self.assertIn("|versionCompare", result.warnings)
 
     def test_bare_enrollments_still_warns(self):
         """Only the supported forms translate; `enrollments` has no column of
