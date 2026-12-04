@@ -86,7 +86,6 @@ class TestTargetingContextFields(TestCase):
                 NimbusConstants.Application.IOS,
                 [
                     "is_first_run",
-                    "isFirstRun",
                     "is_phone",
                     "events",
                     "app_version",

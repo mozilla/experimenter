@@ -913,9 +913,7 @@ class TestJEXLToSQLMobile(TestCase):
             ("language_fenix", "language", FENIX_APP, _M_LANGUAGE),
             ("app_version_fenix", "appVersion", FENIX_APP, _M_APP_VERSION),
             ("app_version_snake", "app_version", FENIX_APP, _M_APP_VERSION),
-            ("is_first_run_fenix", "isFirstRun", FENIX_APP, _M_FIRST_RUN),
-            ("is_first_run_snake", "is_first_run", FENIX_APP, _M_FIRST_RUN),
-            ("is_first_run_ios", "isFirstRun", IOS_APP, _M_FIRST_RUN),
+            ("is_first_run", "is_first_run", FENIX_APP, _M_FIRST_RUN),
             ("days_install_fenix", "daysSinceInstall", FENIX_APP, _M_DAYS_INSTALL),
             ("days_install_snake", "days_since_install", FENIX_APP, _M_DAYS_INSTALL),
             ("days_update_fenix", "daysSinceUpdate", FENIX_APP, _M_DAYS_UPDATE),
@@ -972,30 +970,6 @@ class TestJEXLToSQLMobile(TestCase):
                 IOS_APP,
                 _M_PHONE + " = TRUE",
             ),
-            (
-                "is_first_run_eq_string_true_fenix",
-                "isFirstRun == 'true'",
-                FENIX_APP,
-                _M_FIRST_RUN + " = TRUE",
-            ),
-            (
-                "is_first_run_eq_string_true_ios",
-                "isFirstRun == 'true'",
-                IOS_APP,
-                _M_FIRST_RUN + " = TRUE",
-            ),
-            (
-                "is_first_run_eq_string_false_fenix",
-                "isFirstRun == 'false'",
-                FENIX_APP,
-                _M_FIRST_RUN + " = FALSE",
-            ),
-            (
-                "string_true_eq_bool_col_reversed_fenix",
-                "'true' == isFirstRun",
-                FENIX_APP,
-                "TRUE = " + _M_FIRST_RUN,
-            ),
         ]
     )
     def test_comparison_translates(self, _name, jexl, app, expected_sql):
@@ -1004,7 +978,7 @@ class TestJEXLToSQLMobile(TestCase):
         self.assertEqual(result.warnings, [])
 
     def test_bool_column_not_string_coerced_in_and_fenix(self):
-        result = jexl_to_sql("isFirstRun && daysSinceInstall < 7", app=FENIX_APP)
+        result = jexl_to_sql("is_first_run && daysSinceInstall < 7", app=FENIX_APP)
         self.assertEqual(result.sql, f"({_M_FIRST_RUN} AND {_M_DAYS_INSTALL} < 7)")
         self.assertEqual(result.warnings, [])
 
@@ -1033,7 +1007,7 @@ class TestJEXLToSQLMobile(TestCase):
         self.assertEqual(result.warnings, [])
 
     def test_real_config_fenix_first_run_region(self):
-        result = jexl_to_sql("isFirstRun && region == 'US'", app=FENIX_APP)
+        result = jexl_to_sql("is_first_run && region == 'US'", app=FENIX_APP)
         self.assertEqual(result.sql, f"({_M_FIRST_RUN} AND {_M_REGION} = 'US')")
         self.assertEqual(result.warnings, [])
 

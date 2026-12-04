@@ -252,7 +252,6 @@ _SHARED_MOBILE_COLUMNS = {
     "language": _ctx("language"),
     "appVersion": _APP_VERSION_SQL,
     "app_version": _APP_VERSION_SQL,
-    **_both("isFirstRun", "is_first_run", "BOOL"),
     **_both("daysSinceInstall", "days_since_install", "INT64"),
     **_both("daysSinceUpdate", "days_since_update", "INT64"),
     **_both("userDisabledAi", "user_disabled_ai", "BOOL"),
@@ -330,7 +329,7 @@ KNOWN_UNTRANSLATABLE = {
     "attributionData.dltoken",
     "browserSettings.update.autoDownload",
     "browserSettings.update.enabled",
-    "isFirstRun",  # Desktop uses isFirstStartup; also mobile-only
+    "isFirstRun",  # Desktop uses isFirstStartup; deprecated mobile targeting attribute.
     "is_first_run",
     "isNonStubFirstRun",
     # These four are handled as membership tests before the warning path. They
