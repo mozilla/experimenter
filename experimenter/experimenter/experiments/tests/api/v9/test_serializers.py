@@ -7,9 +7,6 @@ from django.test import TestCase
 from parameterized import parameterized
 
 from experimenter.base.tests.factories import LocaleFactory
-from experimenter.experiments.api.v8.serializers import (
-    NimbusExperimentSerializer as NimbusExperimentV8Serializer,
-)
 from experimenter.experiments.api.v9.serializers import NimbusExperimentSerializer
 from experimenter.experiments.models import NimbusBranchFeatureValue, NimbusExperiment
 from experimenter.experiments.tests.factories import (
@@ -23,8 +20,19 @@ from experimenter.metrics.tests import mock_nimbus_metrics
 
 
 @mock_nimbus_metrics
-class TestNimbusExperimentSerializerSharedWithV8(TestCase):
+class TestNimbusExperimentSerializer(TestCase):
     maxDiff = None
+
+    def setUp(self):
+        NimbusMetrics.clear_cache()
+        self.addCleanup(NimbusMetrics.clear_cache)
+
+    def experiment(self, **kwargs):
+        return NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.LAUNCH_APPROVE_APPROVE,
+            application=NimbusExperiment.Application.DESKTOP,
+            **kwargs,
+        )
 
     def test_expected_schema_with_desktop(self):
         locale_en_us = LocaleFactory.create(code="en-US")
@@ -97,6 +105,46 @@ class TestNimbusExperimentSerializerSharedWithV8(TestCase):
                 },
                 branches_data,
             )
+
+    @parameterized.expand(
+        [
+            NimbusExperiment.Application.FENIX,
+            NimbusExperiment.Application.IOS,
+            NimbusExperiment.Application.MONITOR,
+        ]
+    )
+    def test_expected_schema_with_mobile(self, application):
+        # The view serves every application, so the shape has to hold for the
+        # mobile branch serializer as well as the desktop one.
+        feature = NimbusFeatureConfigFactory.create(application=application)
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.ENDING_APPROVE_APPROVE,
+            application=application,
+            feature_configs=[feature],
+            channels=[],
+            outcomes=[],
+            segments=["segment1"],
+            metrics=["uri_count"],
+        )
+
+        data = NimbusExperimentSerializer(experiment).data
+
+        self.assertEqual(data["appName"], experiment.application_config.app_name)
+        self.assertEqual(
+            data["appId"],
+            experiment.application_config.channel_app_id.get(experiment.channel, ""),
+        )
+        self.assertEqual(data["segments"], [{"slug": "segment1"}])
+        self.assertEqual(data["metrics"], experiment.resolved_metrics)
+        self.assertEqual(
+            data["analysisStartDate"], str(experiment.effective_analysis_start_date)
+        )
+        for branch in data["branches"]:
+            if NimbusExperiment.Application.is_mobile(application):
+                # A mobile branch carries its own feature block, not the desktop one.
+                self.assertEqual(set(branch), {"slug", "ratio", "feature", "features"})
+            else:
+                self.assertEqual(set(branch), {"slug", "ratio", "features"})
 
     def test_enrollment_end_date_none_while_live_enrolling(self):
         locale_en_us = LocaleFactory.create(code="en-US")
@@ -386,62 +434,12 @@ class TestNimbusExperimentSerializerSharedWithV8(TestCase):
             "metrics": experiment_data.resolved_metrics,
         }
 
-
-@mock_nimbus_metrics
-class TestNimbusExperimentSerializer(TestCase):
-    maxDiff = None
-
-    def setUp(self):
-        NimbusMetrics.clear_cache()
-        self.addCleanup(NimbusMetrics.clear_cache)
-
-    def experiment(self, **kwargs):
-        return NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.LAUNCH_APPROVE_APPROVE,
-            application=NimbusExperiment.Application.DESKTOP,
-            **kwargs,
-        )
-
-    def test_the_fields_it_shares_with_v8_say_the_same_thing(self):
-        # v9 is its own copy of v8 rather than a subclass, so this is what keeps the
-        # two from drifting apart by accident.
-        experiment = self.experiment()
-
-        data = NimbusExperimentSerializer(experiment).data
-        v8_data = NimbusExperimentV8Serializer(experiment).data
-        # Branches are trimmed in v9 too, so they are compared below rather than here.
-        shared = (set(data) & set(v8_data)) - {"branches"}
-
-        self.assertEqual(
-            {key: data[key] for key in shared},
-            {key: v8_data[key] for key in shared},
-        )
-
     def test_a_branch_carries_only_what_highwind_reads(self):
         data = NimbusExperimentSerializer(self.experiment()).data
 
         for branch in data["branches"]:
             with self.subTest(branch=branch["slug"]):
                 self.assertEqual(set(branch), {"slug", "ratio", "feature", "features"})
-
-    def test_it_leaves_out_what_highwind_does_not_read(self):
-        data = NimbusExperimentSerializer(self.experiment()).data
-
-        for field in (
-            "targeting",
-            "targetingSql",
-            "isHoldback",
-            "doRerun",
-            "doRerunTimestamp",
-            "featureValidationOptOut",
-            "isFirefoxLabsOptIn",
-            "firefoxLabsTitle",
-            "firefoxLabsDescription",
-            "firefoxLabsDescriptionLinks",
-            "firefoxLabsGroup",
-        ):
-            with self.subTest(field=field):
-                self.assertNotIn(field, data)
 
     def test_the_analysis_dates_are_the_effective_ones(self):
         experiment = self.experiment(

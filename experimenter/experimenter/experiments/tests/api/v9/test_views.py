@@ -3,6 +3,7 @@ import json
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from parameterized import parameterized
 
 from experimenter.experiments.api.v9.serializers import NimbusExperimentSerializer
 from experimenter.experiments.models import NimbusExperiment
@@ -55,6 +56,30 @@ class TestNimbusExperimentViewSet(TestCase):
         response = self.client.get(reverse(self.LIST_VIEW))
 
         self.assertIn("finished-last-month", response.content.decode())
+
+    @parameterized.expand(
+        [
+            NimbusExperiment.Application.DESKTOP,
+            NimbusExperiment.Application.FENIX,
+            NimbusExperiment.Application.IOS,
+            NimbusExperiment.Application.MONITOR,
+        ]
+    )
+    def test_it_serves_every_application(self, application):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.LAUNCH_APPROVE_APPROVE,
+            application=application,
+            slug=f"an-experiment-on-{application}",
+        )
+
+        response = self.client.get(
+            reverse(self.DETAIL_VIEW, kwargs={"slug": experiment.slug}),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            NimbusExperimentSerializer(experiment).data, json.loads(response.content)
+        )
 
     def test_a_draft_experiment_is_not_analysed(self):
         NimbusExperimentFactory.create_with_lifecycle(
