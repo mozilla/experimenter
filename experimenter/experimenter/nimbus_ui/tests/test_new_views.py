@@ -844,6 +844,26 @@ class NewViewTestMixin:
         return data
 
 
+class TestDeliveryTypeWording(TestCase):
+    def test_delivery_type_defaults_to_rollout(self):
+        user = UserFactory.create(email="user@example.com")
+        self.client.defaults[settings.OPENIDC_EMAIL_HEADER] = user.email
+        SiteFlag.objects.create(
+            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name, value=True
+        )
+        experiment = NimbusExperimentFactory.create(is_rollout=True)
+
+        response = self.client.get(
+            reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": experiment.slug})
+        )
+
+        self.assertEqual(
+            response.context["delivery_type"], NimbusUIConstants.DELIVERY_ROLLOUT
+        )
+        self.assertContains(response, "Clone Rollout")
+        self.assertContains(response, NimbusUIConstants.APPLICATION_TOOLTIP)
+
+
 class TestNimbusRolloutDetailView(AuthTestCase):
     @parameterized.expand([(True, False), (None, True)])
     def test_setup_issues_disable_resume_button(self, risk_brand, expect_disabled):
@@ -2510,7 +2530,7 @@ class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, NimbusUIConstants.LOCALIZED_ROLLOUT_LABEL)
+        self.assertContains(response, NimbusUIConstants.LOCALIZED_LABEL)
         self.assertContains(response, 'id="id_is_localized"')
 
     def test_get_explains_what_a_localized_rollout_is(self):
@@ -2524,9 +2544,7 @@ class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(
-            response, escape(NimbusUIConstants.LOCALIZED_ROLLOUT_DESCRIPTION)
-        )
+        self.assertContains(response, escape(NimbusUIConstants.LOCALIZED_DESCRIPTION))
         self.assertContains(
             response, NimbusUIConstants.AUDIENCE_PAGE_LINKS["localization_url"]
         )

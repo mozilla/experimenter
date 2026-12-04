@@ -128,13 +128,15 @@ class RenderResponseMixin:
         return self.render_to_response(self.get_context_data(form=form))
 
 
-class NimbusExperimentViewMixin:
+class NimbusDeliveryViewMixin:
     model = NimbusExperiment
     context_object_name = "experiment"
+    delivery_type = NimbusUIConstants.DELIVERY_ROLLOUT
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         experiment = getattr(self, "object", None)
+        context["delivery_type"] = self.delivery_type
 
         context["sidebar_links"] = (
             experiment.sidebar_links(self.request.path)
@@ -154,9 +156,7 @@ class NimbusExperimentViewMixin:
         return context
 
 
-class NimbusExperimentsCreateView(
-    NimbusExperimentViewMixin, RequestFormMixin, CreateView
-):
+class NimbusExperimentsCreateView(NimbusDeliveryViewMixin, RequestFormMixin, CreateView):
     form_class = NimbusExperimentCreateForm
     template_name = "nimbus_experiments/create.html"
 
@@ -238,7 +238,7 @@ def get_rollout_phase_population_estimates(experiment):
 
 
 class NimbusExperimentDetailView(
-    NimbusExperimentViewMixin,
+    NimbusDeliveryViewMixin,
     CloneExperimentFormMixin,
     UpdateView,
 ):
@@ -442,7 +442,7 @@ class NimbusRolloutDetailView(
     OldRolloutUIRedirectMixin,
     PrefetchExperimentQuerysetMixin,
     RolloutSetupProgressMixin,
-    NimbusExperimentViewMixin,
+    NimbusDeliveryViewMixin,
     CloneExperimentFormMixin,
     DetailView,
 ):
@@ -465,15 +465,12 @@ class NimbusRolloutDetailView(
 class CardMixin:
     form_class: type[forms.ModelForm]
     template_name = None
-    cancel_url_name = "new-nimbus-ui-rollout-detail"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         if not isinstance(kwargs.get("form"), self.form_class):
             context["form"] = self.form_class(instance=self.object)
-        context["cancel_url"] = reverse(
-            self.cancel_url_name, kwargs={"slug": self.object.slug}
-        )
+        context["cancel_url"] = self.object.get_new_ui_rollout_detail_url()
         return context
 
 
@@ -481,7 +478,7 @@ class NewCardUpdateView(
     OldRolloutUIRedirectMixin,
     PrefetchExperimentQuerysetMixin,
     RolloutSetupProgressMixin,
-    NimbusExperimentViewMixin,
+    NimbusDeliveryViewMixin,
     RequestFormMixin,
     UpdateRedirectViewMixin,
     UpdateView,
@@ -657,7 +654,7 @@ class NewDocumentationLinkDeleteView(CardMutationMixin, NewOverviewUpdateView):
         self.object.documentation_links.filter(id=link_id).delete()
 
 
-class NewM2MSearchView(OldRolloutUIRedirectMixin, NimbusExperimentViewMixin, DetailView):
+class NewM2MSearchView(OldRolloutUIRedirectMixin, NimbusDeliveryViewMixin, DetailView):
     """Base for search-as-you-type views that find items not yet assigned to an
     experiment M2M relation.
 
@@ -950,7 +947,7 @@ class NewRolloutPlanCreateView(NewRolloutScheduleUpdateView):
 
 
 class NewSubscribeView(
-    OldRolloutUIRedirectMixin, NimbusExperimentViewMixin, RequestFormMixin, UpdateView
+    OldRolloutUIRedirectMixin, NimbusDeliveryViewMixin, RequestFormMixin, UpdateView
 ):
     model = NimbusExperiment
     form_class = SubscribeForm
@@ -970,7 +967,7 @@ class NewUnsubscribeView(NewSubscribeView):
 
 
 class NewCloneView(
-    OldRolloutUIRedirectMixin, NimbusExperimentViewMixin, RequestFormMixin, UpdateView
+    OldRolloutUIRedirectMixin, NimbusDeliveryViewMixin, RequestFormMixin, UpdateView
 ):
     form_class = NimbusExperimentSidebarCloneForm
     template_name = "new/common/clone_form.html"
@@ -992,7 +989,7 @@ class NewPromoteToExperimentView(NewCloneView):
 class NewToggleArchiveView(
     OldRolloutUIRedirectMixin,
     RolloutSetupProgressMixin,
-    NimbusExperimentViewMixin,
+    NimbusDeliveryViewMixin,
     RequestFormMixin,
     UpdateView,
 ):
@@ -1008,7 +1005,7 @@ class NewToggleArchiveView(
 
 
 class NewToggleReviewSlackNotificationsView(
-    OldRolloutUIRedirectMixin, NimbusExperimentViewMixin, RequestFormMixin, UpdateView
+    OldRolloutUIRedirectMixin, NimbusDeliveryViewMixin, RequestFormMixin, UpdateView
 ):
     model = NimbusExperiment
     form_class = ToggleReviewSlackNotificationsForm
