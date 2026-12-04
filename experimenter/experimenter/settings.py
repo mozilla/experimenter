@@ -216,6 +216,8 @@ OPENIDC_AUTH_WHITELIST = (
     "nimbus-experiment-rest-v8-detail",
     "nimbus-experiment-rest-v8-draft-list",
     "nimbus-experiment-rest-v8-draft-detail",
+    "nimbus-experiment-rest-v9-list",
+    "nimbus-experiment-rest-v9-detail",
 )
 
 # Internationalization

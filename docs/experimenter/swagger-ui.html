@@ -1085,6 +1085,63 @@
         ]
       }
     },
+    "/api/v9/experiments/": {
+      "get": {
+        "operationId": "listNimbusExperiments",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NimbusExperiment"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      }
+    },
+    "/api/v9/experiments/{slug}/": {
+      "get": {
+        "operationId": "retrieveNimbusExperiment",
+        "description": "",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NimbusExperiment"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      }
+    },
     "/api/v5/fml-errors/{slug}/": {
       "put": {
         "operationId": "updateNimbusExperiment",
@@ -1588,18 +1645,6 @@
             "type": "string",
             "readOnly": true
           },
-          "isHoldback": {
-            "type": "string",
-            "readOnly": true
-          },
-          "doRerun": {
-            "type": "string",
-            "readOnly": true
-          },
-          "doRerunTimestamp": {
-            "type": "string",
-            "readOnly": true
-          },
           "bucketConfig": {
             "type": "object",
             "properties": {
@@ -1647,10 +1692,6 @@
             "type": "string",
             "readOnly": true
           },
-          "targeting": {
-            "type": "string",
-            "readOnly": true
-          },
           "startDate": {
             "type": "string",
             "format": "date"
@@ -1675,10 +1716,6 @@
             "type": "string",
             "readOnly": true
           },
-          "featureValidationOptOut": {
-            "type": "string",
-            "readOnly": true
-          },
           "localizations": {
             "type": "string",
             "readOnly": true
@@ -1691,31 +1728,19 @@
             "type": "string",
             "format": "date-time"
           },
-          "isFirefoxLabsOptIn": {
-            "type": "string",
-            "readOnly": true
-          },
-          "firefoxLabsTitle": {
-            "type": "string",
-            "readOnly": true
-          },
-          "firefoxLabsDescription": {
-            "type": "string",
-            "readOnly": true
-          },
-          "firefoxLabsDescriptionLinks": {
-            "type": "string",
-            "readOnly": true
-          },
-          "firefoxLabsGroup": {
-            "type": "string",
-            "readOnly": true
-          },
           "requiresRestart": {
             "type": "string",
             "readOnly": true
           },
-          "targetingSql": {
+          "analysisStartDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "analysisEndDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "metrics": {
             "type": "string",
             "readOnly": true
           }
@@ -1725,7 +1750,9 @@
           "channel",
           "bucketConfig",
           "startDate",
-          "publishedDate"
+          "publishedDate",
+          "analysisStartDate",
+          "analysisEndDate"
         ]
       },
       "FmlFeatureValue": {
