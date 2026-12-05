@@ -322,5 +322,11 @@
     "shipit_release": "newtab-163.0.0-build1",
     "xpi_revision": "2973a28e08d5251b79121c5c40a9ab77d3222b64",
     "created": "2026-11-26T17:18:42.528000Z"
+  },
+  {
+    "version": "164.0.20261204.220424",
+    "shipit_release": "newtab-164.0.0-build1",
+    "xpi_revision": "6cd7e92c3b17e172c3fd49fd38de99b2f04f501a",
+    "created": "2026-12-04T22:08:34.467000Z"
   }
 ]
