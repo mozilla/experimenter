@@ -1699,7 +1699,7 @@ features:
         description: |
           Whether or not to enable the tab groups strip.
         type: Boolean
-        default: true
+        default: false
   tab-groups-ungroup:
     description: Control whether the ungroup option is available for tab groups.
     no-lint:
