@@ -14,7 +14,7 @@
   },
   "homepage": "https://github.com/mozilla/experimenter#readme",
   "devDependencies": {
-    "json-schema-to-typescript": "^13.0.2",
+    "json-schema-to-typescript": "^16.0.0",
     "typescript": "^5.1.6"
   },
   "files": [
