@@ -28,7 +28,7 @@ dependencies = [
     "django-storages==1.14",
     "django-test-migrations>=1.7.0,<2",
     "django-types>=0.24.0,<0.25",
-    "django-widget-tweaks==1.5.0",
+    "django-widget-tweaks==1.6.0",
     "djangorestframework==3.18.2",
     "djangorestframework-csv==2.1.1",
     "djlint>=1.36.1,<2",
