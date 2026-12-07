@@ -4,4 +4,4 @@ on: [push, pull_request]
 jobs:
   glean-probe-scraper:
     if: github.repository == 'mozilla/experimenter'
-    uses: mozilla/probe-scraper/.github/workflows/glean.yaml@a1b770763d69d940dc211095419dc29fe30134ef # main
+    uses: mozilla/probe-scraper/.github/workflows/glean.yaml@d8940189bd6502b3e83bfebf2d6c000be7a75283 # main
