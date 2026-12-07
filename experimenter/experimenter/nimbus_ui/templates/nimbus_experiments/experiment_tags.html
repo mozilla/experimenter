@@ -23,14 +23,16 @@
             class="badge rounded-pill text-bg-success fw-medium small">Live</span>
     {% endif %}
   {% endif %}
-  {% if experiment.tags.all and not hide_project_tags %}
-    {% for tag in experiment.tags.all %}
-      <span class="badge rounded-pill"
-            style="background-color: {{ tag.color }};
-                   color: white;
-                   font-size: 0.75rem">{{ tag.name }}</span>
-    {% endfor %}
-  {% elif not hide_no_tags and not show_status_badges %}
-    <span class="text-muted small">No tags assigned</span>
-  {% endif %}
+  {% with experiment_tags=experiment.tags.all %}
+    {% if experiment_tags and not hide_project_tags %}
+      {% for tag in experiment_tags %}
+        <span class="badge rounded-pill"
+              style="background-color: {{ tag.color }};
+                     color: white;
+                     font-size: 0.75rem">{{ tag.name }}</span>
+      {% endfor %}
+    {% elif not hide_no_tags and not show_status_badges %}
+      <span class="text-muted small">No tags assigned</span>
+    {% endif %}
+  {% endwith %}
 </div>

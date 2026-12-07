@@ -5,7 +5,7 @@ from deepdiff import DeepDiff
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -14,6 +14,7 @@ from django.views.generic import DetailView, TemplateView
 from django.views.generic.edit import UpdateView
 from django_filters.views import FilterView
 
+from experimenter.base.models import SiteFlag, SiteFlagNameChoices
 from experimenter.experiments.constants import EXTERNAL_URLS, RISK_QUESTIONS
 from experimenter.experiments.models import (
     NimbusExperiment,
@@ -195,10 +196,12 @@ class PrefetchExperimentQuerysetMixin:
         return obj
 
 
-class NimbusExperimentViewMixin:
+class NimbusExperimentModelMixin:
     model = NimbusExperiment
     context_object_name = "experiment"
 
+
+class NimbusPageContextMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         experiment = getattr(self, "object", None)
@@ -217,6 +220,10 @@ class NimbusExperimentViewMixin:
         context["create_labs_form"] = NimbusFirefoxLabsCreateForm()
 
         return context
+
+
+class NimbusExperimentViewMixin(NimbusPageContextMixin, NimbusExperimentModelMixin):
+    pass
 
 
 class UpdateRedirectViewMixin:
@@ -279,16 +286,16 @@ class NimbusChangeLogsView(
     template_name = "changelog/overview.html"
 
 
-class NimbusExperimentsListView(NimbusExperimentViewMixin, FilterView):
+class NimbusExperimentsListMixin(NimbusExperimentModelMixin):
     queryset = (
         NimbusExperiment.objects.with_merged_channel()
         .order_by("-_updated_date_time")
-        .prefetch_related("feature_configs")
+        .prefetch_related("feature_configs", "tags")
     )
     filterset_class = NimbusExperimentFilter
     context_object_name = "experiments"
-    template_name = "nimbus_experiments/list.html"
     paginate_by = settings.EXPERIMENTS_PAGINATE_BY
+    known_page_count = None
 
     def get_filterset_kwargs(self, filterset_class):
         kwargs = super().get_filterset_kwargs(filterset_class)
@@ -312,26 +319,62 @@ class NimbusExperimentsListView(NimbusExperimentViewMixin, FilterView):
 
         return filterset_class(**kwargs)
 
+    def get_paginator(
+        self, queryset, per_page, orphans=0, allow_empty_first_page=True, **kwargs
+    ):
+        paginator = super().get_paginator(
+            queryset,
+            per_page,
+            orphans=orphans,
+            allow_empty_first_page=allow_empty_first_page,
+            **kwargs,
+        )
+        if self.known_page_count is not None:
+            paginator.count = self.known_page_count
+
+        return paginator
+
     def get_context_data(self, **kwargs):
         queryset = self.filterset_no_status.qs
+        active_status = kwargs["filter"].data["status"]
 
-        status_counts = {
-            s: queryset.filter(STATUS_FILTERS[s](self.request)).count()
-            for s in StatusChoices
-        }
+        status_counts = queryset.aggregate(
+            **{
+                s.value: Count("pk", filter=STATUS_FILTERS[s](self.request))
+                for s in StatusChoices
+                if s != StatusChoices.MY_EXPERIMENTS
+            }
+        )
+        status_counts[StatusChoices.MY_EXPERIMENTS.value] = queryset.filter(
+            STATUS_FILTERS[StatusChoices.MY_EXPERIMENTS](self.request)
+        ).count()
 
-        return super().get_context_data(
-            active_status=kwargs["filter"].data["status"],
+        self.known_page_count = status_counts.get(active_status)
+
+        context = super().get_context_data(
+            active_status=active_status,
             status_counts=status_counts,
             sort_choices=SortChoices,
-            create_form=NimbusExperimentCreateForm(),
-            create_rollout_form=NimbusRolloutCreateForm(),
-            create_labs_form=NimbusFirefoxLabsCreateForm(),
             **kwargs,
         )
 
+        new_rollout_ui_enabled = SiteFlag.objects.filter(
+            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
+            value=True,
+        ).exists()
+        for experiment in context["object_list"]:
+            experiment.is_new_rollout_ui_enabled = new_rollout_ui_enabled
 
-class NimbusExperimentsListTableView(NimbusExperimentsListView):
+        return context
+
+
+class NimbusExperimentsListView(
+    NimbusPageContextMixin, NimbusExperimentsListMixin, FilterView
+):
+    template_name = "nimbus_experiments/list.html"
+
+
+class NimbusExperimentsListTableView(NimbusExperimentsListMixin, FilterView):
     template_name = "nimbus_experiments/table.html"
 
     def get(self, *args, **kwargs):
