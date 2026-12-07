@@ -213,8 +213,11 @@
       </h2>
       <div id="{{ experiment.slug }}-highwind-metrics"
            class="accordion-collapse collapse">
-        {% include "nimbus_experiments/highwind_metric_list.html" with metrics=metrics %}
+        {% for group in metric_groups %}
+          <h5 class="mt-4 mb-2 px-3">{{ group.name }}</h5>
+          {% include "nimbus_experiments/highwind_metric_list.html" with metrics=group.metrics %}
 
+        {% endfor %}
       </div>
     </div>
   {% endif %}

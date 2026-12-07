@@ -1,5 +1,7 @@
 {% extends "new/common/card_base.html" %}
 
+{% load nimbus_extras %}
+
 {% block card %}
   <div class="d-flex flex-column gap-4">
     {% if experiment.monitoring_data_updated_at %}
@@ -7,7 +9,7 @@
     {% endif %}
     {% if experiment.is_complete %}
       <div class="alert alert-secondary small mb-0 border-0 border-start border-secondary border-4 rounded-0"
-           role="alert">{{ NimbusUIConstants.MONITORING_ROLLOUT_ENDED_MESSAGE }}</div>
+           role="alert">{{ NimbusUIConstants.MONITORING_ENDED_MESSAGE|dict_get:delivery_type }}</div>
     {% endif %}
     {% with funnel=experiment.enrollment_funnel_stages summary=experiment.monitoring_summary %}
       {% if funnel %}

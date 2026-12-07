@@ -236,6 +236,14 @@ urlbar:
     the event is recorded once per app session when the user first encounters
     the UI of the experiment in which they're enrolled.
   variables:
+    aboutPrivateBrowsingFeatureGate:
+      type: boolean
+      setPref:
+        branch: user
+        pref: browser.urlbar.aboutprivatebrowsing.featureGate
+      description: >-
+        Feature gate that controls whether about:privatebrowsing shows the
+        search bar in place of the handoff search bar.
     actionsOnboardingTimesToShow:
       type: int
       fallbackPref: browser.urlbar.quickactions.timesToShowOnboardingLabel
@@ -696,7 +704,7 @@ urlbar:
         pref: places.semanticHistory.distanceThreshold
       description: >-
         semantic similarity distance threshold (0.0 - 1.0)
-        defaulted at 0.6.
+        defaulted at 0.4.
     semanticHistorySmartwindowDistanceThreshold:
       type: string
       setPref:
@@ -726,26 +734,11 @@ urlbar:
       description: >-
         Embedding family used by Places semantic history: "static"
         (lightweight) or "contextual" (transformer-based, larger). When unset
-        or empty, the family is derived from the home region, the app locale
-        and the OS: contextual in the markets listed in
-        `semanticHistoryMultilingualEmbeddingRegions` on Mac/Windows, static
-        everywhere else. Changing this on a live profile drops the embedding
+        or empty, contextual is used on Mac/Windows and static everywhere
+        else. Changing this on a live profile drops the embedding
         tables and rebuilds them on next startup. Contextual model details
         (dimension, modelId) are controlled by the browser.ml.embedGen.* prefs
         and are intentionally not exposed via Nimbus.
-    semanticHistoryMultilingualEmbeddingRegions:
-      type: string
-      setPref:
-        branch: user
-        pref: places.semanticHistory.multilingualEmbeddingRegions
-      description: >-
-        map-like JSON of regions and locales that get multilingual (contextual)
-        embeddings, used when `semanticHistoryEmbeddingType` is unset or empty.
-        Same format as `semanticHistorySupportedRegions`, except that a "*"
-        region matches any region. The entries are OR-ed, so
-        '[["FR",["en-*","fr-*"]],["*",["fr-*"]]]' means France in English or
-        French, or a French locale anywhere. An empty value disables
-        multilingual embeddings everywhere.
     semanticHistoryDomainScopedSearch:
       type: boolean
       setPref:
@@ -764,7 +757,7 @@ urlbar:
       description: >-
         Whether semantic history results are placed in their own result group
         that fills only the space left after the other result groups, so
-        semantic results never evict non-semantic results. Off by default.
+        semantic results never evict non-semantic results. On by default.
     showDebuggingIcons:
       type: boolean
       setPref:
@@ -2305,6 +2298,20 @@ creditcards-cvv-capture:
         branch: default
         pref: extensions.formautofill.creditCards.cvv.supported
 
+creditcards-nickname:
+  description: Nicknames for saved credit cards
+  owner: mtigley@mozilla.com
+  hasExposure: false
+  variables:
+    enabled:
+      description: >-
+        If true, users can give a saved credit card a nickname, which is shown
+        alongside the card in Firefox.
+      type: boolean
+      setPref:
+        branch: default
+        pref: extensions.formautofill.creditCards.nickname.enabled
+
 autofill-ml:
   description: Machine-learning based form field detection for autofill
   owner: dlee@mozilla.com
@@ -2725,6 +2732,27 @@ pdfjs:
       setPref:
         branch: default
         pref: pdfjs.enableSignatureVerification
+
+pdfDefaultInfoBar:
+  description: >-
+    An info bar on about:pdf offering to set Firefox as the system default PDF
+    viewer.
+  owner: nbaumgardner@mozilla.com
+  hasExposure: true
+  exposureDescription: >-
+    Exposure is sent when the info bar is shown, or for the control branch,
+    when it would have been shown.
+  variables:
+    enabled:
+      description: Whether the set-default PDF viewer info bar can be shown.
+      type: boolean
+      fallbackPref: browser.aboutpdf.defaultInfoBar.enabled
+    impressionLimit:
+      description: >-
+        Maximum number of times the info bar is shown before it is no longer
+        offered.
+      type: int
+      fallbackPref: browser.aboutpdf.defaultInfoBar.impressionLimit
 
 fxms-message:
   description: A messaging channel that supports multiple simultaneous enrollments
@@ -4580,6 +4608,24 @@ migrationWizard:
         branch: user
         pref: browser.migrate.chrome.get_permissions.enabled
 
+importImprovements:
+  description: >-
+    Controls user-facing improvements to importing data from other browsers
+    together, so that their combined effect can be measured against the
+    previous behavior.
+  owner: jprickett@mozilla.com
+  hasExposure: true
+  exposureDescription: >-
+    Exposure is recorded when an import from another browser or a file
+    starts, outside of startup.
+  variables:
+    enabled:
+      description: >-
+        False if this client should keep the previous behavior of the import
+        improvements that check this variable. The improvements are on when
+        this is unset or true.
+      type: boolean
+
 mixedContentUpgrading:
   description: Prefs to control whether we upgrade mixed passive content (images, audio, video) from http to https
   owner: fbraun@mozilla.com
@@ -4609,6 +4655,18 @@ gc:
       setPref:
         branch: user
         pref: "javascript.options.mem.nursery.min_kb"
+    worker_max_nursery_size:
+      description: Set the maximum size of the GC nursery for workers, in kb.
+      type: int
+      setPref:
+        branch: user
+        pref: "javascript.options.mem.worker.nursery.max_kb"
+    worker_min_nursery_size:
+      description: Set the minimum size of the GC nursery for workers, in kb.
+      type: int
+      setPref:
+        branch: user
+        pref: "javascript.options.mem.worker.nursery.min_kb"
     gc_allocation_threshold_mb:
       description: Lower limit for collecting a zone, in MB.
       type: int

@@ -214,7 +214,7 @@ class Command(BaseCommand):
                 f"(version {feature.version})"
             )
 
-        NimbusVersionedSchema.objects.bulk_create(schemas_to_create)
+        NimbusVersionedSchema.objects.bulk_create(schemas_to_create, batch_size=100)
 
         logger.info("Features Updated")
 

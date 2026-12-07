@@ -161,6 +161,16 @@ features:
         description: When enabled we show the custom review prompt UI. Otherwise we try to directly show the Play Store in-app review prompt.
         type: Boolean
         default: true
+  customizable-menu:
+    description: |
+      Whether to allow users to customize the browser menu.
+    no-lint:
+    - MISSING_CONTACTS
+    variables:
+      enabled:
+        description: Whether customizing the browser menu is allowed.
+        type: Boolean
+        default: true
   default-bottom-toolbar:
     description: Default toolbar position for new users.
     no-lint:
@@ -421,14 +431,20 @@ features:
         type: Boolean
         default: false
   homepage-wrexham-widget:
-    description: Feature to enable Homepage Wrexham Widget for users on Firefox for Android.
+    description: Feature to configure the Homepage Wrexham Widget for users on Firefox for Android.
     no-lint:
     - MISSING_CONTACTS
     variables:
-      enabled:
-        description: If true, Homepage Wrexham Widget is enabled.
-        type: Boolean
-        default: false
+      fetch-throttle-seconds:
+        description: |
+          Minimum interval, in seconds, that the client will wait between Sports Widget fetches. Guards the upstream Merino endpoint against refresh-button spam and Home/onResume thrash. The default aligns with the upstream cache TTL — a shorter interval just returns the same payload at the cost of battery and bandwidth. Lower this remotely only if the upstream cache TTL is also lowered, otherwise users will see no fresher data.
+        type: Int
+        default: 60
+      live-match-poll-interval-seconds:
+        description: |
+          Interval, in seconds, between Sports Widget fetches while a match is live and the homepage is shown. This should not be less than the upstream cache TTL or fetch-throttle-seconds.
+        type: Int
+        default: 60
   homescreen:
     description: The homescreen that the user goes to when they press home or new tab.
     no-lint:

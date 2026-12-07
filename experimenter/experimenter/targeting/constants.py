@@ -4313,6 +4313,21 @@ HAS_BING_AS_DEFAULT_SEARCH_ENGINE_AND_NO_AD_BLOCKERS_INSTALLED = NimbusTargeting
     application_choice_names=(Application.DESKTOP.name,),
 )
 
+TOP_AD_BLOCKER_INSTALLED = NimbusTargetingConfig(
+    name="Top ad blocker installed",
+    slug="top_ad_blocker_installed",
+    description=(
+        "Users with at least one of the top ad blocker extensions enabled: "
+        "uBlock Origin, Adblock Plus, AdBlock, AdGuard, AdBlocker Ultimate, "
+        "or Ghostery."
+    ),
+    targeting=HAS_AD_BLOCKER_V2,
+    desktop_telemetry="",
+    sticky_required=False,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
 EARLY_DAY_WIN1903_USER_HAS_DEFAULT = NimbusTargetingConfig(
     name="Early Day Windows 10 1903 User Has Default",
     slug="early_day_win1903_user_has_default",
@@ -6397,6 +6412,26 @@ WINDOWS_AND_MAC_EXISTING_USERS_NOT_SYNCING = NimbusTargetingConfig(
     targeting=(
         f"{PROFILE28DAYS} && {NO_ENTERPRISE_MAC_WINDOWS_ONLY.targeting} && "
         "isFxAEnabled && !usesFirefoxSync"
+    ),
+    desktop_telemetry="",
+    sticky_required=False,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
+WINDOWS_AND_MAC_EXISTING_USERS_WITHOUT_BACKUPS = NimbusTargetingConfig(
+    name="Existing users on Windows or Mac without backups",
+    slug="windows_and_mac_existing_users_without_backups",
+    description=(
+        "Existing users with a profile age of at least 28 days, on Windows or "
+        "Mac, without enterprise policies, without backups enabled, and "
+        "without having backups intentionally disabled."
+    ),
+    targeting=(
+        f"{PROFILE28DAYS} && {NO_ENTERPRISE_MAC_WINDOWS_ONLY.targeting} && "
+        "('browser.backup.enabled'|preferenceValue) && "
+        "(!'browser.backup.scheduled.enabled'|preferenceValue) && "
+        "(!'browser.backup.scheduled.user-disabled'|preferenceValue)"
     ),
     desktop_telemetry="",
     sticky_required=False,

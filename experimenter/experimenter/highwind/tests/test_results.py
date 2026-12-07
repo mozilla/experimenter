@@ -432,3 +432,89 @@ class TestHighwindWinsorization(HighwindResultsTestCase):
             result["windows"][0]["winsorization"]["clipped"],
             [{"branch": REFERENCE, "share": 0.004}],
         )
+
+
+class TestHighwindMetricGroups(HighwindResultsTestCase):
+    # From the catalog fixtures: guardrails active_hours and days_of_use, a search
+    # outcome holding ad_clicks and search_count, an onboarding outcome holding
+    # first_run_retention.
+    def groups(self, slugs, outcomes=()):
+        experiment = NimbusExperimentFactory.create(
+            application=NimbusConstants.Application.DESKTOP, outcomes=list(outcomes)
+        )
+        experiment.analysis_data = build_analysis_data(
+            metrics=[build_metric(slug=slug) for slug in slugs]
+        )
+        manager = HighwindResultsManager(experiment)
+        return [
+            (group["name"], [metric["slug"] for metric in group["metrics"]])
+            for group in manager.get_metric_groups()
+        ]
+
+    def test_the_guardrails_come_first(self):
+        groups = self.groups(["uri_count", "days_of_use", "active_hours"])
+
+        self.assertEqual(groups[0], ("Guardrails", ["active_hours", "days_of_use"]))
+
+    def test_each_chosen_outcome_is_its_own_section(self):
+        groups = self.groups(
+            ["ad_clicks", "search_count", "first_run_retention"],
+            outcomes=["search", "onboarding"],
+        )
+
+        self.assertEqual(
+            groups,
+            [
+                ("Search", ["ad_clicks", "search_count"]),
+                ("Onboarding", ["first_run_retention"]),
+            ],
+        )
+
+    def test_the_outcomes_keep_the_order_the_experiment_chose(self):
+        groups = self.groups(
+            ["ad_clicks", "first_run_retention"], outcomes=["onboarding", "search"]
+        )
+
+        self.assertEqual([name for name, _ in groups], ["Onboarding", "Search"])
+
+    def test_anything_else_the_run_reported_comes_last(self):
+        groups = self.groups(["uri_count", "active_hours"])
+
+        self.assertEqual(groups[-1], ("Other metrics", ["uri_count"]))
+
+    def test_a_metric_in_an_outcome_and_the_guardrails_is_only_in_the_guardrails(self):
+        # days_of_use is a guardrail, so an outcome naming it does not repeat it.
+        groups = self.groups(["days_of_use", "ad_clicks"], outcomes=["search"])
+
+        self.assertEqual(
+            groups,
+            [("Guardrails", ["days_of_use"]), ("Search", ["ad_clicks"])],
+        )
+
+    def test_every_metric_the_run_reported_appears_exactly_once(self):
+        slugs = [
+            "active_hours",
+            "days_of_use",
+            "ad_clicks",
+            "search_count",
+            "first_run_retention",
+            "uri_count",
+            "is_pinned",
+        ]
+
+        groups = self.groups(slugs, outcomes=["search", "onboarding"])
+
+        shown = [slug for _, metrics in groups for slug in metrics]
+        self.assertEqual(sorted(shown), sorted(slugs))
+        self.assertEqual(len(shown), len(set(shown)))
+
+    def test_an_outcome_the_catalog_does_not_know_is_not_a_section(self):
+        groups = self.groups(["uri_count"], outcomes=["not-an-outcome"])
+
+        self.assertEqual(groups, [("Other metrics", ["uri_count"])])
+
+    def test_an_empty_group_is_not_shown(self):
+        # The experiment chose an outcome the run reported nothing for.
+        groups = self.groups(["uri_count"], outcomes=["search"])
+
+        self.assertEqual([name for name, _ in groups], ["Other metrics"])
