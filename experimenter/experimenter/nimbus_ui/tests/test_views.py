@@ -170,7 +170,7 @@ class NimbusExperimentsListViewTest(AuthTestCase):
                 StatusChoices.COMPLETE: 1,
                 StatusChoices.DRAFT: 3,
                 StatusChoices.LIVE: 3,
-                StatusChoices.MY_EXPERIMENTS: 3,
+                StatusChoices.MY_EXPERIMENTS: 1,
                 StatusChoices.PREVIEW: 1,
                 StatusChoices.REVIEW: 3,
             },
@@ -205,6 +205,34 @@ class NimbusExperimentsListViewTest(AuthTestCase):
                 "Archived": 1,
                 "MyExperiments": 1,
             },
+        )
+
+    def test_my_experiments_counts_and_lists_each_experiment_once(self):
+        owned_experiment = NimbusExperimentFactory.create(
+            owner=self.user,
+            slug="owned-experiment",
+            subscribers=[UserFactory.create(), UserFactory.create()],
+        )
+        subscribed_experiment = NimbusExperimentFactory.create(
+            slug="subscribed-experiment",
+            subscribers=[self.user],
+        )
+        NimbusExperimentFactory.create(slug="unrelated-experiment", subscribers=[])
+
+        response = self.client.get(
+            reverse("nimbus-list"),
+            {"status": StatusChoices.MY_EXPERIMENTS},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        experiments = list(response.context["experiments"])
+        self.assertEqual(len(experiments), 2)
+        self.assertEqual(
+            {e.slug for e in experiments},
+            {owned_experiment.slug, subscribed_experiment.slug},
+        )
+        self.assertEqual(
+            response.context["status_counts"][StatusChoices.MY_EXPERIMENTS], 2
         )
 
     @patch("experimenter.nimbus_ui.views.NimbusExperimentsListView.paginate_by", new=3)
