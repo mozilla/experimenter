@@ -1,0 +1,17 @@
+[firefox_desktop]
+metrics = [
+    "newtab_engagement",
+    "newtab_gt4_searches",
+    "newtab_homepage_enabled",
+    "newtab_content_enabled",
+    "newtab_sponsored_content_stories_enabled",
+    "newtab_sponsored_tiles_enabled",
+    "number_of_autostart_launches",
+    "number_of_desktop_launches",
+    "number_of_non_taskbartab_launches",
+    "number_of_other_launches",
+    "number_of_othershortcut_launches",
+    "number_of_startmenu_launches",
+    "number_of_taskbar_launches",
+    "number_of_taskbartab_launches",
+]
