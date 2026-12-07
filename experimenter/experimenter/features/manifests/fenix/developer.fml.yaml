@@ -1180,7 +1180,7 @@ features:
         description: |
           If true, videos requested for picture-in-picture are cloned into a picture-in-picture window.
         type: Boolean
-        default: false
+        default: true
   pki:
     description: Certificate verification configuration
     no-lint:
