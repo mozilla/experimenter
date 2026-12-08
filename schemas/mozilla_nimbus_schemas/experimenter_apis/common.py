@@ -204,15 +204,6 @@ class BaseExperiment(BaseModel):
             'The slug of the reference branch (i.e., the branch we consider "control").'
         )
     )
-    locales: list[str] | None = Field(
-        description=(
-            'The list of locale codes (e.g., "en-US" or "fr") that this experiment is '
-            "targeting.\n"
-            "\n"
-            "If null, all locales are targeted."
-        ),
-        default=None,
-    )
     localizations: ExperimentLocalizations | None = Field(
         description="Per-locale localization substitutions.", default=None
     )

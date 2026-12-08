@@ -30,6 +30,26 @@ class NimbusExperimentV7(BaseExperiment):
         default=None,
     )
 
+    locales: list[str] | None = Field(
+        description=(
+            'The list of locale codes (e.g., "en-US" or "fr") that this experiment is '
+            "targeting.\n"
+            "\n"
+            "If null, all locales are targeted."
+        ),
+        default=None,
+    )
+
+    languages: list[str] | None = Field(
+        description=(
+            'The list of language codes (e.g., "en" or "fr") that this experiment is '
+            "targeting.\n"
+            "\n"
+            "If null, all languages are targeted."
+        ),
+        default=None,
+    )
+
     branches: list[ExperimentBranchV7] = Field(
         description="Branch configuration for the experiment.",
     )

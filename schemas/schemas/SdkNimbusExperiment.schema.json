@@ -124,7 +124,7 @@
       "description": "When this property is set to true, treat this experiment as a rollout. Rollouts are currently handled as single-branch experiments separated from the bucketing namespace for normal experiments. See-also: https://mozilla-hub.atlassian.net/browse/SDK-405",
       "type": "boolean"
     },
-    "locales": {
+    "languages": {
       "anyOf": [
         {
           "items": {
@@ -136,7 +136,7 @@
           "type": "null"
         }
       ],
-      "description": "The list of locale codes (e.g., \"en-US\" or \"fr\") that this experiment is targeting. If null, all locales are targeted."
+      "description": "The list of language codes (e.g., \"en\" or \"fr\") that this experiment is targeting. If null, all languages are targeted."
     },
     "localizations": {
       "anyOf": [

@@ -69,6 +69,7 @@ class NimbusExperimentSerializer(serializers.ModelSerializer):
         source="is_client_schema_disabled"
     )
     locales = serializers.SerializerMethodField()
+    languages = serializers.SerializerMethodField()
     localizations = serializers.SerializerMethodField()
     publishedDate = serializers.DateTimeField(source="published_date")
     documentationLinks = NimbusDocumentationLinkSerializer(
@@ -102,6 +103,7 @@ class NimbusExperimentSerializer(serializers.ModelSerializer):
             "referenceBranch",
             "featureValidationOptOut",
             "locales",
+            "languages",
             "localizations",
             "publishedDate",
             "documentationLinks",
@@ -145,3 +147,8 @@ class NimbusExperimentSerializer(serializers.ModelSerializer):
         locale_codes = [locale.code for locale in obj.locales.all()]
         if len(locale_codes):
             return locale_codes
+
+    def get_languages(self, obj):
+        language_codes = [language.code for language in obj.languages.all()]
+        if len(language_codes):
+            return language_codes
