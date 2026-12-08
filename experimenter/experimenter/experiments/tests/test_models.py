@@ -18,7 +18,6 @@ from parameterized import parameterized_class
 from parameterized.parameterized import parameterized
 
 import experimenter.experiments.constants
-from experimenter.base.models import SiteFlag, SiteFlagNameChoices
 from experimenter.base.tests.factories import (
     CountryFactory,
     LanguageFactory,
@@ -756,19 +755,7 @@ class TestNimbusExperiment(TestCase):
             reverse("nimbus-ui-detail", kwargs={"slug": experiment.slug}),
         )
 
-    def test_get_detail_url_uses_legacy_url_for_rollout_when_flag_is_unset(self):
-        experiment = NimbusExperimentFactory.create(slug="my-rollout", is_rollout=True)
-
-        self.assertEqual(
-            experiment.get_detail_url(),
-            reverse("nimbus-ui-detail", kwargs={"slug": experiment.slug}),
-        )
-
-    def test_get_detail_url_uses_new_url_for_rollout_when_flag_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_get_detail_url_uses_new_url_for_rollout(self):
         experiment = NimbusExperimentFactory.create(slug="my-rollout", is_rollout=True)
 
         self.assertEqual(
@@ -776,11 +763,7 @@ class TestNimbusExperiment(TestCase):
             reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": experiment.slug}),
         )
 
-    def test_get_detail_url_uses_legacy_url_for_labs_when_flag_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_get_detail_url_uses_legacy_url_for_labs(self):
         experiment = NimbusExperimentFactory.create(
             slug="my-labs",
             is_rollout=True,
@@ -803,18 +786,7 @@ class TestNimbusExperiment(TestCase):
             reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": experiment.slug}),
         )
 
-    def test_get_detail_url_caches_site_flag_query(self):
-        experiment = NimbusExperimentFactory.create(slug="my-rollout", is_rollout=True)
-
-        with self.assertNumQueries(1):
-            experiment.get_detail_url()
-            experiment.get_detail_url()
-
-    def test_experiment_url_follows_the_new_rollout_ui_when_flag_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_experiment_url_follows_the_new_rollout_ui(self):
         rollout = NimbusExperimentFactory.create(slug="my-rollout", is_rollout=True)
 
         self.assertEqual(
@@ -822,18 +794,6 @@ class TestNimbusExperiment(TestCase):
             urljoin(f"https://{settings.HOSTNAME}", rollout.get_detail_url()),
         )
         self.assertIn(
-            reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": rollout.slug}),
-            rollout.experiment_url,
-        )
-
-    def test_experiment_url_stays_legacy_when_flag_is_disabled(self):
-        rollout = NimbusExperimentFactory.create(slug="my-rollout", is_rollout=True)
-
-        self.assertIn(
-            reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug}),
-            rollout.experiment_url,
-        )
-        self.assertNotIn(
             reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": rollout.slug}),
             rollout.experiment_url,
         )
@@ -3557,10 +3517,6 @@ class TestNimbusExperiment(TestCase):
         )
 
     def test_audience_overlap_warning_entries_link_to_the_new_rollout_ui(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
         feature = NimbusFeatureConfigFactory.create(
             application=NimbusExperiment.Application.DESKTOP
         )
@@ -7263,10 +7219,6 @@ class TestNimbusExperiment(TestCase):
         self.assertFalse(conflict_stage["has_null_conflict"])
 
     def test_enrollment_funnel_stage_conflicts_link_to_the_new_rollout_ui(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
         conflicting_rollout = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             application=NimbusExperiment.Application.DESKTOP,

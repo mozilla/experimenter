@@ -7,7 +7,6 @@ from django.urls import reverse
 from django.utils import timezone
 from parameterized import parameterized
 
-from experimenter.base.models import SiteFlag, SiteFlagNameChoices
 from experimenter.experiments.constants import (
     APPLICATION_CONFIG_DESKTOP,
     APPLICATION_CONFIG_FENIX,
@@ -1803,10 +1802,6 @@ class TestCheckMonitoringAlerts(TestCase):
         )
 
     def test_feature_conflict_alert_links_each_conflict_by_its_own_type(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
         conflicting_rollout = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.LIVE_ENROLLING,
             slug="blocking-recipe-slug",
