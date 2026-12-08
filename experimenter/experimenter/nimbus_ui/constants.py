@@ -518,9 +518,16 @@ Optional - We expect this to <describe impact> on <core metric>.
         NimbusConstants.RETENTION_3_DAYS_DESKTOP,
     ]
 
-    QA_CARD_DESCRIPTION = """Before launch, confirm your rollout works
-    as expected. QA ensures your setup runs correctly through Nimbus and targets the
-    right users."""
+    QA_CARD_DESCRIPTION = {
+        DELIVERY_ROLLOUT: (
+            "Before launch, confirm your rollout works as expected. QA ensures your "
+            "setup runs correctly through Nimbus and targets the right users."
+        ),
+        DELIVERY_EXPERIMENT: (
+            "Before launch, confirm your experiment works as expected. QA ensures your "
+            "setup runs correctly through Nimbus and targets the right users."
+        ),
+    }
     QA_METHOD_DESCRIPTION = """For new or complex work, request a QA review from the
     team by submitting a Jira ticket so QA can validate your setup and catch issues
     early. For smaller or low-risk changes, you can run your own check using the QA

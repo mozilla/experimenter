@@ -1,7 +1,9 @@
 {# ── Edit form ── #}
 <div id="rollout-signoff-body">
-  {% include sidebar_refresh_template %}
+  {% if sidebar_refresh_template %}
+    {% include sidebar_refresh_template %}
 
+  {% endif %}
   <form id="signoff-form"
         hx-post="{% url 'nimbus-ui-new-update-signoff' experiment.slug %}"
         hx-target="#rollout-signoff-body"
