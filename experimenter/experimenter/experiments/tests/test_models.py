@@ -795,13 +795,45 @@ class TestNimbusExperiment(TestCase):
             reverse("nimbus-ui-detail", kwargs={"slug": experiment.slug}),
         )
 
-    def test_get_new_ui_rollout_detail_url(self):
-        experiment = NimbusExperimentFactory.create(slug="my-rollout", is_rollout=True)
+    @parameterized.expand(
+        [
+            (False, "new-nimbus-ui-experiment-detail"),
+            (True, "new-nimbus-ui-rollout-detail"),
+        ]
+    )
+    def test_get_new_ui_detail_url(self, is_rollout, url_name):
+        experiment = NimbusExperimentFactory.create(is_rollout=is_rollout)
 
         self.assertEqual(
-            experiment.get_new_ui_rollout_detail_url(),
-            reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": experiment.slug}),
+            experiment.get_new_ui_detail_url(),
+            reverse(url_name, kwargs={"slug": experiment.slug}),
         )
+
+    @parameterized.expand(
+        [
+            (False, False, True),
+            (True, False, True),
+            (True, True, False),
+        ]
+    )
+    def test_uses_new_ui(self, is_rollout, is_labs, expected):
+        SiteFlag.objects.create(
+            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
+            value=True,
+        )
+        if is_labs:
+            labs_fields = {
+                "firefox_labs_title": "test-fx-labs-title",
+                "firefox_labs_description": "test-fx-labs-description",
+                "firefox_labs_group": "group",
+            }
+        else:
+            labs_fields = {}
+        experiment = NimbusExperimentFactory.create(
+            is_rollout=is_rollout, is_firefox_labs_opt_in=is_labs, **labs_fields
+        )
+
+        self.assertEqual(experiment.uses_new_ui, expected)
 
     def test_get_detail_url_caches_site_flag_query(self):
         experiment = NimbusExperimentFactory.create(slug="my-rollout", is_rollout=True)

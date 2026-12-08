@@ -1,3 +1,6 @@
 {% block card %}{% endblock %}
-{% include sidebar_refresh_template %}
+{% if sidebar_refresh_template %}
+  {% include sidebar_refresh_template %}
+
+{% endif %}
 {% include "new/common/cards/card_subtitles_refresh.html" %}
