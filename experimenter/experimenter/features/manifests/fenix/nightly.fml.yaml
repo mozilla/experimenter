@@ -1384,7 +1384,7 @@ features:
         description: |
           If true, videos requested for picture-in-picture are cloned into a picture-in-picture window.
         type: Boolean
-        default: false
+        default: true
   pki:
     description: Certificate verification configuration
     no-lint:
@@ -1400,11 +1400,28 @@ features:
           The channel from which CRLite filters will be installed.
         type: Option<String>
         default: null
+  power-saving-mode:
+    description: Feature to make Power Saving Mode available on Firefox for Android.
+    contacts:
+    - hoglesby@mozilla.com
+    variables:
+      enabled:
+        description: If true, Power Saving Mode is available and its settings are shown.
+        type: Boolean
+        default: false
   pqcrypto:
     description: Control the use of post-quantum key exchange mechanisms in TLS and HTTP/3.
     no-lint:
     - MISSING_CONTACTS
     variables:
+      mlDsaEnabled:
+        description: |
+          Toggles the security.tls.enable_mldsa preference.
+        type: Option<Boolean>
+        default: null
+        gecko-pref:
+          pref: security.tls.enable_mldsa
+          branch: default
       postQuantumKeyExchangeEnabled:
         description: |
           Toggles the security.tls.enable_kyber and network.http.http3.enable_kyber preferences.
