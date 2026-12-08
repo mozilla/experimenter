@@ -62,12 +62,9 @@ jobs:
 
       - name: Install nimbus-cli
         if: steps.check-paths.outputs.should-run == 'true'
-        env:
-          NIMBUS_CLI_INDEX: project.application-services.v2.nimbus-cli.164.20261204050248
         run: |
-          curl -sSfL "https://firefox-ci-tc.services.mozilla.com/api/index/v1/task/${NIMBUS_CLI_INDEX}/artifacts/public/build/nimbus-cli-x86_64-unknown-linux-musl.zip" -o /tmp/nimbus-cli.zip
-          sudo unzip -o -j /tmp/nimbus-cli.zip "x86_64-unknown-linux-musl/release/nimbus-cli" -d /usr/local/bin
-          sudo chmod +x /usr/local/bin/nimbus-cli
+          curl -sSfL https://raw.githubusercontent.com/mozilla/application-services/main/install-nimbus-cli.sh -o /tmp/install-nimbus-cli.sh
+          sudo bash /tmp/install-nimbus-cli.sh --directory /usr/local/bin
 
       - name: Set up Python
         if: steps.check-paths.outputs.should-run == 'true'
