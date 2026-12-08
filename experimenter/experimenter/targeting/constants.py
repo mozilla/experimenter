@@ -3343,6 +3343,27 @@ RESURRECTED_USER_WINDOWS_PREVIOUS_SESSION_28_DAYS = NimbusTargetingConfig(
     application_choice_names=(Application.DESKTOP.name,),
 )
 
+LAPSED_USER_PROFILE_LAST_USE_28_DAYS = NimbusTargetingConfig(
+    name="Lapsed users (profile last used 28 or more days ago)",
+    slug="lapsed_user_profile_last_use_28_days",
+    description=(
+        "Users with a profile age of at least 28 days whose profile was last "
+        "used 28 or more days ago. Requires Firefox 160+"
+    ),
+    targeting=f"""
+    (
+        {PROFILE28DAYS}
+        &&
+        (profileLastUse > 0
+         && profileLastUse <= currentDate|date - (86400000 * 28))
+    )
+    """,
+    desktop_telemetry="",
+    sticky_required=True,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
 LAPSED_USER_WINDOWS_ONLY_NO_DEFAULT_PROMPT = NimbusTargetingConfig(
     name="Lapsed Windows users (No activity in the past 28 days), no default prompt",
     slug="lapsed_user_28_days_windows_no_default_prompt",
