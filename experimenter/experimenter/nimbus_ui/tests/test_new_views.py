@@ -13,7 +13,6 @@ from django.utils.dateformat import format as date_format
 from django.utils.html import escape
 from parameterized import parameterized
 
-from experimenter.base.models import SiteFlag, SiteFlagNameChoices
 from experimenter.base.tests.factories import (
     CountryFactory,
     LanguageFactory,
@@ -59,13 +58,6 @@ class AuthTestCase(TestCase):
         super().setUp()
         self.user = UserFactory.create(email="user@example.com")
         self.client.defaults[settings.OPENIDC_EMAIL_HEADER] = self.user.email
-        self.new_delivery_menu_flag = SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
-
-    def disable_new_delivery_menu(self):
-        self.new_delivery_menu_flag.delete()
 
 
 class TestNimbusExperimentsCreateView(AuthTestCase):
@@ -106,17 +98,7 @@ class TestNimbusExperimentsCreateView(AuthTestCase):
 
 
 class TestNimbusRolloutsCreateView(AuthTestCase):
-    def test_create_button_hidden_when_flag_is_unset(self):
-        self.disable_new_delivery_menu()
-
-        response = self.client.get(reverse("nimbus-ui-home"))
-
-        self.assertNotContains(response, 'id="new-delivery-button"')
-        self.assertNotContains(response, 'id="create-new-rollout-button"')
-        self.assertNotContains(response, 'id="create-new-labs-button"')
-        self.assertContains(response, 'id="create-new-button"')
-
-    def test_new_delivery_menu_shown_when_flag_is_enabled(self):
+    def test_new_delivery_menu_shown(self):
         response = self.client.get(reverse("nimbus-ui-home"))
 
         self.assertContains(response, 'id="new-delivery-button"')
@@ -125,7 +107,7 @@ class TestNimbusRolloutsCreateView(AuthTestCase):
         self.assertContains(response, 'id="create-new-labs-button"')
         self.assertNotContains(response, 'id="create-new-button"')
 
-    def test_post_creates_rollout_when_flag_is_enabled(self):
+    def test_post_creates_rollout(self):
         response = self.client.post(
             reverse("nimbus-ui-new-create-rollout"),
             {
@@ -239,81 +221,8 @@ class TestOldRolloutUIRedirectMixin(AuthTestCase):
         "nimbus-ui-new-draft-to-review-rollout",
     ]
 
-    @parameterized.expand([*GET_URL_NAMES, *POST_URL_NAMES])
-    def test_get_redirects_to_old_ui_when_flag_disabled(self, url_name):
-        rollout = NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.CREATED,
-            owner=self.user,
-            is_rollout=True,
-        )
-        self.disable_new_delivery_menu()
-
-        response = self.client.get(reverse(url_name, kwargs={"slug": rollout.slug}))
-
-        self.assertRedirects(
-            response,
-            reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug}),
-        )
-
-    @parameterized.expand([*GET_URL_NAMES, *POST_URL_NAMES])
-    def test_htmx_get_redirects_to_old_ui_when_flag_disabled(self, url_name):
-        rollout = NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.CREATED,
-            owner=self.user,
-            is_rollout=True,
-        )
-        self.disable_new_delivery_menu()
-
-        response = self.client.get(
-            reverse(url_name, kwargs={"slug": rollout.slug}),
-            headers={"Hx-Request": "true"},
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.headers["HX-Redirect"],
-            reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug}),
-        )
-
-    @parameterized.expand(POST_URL_NAMES)
-    def test_htmx_post_redirects_to_old_ui_when_flag_disabled(self, url_name):
-        rollout = NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.CREATED,
-            owner=self.user,
-            is_rollout=True,
-        )
-        self.disable_new_delivery_menu()
-
-        response = self.client.post(
-            reverse(url_name, kwargs={"slug": rollout.slug}),
-            {},
-            headers={"Hx-Request": "true"},
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.headers["HX-Redirect"],
-            reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug}),
-        )
-
-    @parameterized.expand(POST_URL_NAMES)
-    def test_non_htmx_post_redirects_to_old_ui_when_flag_disabled(self, url_name):
-        rollout = NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.CREATED,
-            owner=self.user,
-            is_rollout=True,
-        )
-        self.disable_new_delivery_menu()
-
-        response = self.client.post(reverse(url_name, kwargs={"slug": rollout.slug}), {})
-
-        self.assertRedirects(
-            response,
-            reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug}),
-        )
-
     @parameterized.expand(GET_URL_NAMES)
-    def test_get_does_not_redirect_when_flag_enabled(self, url_name):
+    def test_get_does_not_redirect(self, url_name):
         rollout = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
@@ -330,20 +239,19 @@ class TestOldRolloutUIRedirectMixin(AuthTestCase):
     ]
 
     @parameterized.expand(SHARED_GET_URL_NAMES)
-    def test_get_does_not_redirect_experiment_when_flag_disabled(self, url_name):
+    def test_get_does_not_redirect_experiment(self, url_name):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
             is_rollout=False,
         )
-        self.disable_new_delivery_menu()
 
         response = self.client.get(reverse(url_name, kwargs={"slug": experiment.slug}))
 
         self.assertEqual(response.status_code, 200)
 
     @parameterized.expand(SHARED_GET_URL_NAMES)
-    def test_get_redirects_labs_rollout_to_old_ui_when_flag_enabled(self, url_name):
+    def test_get_redirects_labs_rollout_to_old_ui(self, url_name):
         rollout = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
@@ -355,6 +263,49 @@ class TestOldRolloutUIRedirectMixin(AuthTestCase):
         )
 
         response = self.client.get(reverse(url_name, kwargs={"slug": rollout.slug}))
+
+        self.assertRedirects(
+            response,
+            reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug}),
+        )
+
+    @parameterized.expand(POST_URL_NAMES)
+    def test_htmx_post_redirects_labs_rollout_to_old_ui(self, url_name):
+        rollout = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            owner=self.user,
+            is_rollout=True,
+            is_firefox_labs_opt_in=True,
+            firefox_labs_title="test-fx-labs-title",
+            firefox_labs_description="test-fx-labs-description",
+            firefox_labs_group="group",
+        )
+
+        response = self.client.post(
+            reverse(url_name, kwargs={"slug": rollout.slug}),
+            {},
+            headers={"Hx-Request": "true"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.headers["HX-Redirect"],
+            reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug}),
+        )
+
+    @parameterized.expand(POST_URL_NAMES)
+    def test_non_htmx_post_redirects_labs_rollout_to_old_ui(self, url_name):
+        rollout = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            owner=self.user,
+            is_rollout=True,
+            is_firefox_labs_opt_in=True,
+            firefox_labs_title="test-fx-labs-title",
+            firefox_labs_description="test-fx-labs-description",
+            firefox_labs_group="group",
+        )
+
+        response = self.client.post(reverse(url_name, kwargs={"slug": rollout.slug}), {})
 
         self.assertRedirects(
             response,
@@ -848,9 +799,6 @@ class TestDeliveryTypeWording(TestCase):
     def test_delivery_type_defaults_to_rollout(self):
         user = UserFactory.create(email="user@example.com")
         self.client.defaults[settings.OPENIDC_EMAIL_HEADER] = user.email
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name, value=True
-        )
         experiment = NimbusExperimentFactory.create(is_rollout=True)
 
         response = self.client.get(

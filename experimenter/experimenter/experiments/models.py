@@ -33,8 +33,6 @@ from experimenter.base.models import (
     Country,
     Language,
     Locale,
-    SiteFlag,
-    SiteFlagNameChoices,
 )
 from experimenter.experiments.constants import (
     ENROLLMENT_FUNNEL_STAGES,
@@ -702,20 +700,9 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
     def get_absolute_url(self):
         return reverse("nimbus-ui-detail", kwargs={"slug": self.slug})
 
-    @cached_property
-    def is_new_rollout_ui_enabled(self):
-        return SiteFlag.objects.filter(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        ).exists()
-
     @property
     def uses_new_rollout_ui(self):
-        return (
-            self.is_rollout
-            and not self.is_firefox_labs_opt_in
-            and self.is_new_rollout_ui_enabled
-        )
+        return self.is_rollout and not self.is_firefox_labs_opt_in
 
     def get_detail_url(self):
         if self.uses_new_rollout_ui:
