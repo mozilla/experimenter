@@ -14,9 +14,7 @@
               <i class="fa-regular fa-hourglass-half text-secondary me-2"></i>
               Review requested
             {% elif rs_pending and not experiment|should_show_remote_settings_pending:user %}
-              <span class="spinner-border spinner-border-sm text-secondary me-2"
-                    role="status"
-                    aria-hidden="true"></span>
+              <i class="fa-regular fa-hourglass-half text-secondary me-2"></i>
               Waiting for Remote Settings
             {% elif rejection %}
               <i class="fa-regular fa-circle-xmark text-secondary me-2"></i>
