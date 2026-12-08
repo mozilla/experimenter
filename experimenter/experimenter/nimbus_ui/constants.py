@@ -614,6 +614,7 @@ Optional - We expect this to <describe impact> on <core metric>.
     TOAST_SLACK_DISABLED = "toast-slack-disabled"
     TOAST_EDIT_CANCELLED = "toast-edit-cancelled"
     TOAST_PREVIEW_LINK_COPIED = "toast-preview-link-copied"
+    TOAST_STATUS_CHANGED = "toast-status-changed"
 
     TOASTS = {
         TOAST_SAVED: "Changes saved",
@@ -623,6 +624,10 @@ Optional - We expect this to <describe impact> on <core metric>.
         TOAST_SLACK_DISABLED: "Review Slack notifications disabled",
         TOAST_EDIT_CANCELLED: "Edit cancelled",
         TOAST_PREVIEW_LINK_COPIED: "Preview link copied to clipboard",
+        TOAST_STATUS_CHANGED: (
+            "This action could not be completed because the status of this "
+            "delivery has changed."
+        ),
     }
 
     ROLLOUT_CARD_FIELDS = {

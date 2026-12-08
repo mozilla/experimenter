@@ -31,7 +31,10 @@
            style="width: 340px;
                   max-height: 100vh">
         {# Sidebar navigation #}
-        <div class="d-flex flex-column gap-2 p-3 py-4 flex-grow-1">
+        <div id="sidebar-content"
+             class="d-flex flex-column gap-2 p-3 py-4 flex-grow-1"
+             hx-target="#sidebar-content"
+             hx-swap="innerHTML">
           {% block sidebar %}
             {% include "new/common/sidebar.html" with experiment=experiment %}
 
@@ -183,12 +186,12 @@
             </div>
             {% for toast_id, toast_message in NimbusUIConstants.TOASTS.items %}
               <div id="{{ toast_id }}"
-                   class="toast hide {% if toast_id == NimbusUIConstants.TOAST_EDIT_CANCELLED %}text-bg-secondary{% else %}text-bg-primary{% endif %} mb-1"
+                   class="toast hide {% if toast_id == NimbusUIConstants.TOAST_EDIT_CANCELLED %}text-bg-secondary{% elif toast_id == NimbusUIConstants.TOAST_STATUS_CHANGED %}text-bg-danger{% else %}text-bg-primary{% endif %} mb-1"
                    role="alert"
                    aria-live="assertive"
                    aria-atomic="true">
                 <div class="toast-body">
-                  {% if toast_id == NimbusUIConstants.TOAST_EDIT_CANCELLED %}
+                  {% if toast_id == NimbusUIConstants.TOAST_EDIT_CANCELLED or toast_id == NimbusUIConstants.TOAST_STATUS_CHANGED %}
                     <i class="fa-regular fa-circle-xmark"></i>
                   {% else %}
                     <i class="fa-regular fa-circle-check"></i>

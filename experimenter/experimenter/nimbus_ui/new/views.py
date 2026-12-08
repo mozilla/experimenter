@@ -811,6 +811,14 @@ class StatusUpdateView(
 
         return super().form_valid(form)
 
+    def form_invalid(self, form):
+        if not self.request.headers.get("HX-Request"):
+            return super().form_invalid(form)
+
+        self.template_name = "new/common/sidebar.html"
+        response = super().form_invalid(form)
+        return trigger_toast(response, NimbusUIConstants.TOAST_STATUS_CHANGED)
+
 
 class DraftToPreviewRolloutView(StatusUpdateView):
     form_class = DraftToPreviewRolloutForm
