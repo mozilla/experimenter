@@ -775,6 +775,15 @@ class TestNimbusReviewSerializerSingleFeature(
             [NimbusConstants.ERROR_ROLLOUT_NO_PHASES],
         )
 
+    def test_rollout_serializer_skips_phase_validation_for_experiments(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=False,
+        )
+        serializer = self.get_rollout_review_serializer(experiment)
+        serializer.is_valid()
+        self.assertNotIn("rollout_phases", serializer.errors)
+
     def test_rollout_serializer_requires_nonzero_first_phase(self):
         experiment = self.create_rollout()
         NimbusRolloutPhaseFactory.create(
