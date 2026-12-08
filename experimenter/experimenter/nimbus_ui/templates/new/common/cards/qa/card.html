@@ -3,7 +3,7 @@
 {% block card %}
   <div class="row g-3"
        id="rollout-qa-body"
-       hx-get="{{ experiment.get_new_ui_rollout_detail_url }}"
+       hx-get="{{ experiment.get_new_ui_detail_url }}"
        hx-trigger="rolloutSaved from:body"
        hx-select="#rollout-qa-body"
        hx-swap="outerHTML"
