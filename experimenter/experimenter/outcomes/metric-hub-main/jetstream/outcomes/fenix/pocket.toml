@@ -39,7 +39,7 @@ from_expression = """(
     WHERE p.event_category = 'pocket'
 )"""
 client_id_column = "client_id"
-experiments_column_type = "events_stream"
+experiments_column_type = "nimbus_events"
 default_dataset = "fenix"
 friendly_name = "Pocket Events Stream"
 description = "Fenix Events filtered to 'pocket' category."
