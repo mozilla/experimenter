@@ -1,0 +1,19 @@
+name: "Install nimbus-cli"
+description: "Install nimbus-cli into /usr/local/bin"
+
+runs:
+  using: composite
+  steps:
+    - name: Install nimbus-cli
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        NIMBUS_CLI_DIRECTORY="$(mktemp -d)"
+        INSTALL_SCRIPT="${NIMBUS_CLI_DIRECTORY}/install-nimbus-cli.sh"
+
+        curl -sSfL https://raw.githubusercontent.com/mozilla/application-services/main/install-nimbus-cli.sh -o "${INSTALL_SCRIPT}"
+        bash "${INSTALL_SCRIPT}" --directory "${NIMBUS_CLI_DIRECTORY}"
+        rm -- "${INSTALL_SCRIPT}"
+
+        echo "${NIMBUS_CLI_DIRECTORY}" >> "${GITHUB_PATH}"

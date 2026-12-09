@@ -60,11 +60,7 @@ jobs:
         env:
           TASK_ID_VAR: ${{ matrix.task_id_var }}
 
-      - name: Install nimbus-cli
-        if: steps.check-paths.outputs.should-run == 'true'
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/mozilla/application-services/main/install-nimbus-cli.sh -o /tmp/install-nimbus-cli.sh
-          sudo bash /tmp/install-nimbus-cli.sh --directory /usr/local/bin
+      - uses: ./.github/actions/install-nimbus-cli
 
       - name: Set up Python
         if: steps.check-paths.outputs.should-run == 'true'
