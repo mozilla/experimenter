@@ -1,4 +1,6 @@
+import contextvars
 import dataclasses
+import math
 import re
 from typing import Optional
 
@@ -29,6 +31,23 @@ _HANDLER = "metrics.object.nimbus_targeting_context_is_default_handler"
 _NEWTAB = "metrics.object.nimbus_targeting_context_newtab_settings"
 _SEARCH = "metrics.object.nimbus_targeting_context_search_engines"
 _NEWTAB_ADDON_VERSION = "metrics.string.nimbus_targeting_context_newtab_addon_version"
+
+# Firefox 164 reaches Beta on 7 Jan 2027 and Release on 26 Jan 2027. Until then only
+# Nightly reports these, so an experiment that starts on an older version leaves
+# them out of the estimate.
+_FIREFOX_VERSION_REQUIRED = {
+    "newtabSettings.isDefault": 164,
+    "newtabSettings.isCustomUrl": 164,
+    "newtabSettings.isWebExt": 164,
+    "searchEngines.current": 164,
+    "newtabAddonVersion": 164,
+}
+_firefox_min_version = contextvars.ContextVar("firefox_min_version", default=math.inf)
+
+
+def _needs_newer_firefox(path: str) -> bool:
+    return _FIREFOX_VERSION_REQUIRED.get(path, 0) > _firefox_min_version.get()
+
 
 # Schema confirmed from: mozdata.firefox_desktop.nimbus_targeting_context
 JEXL_TO_BQ_COLUMN = {
@@ -433,7 +452,11 @@ class JEXLToSQLResult:
     warnings: list[str]
 
 
-def jexl_to_sql(jexl_expression: str, app: Optional[str] = None) -> JEXLToSQLResult:
+def jexl_to_sql(
+    jexl_expression: str,
+    app: Optional[str] = None,
+    firefox_min_version: float = math.inf,
+) -> JEXLToSQLResult:
     """
     Translate a JEXL targeting expression into a BigQuery SQL WHERE clause.
 
@@ -447,11 +470,14 @@ def jexl_to_sql(jexl_expression: str, app: Optional[str] = None) -> JEXLToSQLRes
         return JEXLToSQLResult(sql=None, warnings=[])
 
     warnings: list[str] = []
+    token = _firefox_min_version.set(firefox_min_version)
     try:
         ast = JEXLParser().parse(jexl_expression)
         sql = _node_to_sql(ast, warnings, column_map)
     except Exception:
         return JEXLToSQLResult(sql=None, warnings=["__parse_error__"])
+    finally:
+        _firefox_min_version.reset(token)
 
     return JEXLToSQLResult(sql=sql or None, warnings=warnings)
 
@@ -707,6 +733,10 @@ def _identifier_to_sql(
 
     # column_map takes priority — covers both direct columns and JSON_VALUE expressions.
     # KNOWN_UNTRANSLATABLE is a secondary hint for Desktop paths we know will never map.
+    if _needs_newer_firefox(path):
+        _add_warning(warnings, path)
+        return None
+
     if path in column_map:
         return column_map[path]
 
@@ -917,6 +947,9 @@ def _version_compare_binary_to_sql_with(
         return None
 
     subject_path = _identifier_path(transform.subject)
+    if _needs_newer_firefox(subject_path):
+        _add_warning(warnings, subject_path)
+        return None
     if subject_path == "version":
         version_col = column_map.get("firefoxVersion")
     elif subject_path and subject_path in column_map:

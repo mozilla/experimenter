@@ -607,6 +607,51 @@ class TestJEXLToSQL(TestCase):
         self.assertIsNone(result.sql)
         self.assertIn("|versionCompare", result.warnings)
 
+    @parameterized.expand(
+        [
+            ("is_default", "newtabSettings.isDefault", "newtabSettings.isDefault"),
+            ("is_web_ext", "newtabSettings.isWebExt", "newtabSettings.isWebExt"),
+            ("engine", "searchEngines.current == 'bing'", "searchEngines.current"),
+            ("engine_in", "'google' in searchEngines.current", "searchEngines.current"),
+            (
+                "addon_version",
+                "newtabAddonVersion|versionCompare('164.1.0') >= 0",
+                "newtabAddonVersion",
+            ),
+        ]
+    )
+    def test_attributes_new_in_firefox_164_are_left_out_for_older_experiments(
+        self, _name, jexl, attribute
+    ):
+        result = jexl_to_sql(jexl, firefox_min_version=163)
+        self.assertIsNone(result.sql)
+        self.assertEqual(result.warnings, [attribute])
+
+    @parameterized.expand(
+        [
+            ("is_default", "newtabSettings.isDefault"),
+            ("engine", "searchEngines.current == 'bing'"),
+            ("addon_version", "newtabAddonVersion|versionCompare('164.1.0') >= 0"),
+        ]
+    )
+    def test_attributes_new_in_firefox_164_translate_from_164(self, _name, jexl):
+        result = jexl_to_sql(jexl, firefox_min_version=164)
+        self.assertIsNotNone(result.sql)
+        self.assertEqual(result.warnings, [])
+
+    def test_unknown_min_version_leaves_out_attributes_new_in_firefox_164(self):
+        result = jexl_to_sql("newtabSettings.isDefault", firefox_min_version=0)
+        self.assertIsNone(result.sql)
+
+    def test_older_experiments_keep_translating_other_attributes(self):
+        result = jexl_to_sql(
+            "locale == 'en-US' && newtabSettings.isDefault", firefox_min_version=150
+        )
+        self.assertEqual(
+            result.sql, "metrics.string.nimbus_targeting_context_locale = 'en-US'"
+        )
+        self.assertEqual(result.warnings, ["newtabSettings.isDefault"])
+
     def test_bare_enrollments_still_warns(self):
         """Only the supported forms translate; `enrollments` has no column of
         its own, so referencing it bare must still warn."""

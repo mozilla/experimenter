@@ -654,6 +654,32 @@ class TestNimbusExperiment(TestCase):
             "AND metrics.quantity.nimbus_targeting_context_firefox_version >= 120)",
         )
 
+    def test_sizing_firefox_min_major(self):
+        experiment = NimbusExperimentFactory.create(
+            application=NimbusExperiment.Application.DESKTOP,
+            firefox_min_version=NimbusExperiment.Version.NO_VERSION,
+        )
+        self.assertEqual(experiment.sizing_firefox_min_major, 0)
+
+        experiment.firefox_min_version = "164.0"
+        self.assertEqual(experiment.sizing_firefox_min_major, 164)
+
+    def test_sizing_sql_predicate_leaves_out_attributes_newer_than_min_version(self):
+        experiment = NimbusExperimentFactory.create(
+            application=NimbusExperiment.Application.DESKTOP,
+        )
+        with mock.patch.object(
+            NimbusExperiment,
+            "targeting",
+            new_callable=mock.PropertyMock,
+            return_value="newtabSettings.isDefault",
+        ):
+            experiment.firefox_min_version = "163.0"
+            self.assertIsNone(experiment.sizing_sql_predicate)
+
+            experiment.firefox_min_version = "164.0"
+            self.assertIsNotNone(experiment.sizing_sql_predicate)
+
     def test_sizing_sql_predicate_coerces_string_returning_expression(self):
         # urlbar_firefox_suggest uses bare 'pref'|preferenceValue which returns a
         # STRING from JSON_VALUE. sizing_sql_predicate must coerce it to BOOL so

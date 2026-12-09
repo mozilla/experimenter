@@ -2593,10 +2593,21 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
         return None
 
     @property
+    def sizing_firefox_min_major(self):
+        try:
+            return NimbusConstants.Version.parse(self.firefox_min_version).major
+        except Exception:
+            return 0
+
+    @property
     def sizing_sql_predicate(self):
         config = self.application_config
         app = APP_NAME_TO_JEXL_APP.get(config.app_name) if config else None
-        sql = jexl_to_sql(self.targeting, app=app).sql
+        sql = jexl_to_sql(
+            self.targeting,
+            app=app,
+            firefox_min_version=self.sizing_firefox_min_major,
+        ).sql
         if sql is None:
             return None
         return ensure_bool_sql(sql)
