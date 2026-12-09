@@ -1,0 +1,43 @@
+{% extends "new/common/cards/card_base.html" %}
+
+{% block card %}
+  <div id="rollout-analysis-body"
+       hx-get="{{ experiment.get_new_ui_detail_url }}"
+       hx-trigger="rolloutSaved from:body"
+       hx-select="#rollout-analysis-body"
+       hx-swap="outerHTML"
+       hx-sync="closest .rollout-card:abort">
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">
+        <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+          <div class="small text-secondary mb-1">Outcomes</div>
+          <div id="rollout-analysis-outcomes" class="text-body">
+            {% for name, link in outcome_links %}
+              <a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ name }}</a>
+              {% if not forloop.last %},{% endif %}
+            {% empty %}
+              — Not Set
+            {% endfor %}
+          </div>
+          {% include "new/common/validation_errors.html" with errors=validation_errors.outcomes %}
+
+        </div>
+      </div>
+      <div class="col-12 col-lg-6">
+        <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+          <div class="small text-secondary mb-1">Segments</div>
+          <div id="rollout-analysis-segments" class="text-body">
+            {% for name, link in segment_links %}
+              <a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ name }}</a>
+              {% if not forloop.last %},{% endif %}
+            {% empty %}
+              — Not Set
+            {% endfor %}
+          </div>
+          {% include "new/common/validation_errors.html" with errors=validation_errors.segments %}
+
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
