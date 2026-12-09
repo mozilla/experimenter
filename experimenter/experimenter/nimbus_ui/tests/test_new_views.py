@@ -39,6 +39,7 @@ from experimenter.experiments.tests.factories import (
 )
 from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.nimbus_ui.new.forms import (
+    AnalysisCardForm,
     AudienceCardForm,
     NimbusExperimentCreateForm,
     NimbusExperimentSidebarCloneForm,
@@ -49,6 +50,8 @@ from experimenter.nimbus_ui.new.forms import (
 )
 from experimenter.nimbus_ui.new.views import RolloutSetupProgressMixin
 from experimenter.openidc.tests.factories import UserFactory
+from experimenter.outcomes import Outcomes
+from experimenter.segments import Segments
 from experimenter.targeting.constants import NimbusTargetingConfig
 
 
@@ -2413,6 +2416,44 @@ class TestNewRisksUpdateView(NewViewTestMixin, AuthTestCase):
         self.assertTrue(experiment.risk_message)
         self.assertTrue(experiment.risk_revenue)
         self.assertTrue(experiment.risk_partner_related)
+
+
+class TestNewAnalysisUpdateView(NewViewTestMixin, AuthTestCase):
+    url_name = "nimbus-ui-new-update-analysis"
+
+    def test_get_returns_edit_form_for_draft_experiment(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED, is_rollout=False
+        )
+
+        response = self.client.get(
+            reverse(self.url_name, kwargs={"slug": experiment.slug})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "new/experiments/analysis/edit_form.html")
+        self.assertIsInstance(response.context["form"], AnalysisCardForm)
+
+    def test_post_valid_saves_and_returns_display_card(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=False,
+            outcomes=[],
+            segments=[],
+        )
+        outcome = Outcomes.by_application(experiment.application)[0].slug
+        segment = Segments.by_application(experiment.application)[0].slug
+
+        response = self.client.post(
+            reverse(self.url_name, kwargs={"slug": experiment.slug}),
+            {"outcomes": [outcome], "segments": [segment]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "new/experiments/analysis/card.html")
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.outcomes, [outcome])
+        self.assertEqual(experiment.segments, [segment])
 
 
 class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):

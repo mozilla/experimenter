@@ -23,6 +23,7 @@ from experimenter.nimbus_ui.new.forms import (
     AdvancePhaseReviewApproveRolloutForm,
     AdvancePhaseReviewRejectRolloutForm,
     AdvancePhaseReviewRolloutForm,
+    AnalysisCardForm,
     AudienceCardForm,
     CollaboratorsForm,
     DisabledToLiveDuplicatePhaseReviewRolloutForm,
@@ -613,6 +614,17 @@ class NewRisksUpdateView(CardMixin, NewCardUpdateView):
     form_class = RisksCardForm
     display_template = "new/common/cards/risks/card.html"
     template_name = "new/common/cards/risks/edit_form.html"
+
+
+class NewAnalysisUpdateView(CardMixin, NewCardUpdateView):
+    form_class = AnalysisCardForm
+    display_template = "new/experiments/analysis/card.html"
+    template_name = "new/experiments/analysis/edit_form.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(build_experiment_context(self.object))
+        return context
 
 
 class NewAudienceUpdateView(CardMixin, NewCardUpdateView):

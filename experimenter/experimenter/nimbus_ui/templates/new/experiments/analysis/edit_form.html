@@ -1,0 +1,58 @@
+{% load widget_tweaks %}
+
+<div id="rollout-analysis-body">
+  {% if sidebar_refresh_template %}
+    {% include sidebar_refresh_template %}
+
+  {% endif %}
+  <form id="analysis-form"
+        hx-post="{% url 'nimbus-ui-new-update-analysis' experiment.slug %}"
+        hx-target="#rollout-analysis-body"
+        hx-swap="outerHTML"
+        hx-disabled-elt="#rollout-analysis-save"
+        class="card-edit-form d-flex flex-column gap-4">
+    {% csrf_token %}
+    <p class="small text-body mb-0">
+      {{ NimbusUIConstants.ANALYSIS_INTRO }}
+      <a target="_blank"
+         rel="noopener noreferrer"
+         href="https://experimenter.info/data-analysis/jetstream/metrics">Core Firefox Metrics</a>.
+    </p>
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">
+        <label for="id_outcomes" class="small text-body mb-2">
+          Outcomes
+          <a target="_blank"
+             rel="noopener noreferrer"
+             class="text-muted"
+             href="{{ NimbusUIConstants.METRICS_PAGE_LINKS.metrics_hub_url }}"><i class="fa-regular fa-circle-question fa-sm ms-1 text-muted"
+   data-bs-toggle="tooltip"
+   data-bs-placement="right"
+   title="{{ NimbusUIConstants.ANALYSIS_OUTCOMES_TOOLTIP }}"></i></a>
+          <span class="d-block text-secondary fw-normal">{{ NimbusUIConstants.ANALYSIS_OUTCOMES_HELP }}</span>
+        </label>
+        {{ form.outcomes|add_class:"form-control"|add_error_class:"is-invalid" }}
+        {% for error in form.outcomes.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.outcomes %}
+
+      </div>
+      <div class="col-12 col-lg-6">
+        <label for="id_segments" class="small text-body mb-2">
+          Segments
+          <a target="_blank"
+             rel="noopener noreferrer"
+             class="text-muted"
+             href="{{ NimbusUIConstants.METRICS_PAGE_LINKS.segment_metrics_hub_url }}"><i class="fa-regular fa-circle-question fa-sm ms-1 text-muted"
+   data-bs-toggle="tooltip"
+   data-bs-placement="right"
+   title="{{ NimbusUIConstants.ANALYSIS_SEGMENTS_TOOLTIP }}"></i></a>
+          <span class="d-block text-secondary fw-normal">{{ NimbusUIConstants.ANALYSIS_SEGMENTS_HELP }}</span>
+        </label>
+        {{ form.segments|add_class:"form-control"|add_error_class:"is-invalid" }}
+        {% for error in form.segments.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.segments %}
+
+      </div>
+    </div>
+  </form>
+</div>

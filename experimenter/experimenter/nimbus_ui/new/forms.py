@@ -36,6 +36,8 @@ from experimenter.kinto.tasks import (
     nimbus_synchronize_preview_experiments_in_kinto,
 )
 from experimenter.nimbus_ui.constants import NimbusUIConstants
+from experimenter.outcomes import Outcomes
+from experimenter.segments import Segments
 from experimenter.slack.constants import SlackConstants
 from experimenter.slack.tasks import (
     add_emoji_to_message_async,
@@ -641,6 +643,39 @@ class RisksCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
 
     def get_changelog_message(self):
         return f"{self.request.user} updated rollout risks"
+
+
+class AnalysisCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
+    outcomes = forms.MultipleChoiceField(required=False, widget=MultiSelectWidget())
+    segments = forms.MultipleChoiceField(required=False, widget=MultiSelectWidget())
+
+    class Meta:
+        model = NimbusExperiment
+        fields = [
+            "outcomes",
+            "segments",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        application_outcomes = sorted(
+            [
+                (o.slug, o.friendly_name)
+                for o in Outcomes.by_application(self.instance.application)
+            ]
+        )
+        self.fields["outcomes"].choices = application_outcomes
+
+        application_segments = sorted(
+            [
+                (s.slug, s.friendly_name)
+                for s in Segments.by_application(self.instance.application)
+            ]
+        )
+        self.fields["segments"].choices = application_segments
+
+    def get_changelog_message(self):
+        return f"{self.request.user} updated analysis"
 
 
 class AudienceCardForm(NimbusChangeLogFormMixin, forms.ModelForm):

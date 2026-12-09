@@ -216,6 +216,23 @@ Optional - We expect this to <describe impact> on <core metric>.
         "Clients remain enrolled even if they no longer meet the targeting."
     )
     LOCALIZED_LABEL = "Does this delivery use off-train localizations?"
+    ANALYSIS_INTRO = (
+        "Every experiment analysis automatically includes how your experiment has "
+        "impacted Retention, Search Count, and Ad Click metrics. Get more information on"
+    )
+    ANALYSIS_OUTCOMES_TOOLTIP = (
+        "Specific metrics you would like to impact in your experiment, "
+        "which will be part of the analysis."
+    )
+    ANALYSIS_OUTCOMES_HELP = (
+        "Select the user action or feature that you are measuring with this experiment."
+    )
+    ANALYSIS_SEGMENTS_TOOLTIP = (
+        "Select user segments if you want to view your results sliced by "
+        "specific sub-groups of users."
+    )
+    ANALYSIS_SEGMENTS_HELP = "Select the user segments you wish to analyze."
+
     LOCALIZED_DESCRIPTION = (
         "For deliveries with user-facing text that Firefox doesn't already translate."
     )
@@ -722,6 +739,7 @@ Optional - We expect this to <describe impact> on <core metric>.
         "risks": "fa-regular fa-flag",
         "signoff": "fa-regular fa-square-check",
         "audience": "fa-regular fa-circle-user",
+        "analysis": "fa-solid fa-chart-line",
         "rollout-features": "fa-regular fa-lightbulb",
         "qa": "fa-regular fa-clipboard",
     }
