@@ -18,6 +18,7 @@ from experimenter.nimbus_ui.new.views import (
     LiveToDisabledReviewRolloutView,
     NewAddSubscriberView,
     NewAddTagView,
+    NewAnalysisUpdateView,
     NewAudienceUpdateView,
     NewCloneView,
     NewDocumentationLinkCreateView,
@@ -507,6 +508,11 @@ urlpatterns = [
         r"^new/(?P<slug>[\w-]+)/update_audience/$",
         NewAudienceUpdateView.as_view(),
         name="nimbus-ui-new-update-audience",
+    ),
+    re_path(
+        r"^new/(?P<slug>[\w-]+)/update_analysis/$",
+        NewAnalysisUpdateView.as_view(),
+        name="nimbus-ui-new-update-analysis",
     ),
     re_path(
         r"^new/(?P<slug>[\w-]+)/update_qa/$",
