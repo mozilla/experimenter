@@ -170,11 +170,7 @@ class NimbusExperimentSerializer(serializers.ModelSerializer):
             return None
         config = obj.application_config
         app = APP_NAME_TO_JEXL_APP.get(config.app_name) if config else None
-        result = jexl_to_sql(
-            obj.targeting,
-            app=app,
-            firefox_min_version=obj.sizing_firefox_min_major,
-        )
+        result = jexl_to_sql(obj.targeting, app=app)
         if result.sql is None and not result.warnings:
             return None
 
