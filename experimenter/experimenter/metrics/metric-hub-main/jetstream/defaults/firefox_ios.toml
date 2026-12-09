@@ -52,11 +52,6 @@ deciles = {}
 drop_highest = 0.005
 [metrics.active_hours.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.active_hours.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.active_hours.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
 
 ##
 
@@ -76,11 +71,6 @@ deciles = {}
 drop_highest = 0.005
 [metrics.search_count.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.search_count.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.search_count.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
 
 ##
 
@@ -95,11 +85,6 @@ deciles = {}
 [metrics.serp_ad_clicks.statistics.linear_model_mean]
 drop_highest = 0.005
 [metrics.serp_ad_clicks.statistics.linear_model_mean.covariate_adjustment]
-period = "preenrollment_week"
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.serp_ad_clicks.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.serp_ad_clicks.statistics.linear_model_mean_no_clip.covariate_adjustment]
 period = "preenrollment_week"
 
 [metrics.client_level_daily_active_users_v2.statistics.per_client_dau_impact]
@@ -117,9 +102,4 @@ deciles = {}
 [metrics.total_uri_count.statistics.linear_model_mean]
 drop_highest = 0.005
 [metrics.total_uri_count.statistics.linear_model_mean.covariate_adjustment]
-period = "preenrollment_week"
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.total_uri_count.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.total_uri_count.statistics.linear_model_mean_no_clip.covariate_adjustment]
 period = "preenrollment_week"
