@@ -326,14 +326,6 @@ homepage-as-new-tab:
       type: boolean
       description: |
         Whether or not to enable homepage as a new tab
-homepage-customization:
-  description: Feature to enable Homepage Customization for users on Firefox on Android.
-  hasExposure: true
-  exposureDescription: ''
-  variables:
-    enabled:
-      type: boolean
-      description: If true, Homepage Customization is enabled.
 homepage-opening-screen-default:
   description: Configure the default option for the homepage opening screen.
   hasExposure: true
@@ -745,11 +737,26 @@ pki:
       type: string
       description: |
         The channel from which CRLite filters will be installed.
+power-saving-mode:
+  description: Feature to make Power Saving Mode available on Firefox for Android.
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    enabled:
+      type: boolean
+      description: If true, Power Saving Mode is available and its settings are shown.
 pqcrypto:
   description: Control the use of post-quantum key exchange mechanisms in TLS and HTTP/3.
   hasExposure: true
   exposureDescription: ''
   variables:
+    mlDsaEnabled:
+      type: boolean
+      description: |
+        Toggles the security.tls.enable_mldsa preference.
+      setPref:
+        pref: security.tls.enable_mldsa
+        branch: default
     postQuantumKeyExchangeEnabled:
       type: boolean
       description: |
@@ -1083,6 +1090,15 @@ third-party-cookie-blocking:
       type: boolean
       description: |
         Enables / disables third-party cookie blocking in private browsing mode.
+top-sites-suggestions:
+  description: |
+    Feature to show the frecent and pinned top sites as suggestions when searching from a website for users on Firefox for Android.
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    enabled:
+      type: boolean
+      description: If true, top sites suggestions are shown when searching from a website.
 tracking-protection-experimentation:
   description: Experimental controls for tracking protection behavior
   hasExposure: true

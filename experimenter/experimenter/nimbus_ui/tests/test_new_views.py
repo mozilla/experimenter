@@ -539,6 +539,58 @@ class TestRolloutStatusUpdateViews(AuthTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["HX-Refresh"], "true")
 
+    def test_htmx_invalid_rollout_launch_shows_status_changed_toast(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            is_rollout=True,
+            firefox_min_version=NimbusExperiment.Version.FIREFOX_156,
+            risk_brand=None,
+        )
+        NimbusRolloutPhaseFactory.create(experiment=experiment, population_percent=10)
+
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-draft-to-review-rollout",
+                kwargs={"slug": experiment.slug},
+            ),
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            NimbusUIConstants.TOAST_STATUS_CHANGED, response.headers["HX-Trigger"]
+        )
+
+    def test_htmx_cancel_after_approval_shows_error_toast(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=NimbusExperiment.Status.LIVE,
+            publish_status=NimbusExperiment.PublishStatus.APPROVED,
+            is_rollout=True,
+        )
+
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-draft-review-to-reject-rollout",
+                kwargs={"slug": experiment.slug},
+            ),
+            {"cancel_message": "cancelled the review request"},
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Waiting for Remote Settings")
+        self.assertNotContains(response, "rollout-review-cancel-btn")
+        self.assertIn(
+            NimbusUIConstants.TOAST_STATUS_CHANGED, response.headers["HX-Trigger"]
+        )
+        experiment.refresh_from_db()
+        self.assertEqual(
+            experiment.publish_status, NimbusExperiment.PublishStatus.APPROVED
+        )
+
     def test_non_htmx_transition_renders_response(self):
         experiment = NimbusExperimentFactory.create(
             status=NimbusExperiment.Status.DRAFT,

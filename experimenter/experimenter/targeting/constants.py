@@ -53,7 +53,6 @@ PRESERVED_TARGETING_KEYS_BY_APPLICATION = {
     Application.FENIX: {
         "current_date",
         "nimbus_id",
-        "isFirstRun",
         "is_large_device",
         "number_of_app_launches",
     },
@@ -101,6 +100,7 @@ PROFILELESSTHAN28DAYS = "(currentDate|date - profileAgeCreated|date) / 86400000 
 PROFILELESSTHAN1HOUR = "(currentDate|date - profileAgeCreated|date) / 3600000 < 1"
 PROFILELESSTHAN2DAYS = "(currentDate|date - profileAgeCreated|date) / 3600000 < 48"
 PROFILE2DAYS = "(currentDate|date - profileAgeCreated|date) / 3600000 >= 48"
+PROFILEMORETHAN3DAYS = "(currentDate|date - profileAgeCreated|date) / 86400000 > 3"
 PROFILEMORETHAN7DAYS = "(currentDate|date - profileAgeCreated|date) / 86400000 > 7"
 PROFILEMORETHAN14DAYS = "(currentDate|date - profileAgeCreated|date) / 86400000 > 14"
 PROFILE90DAYS = "(currentDate|date - profileAgeCreated|date) / 86400000 >= 90"
@@ -863,7 +863,7 @@ MOBILE_FIRST_RUN_USER = NimbusTargetingConfig(
     name="First run Users on Mobile",
     slug="mobile_first_run",
     description="First-run users on Fenix and Firefox for iOS",
-    targeting="isFirstRun == 'true'",
+    targeting="is_first_run",
     desktop_telemetry="",
     sticky_required=True,
     is_first_run_required=True,
@@ -1774,6 +1774,17 @@ NEW_USER_WITH_7_DAY_PROFILE_AGE = NimbusTargetingConfig(
     targeting=f"{PROFILEMORETHAN7DAYS}",
     desktop_telemetry="",
     sticky_required=True,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
+PROFILE_MORE_THAN_72_HOURS = NimbusTargetingConfig(
+    name="Profile older than 72 hours",
+    slug="profile-more-than-72-hours",
+    description="Users with a profile that is more than 72 hours old",
+    targeting=PROFILEMORETHAN3DAYS,
+    desktop_telemetry="",
+    sticky_required=False,
     is_first_run_required=False,
     application_choice_names=(Application.DESKTOP.name,),
 )
@@ -3258,7 +3269,7 @@ TEST_MOBILE_FIRST_RUN_TARGETING_CRITERIA_IOS = NimbusTargetingConfig(
         "days since install is less than 7. Additionally, though this targets first run "
         "users this advanced targeting option does not require first run to be enabled."
     ),
-    targeting="(isFirstRun == 'true' || is_first_run == true) && days_since_install < 7",
+    targeting="is_first_run && days_since_install < 7",
     desktop_telemetry="",
     sticky_required=True,
     is_first_run_required=False,
@@ -3323,6 +3334,27 @@ RESURRECTED_USER_WINDOWS_PREVIOUS_SESSION_28_DAYS = NimbusTargetingConfig(
         &&
         (previousSessionEnd > 0
          && previousSessionEnd <= currentDate|date - (86400000 * 28))
+    )
+    """,
+    desktop_telemetry="",
+    sticky_required=True,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
+LAPSED_USER_PROFILE_LAST_USE_28_DAYS = NimbusTargetingConfig(
+    name="Lapsed users (profile last used 28 or more days ago)",
+    slug="lapsed_user_profile_last_use_28_days",
+    description=(
+        "Users with a profile age of at least 28 days whose profile was last "
+        "used 28 or more days ago. Requires Firefox 160+"
+    ),
+    targeting=f"""
+    (
+        {PROFILE28DAYS}
+        &&
+        (profileLastUse > 0
+         && profileLastUse <= currentDate|date - (86400000 * 28))
     )
     """,
     desktop_telemetry="",
@@ -3727,7 +3759,7 @@ IOS_IPHONE_FIRST_RUN_USER = NimbusTargetingConfig(
     name="First run Users on iPhone",
     slug="ios_iphone_first_run_user",
     description="First-run users on Firefox for iOS on iPhones",
-    targeting="isFirstRun == 'true' && is_phone",
+    targeting="is_first_run && is_phone",
     desktop_telemetry="",
     sticky_required=False,
     is_first_run_required=True,
@@ -4322,6 +4354,21 @@ TOP_AD_BLOCKER_INSTALLED = NimbusTargetingConfig(
         "or Ghostery."
     ),
     targeting=HAS_AD_BLOCKER_V2,
+    desktop_telemetry="",
+    sticky_required=False,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
+NO_TOP_AD_BLOCKER_INSTALLED = NimbusTargetingConfig(
+    name="No top ad blocker installed",
+    slug="no_top_ad_blocker_installed",
+    description=(
+        "Users with none of the top ad blocker extensions enabled: "
+        "uBlock Origin, Adblock Plus, AdBlock, AdGuard, AdBlocker Ultimate, "
+        "or Ghostery."
+    ),
+    targeting=f"!{HAS_AD_BLOCKER_V2}",
     desktop_telemetry="",
     sticky_required=False,
     is_first_run_required=False,
@@ -5637,6 +5684,82 @@ WIDGETS_NONE_EXPLICITLY_ENABLED = NimbusTargetingConfig(
         "changing what renders on the new tab page."
     ),
     targeting=f"!({ANY_WIDGET_EXPLICITLY_ENABLED})",
+    desktop_telemetry="",
+    sticky_required=False,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
+
+def newtab_widget_on(widget_id):
+    """JEXL for a New Tab widget being addable and turned on.
+
+    Reads effective pref values, so a train-hop `enabled` (written to the default
+    branch by PrefsFeed) counts the same as a user toggle. A train-hop `visible`
+    is not a pref and cannot be checked; only widgets.system.<id>.enabled is.
+    Custom widgets are not covered. Replace with a targeting attribute once
+    bug 2101653 and bug 2101654 land.
+    """
+    prefix = "'browser.newtabpage.activity-stream.widgets"
+    return (
+        f"({prefix}.system.{widget_id}.enabled'|preferenceValue"
+        f" && {prefix}.{widget_id}.enabled'|preferenceValue)"
+    )
+
+
+NEWTAB_WIDGETS_CONTAINER_ENABLED = (
+    "'browser.newtabpage.activity-stream.widgets.enabled'|preferenceValue"
+)
+NEWTAB_WIDGET_LISTS_ON = newtab_widget_on("lists")
+NEWTAB_WIDGET_FOCUS_TIMER_ON = newtab_widget_on("focusTimer")
+NEWTAB_WIDGET_CLOCKS_ON = newtab_widget_on("clocks")
+NEWTAB_WIDGET_CROSSWORD_ON = newtab_widget_on("crossword")
+NEWTAB_WIDGET_PICTURE_OF_THE_DAY_ON = newtab_widget_on("pictureOfTheDay")
+NEWTAB_WIDGET_PRIVACY_ON = newtab_widget_on("privacy")
+NEWTAB_WIDGET_RECENT_SEARCHES_ON = newtab_widget_on("recentSearches")
+NEWTAB_WIDGET_SOLITAIRE_ON = newtab_widget_on("solitaire")
+NEWTAB_WIDGET_HOROSCOPES_ON = newtab_widget_on("horoscopes")
+NEWTAB_WIDGET_TRAVEL_ON = newtab_widget_on("travel")
+NEWTAB_WIDGET_WREXHAM_AFC_ON = newtab_widget_on("wrexhamAFC")
+# Small weather does not render in #widgets-container.
+NEWTAB_WIDGET_WEATHER_IN_CONTAINER = (
+    f"({newtab_widget_on('weather')}"
+    " && 'browser.newtabpage.activity-stream.widgets.weather.size'|preferenceValue"
+    " in ['medium', 'large']"
+    " && 'browser.newtabpage.activity-stream.showWeather'|preferenceValue"
+    " && 'browser.newtabpage.activity-stream.system.showWeather'|preferenceValue)"
+)
+
+NEWTAB_ANY_WIDGET_IN_CONTAINER = " || ".join(
+    (
+        NEWTAB_WIDGET_LISTS_ON,
+        NEWTAB_WIDGET_FOCUS_TIMER_ON,
+        NEWTAB_WIDGET_CLOCKS_ON,
+        NEWTAB_WIDGET_CROSSWORD_ON,
+        NEWTAB_WIDGET_PICTURE_OF_THE_DAY_ON,
+        NEWTAB_WIDGET_PRIVACY_ON,
+        NEWTAB_WIDGET_RECENT_SEARCHES_ON,
+        NEWTAB_WIDGET_SOLITAIRE_ON,
+        NEWTAB_WIDGET_HOROSCOPES_ON,
+        NEWTAB_WIDGET_TRAVEL_ON,
+        NEWTAB_WIDGET_WREXHAM_AFC_ON,
+        NEWTAB_WIDGET_WEATHER_IN_CONTAINER,
+    )
+)
+
+NEWTAB_WIDGETS_CONTAINER_VISIBLE = (
+    f"{NEWTAB_WIDGETS_CONTAINER_ENABLED} && ({NEWTAB_ANY_WIDGET_IN_CONTAINER})"
+)
+
+WIDGETS_CONTAINER_VISIBLE_PROFILE_MORE_THAN_72_HOURS = NimbusTargetingConfig(
+    name="New Tab Widgets Container Visible, Profile Older Than 72 Hours",
+    slug="widgets-container-visible-profile-more-than-72-hours",
+    description=(
+        "Profiles older than 72 hours whose New Tab shows the widgets container: "
+        "widgets are on and at least one widget is addable and enabled, by the "
+        "user or a train-hop rollout. Weather counts only at medium or large size."
+    ),
+    targeting=f"{PROFILEMORETHAN3DAYS} && {NEWTAB_WIDGETS_CONTAINER_VISIBLE}",
     desktop_telemetry="",
     sticky_required=False,
     is_first_run_required=False,

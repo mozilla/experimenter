@@ -1,11 +1,18 @@
-<p class="small text-body mb-2">
-  Ask someone on your team with
-  <a href="{{ NimbusUIConstants.REVIEW_URL }}"
-     target="_blank"
-     rel="noopener noreferrer"
-     class="text-decoration-none">review privileges</a>
-  or a qualified reviewer to {{ action }}.
-</p>
+{% if experiment.uses_secure_collection %}
+  <p class="small text-body mb-2">
+    <strong>Note:</strong> This must be reviewed by a member of the
+    Release Management Team.
+  </p>
+{% else %}
+  <p class="small text-body mb-2">
+    Ask someone on your team with
+    <a href="{{ NimbusUIConstants.REVIEW_URL }}"
+       target="_blank"
+       rel="noopener noreferrer"
+       class="text-decoration-none">review privileges</a>
+    or a qualified reviewer to {{ action }}.
+  </p>
+{% endif %}
 <p class="small text-body mb-2">
   If review Slack notifications are on, this was already posted to
   <strong>#{{ NimbusUIConstants.SLACK_NIMBUS_CHANNEL }}</strong>. Otherwise, paste the

@@ -2298,19 +2298,19 @@ creditcards-cvv-capture:
         branch: default
         pref: extensions.formautofill.creditCards.cvv.supported
 
-creditcards-nickname:
-  description: Nicknames for saved credit cards
+creditcards-label:
+  description: Labels for saved credit cards
   owner: mtigley@mozilla.com
   hasExposure: false
   variables:
     enabled:
       description: >-
-        If true, users can give a saved credit card a nickname, which is shown
+        If true, users can give a saved credit card a label, which is shown
         alongside the card in Firefox.
       type: boolean
       setPref:
         branch: default
-        pref: extensions.formautofill.creditCards.nickname.enabled
+        pref: extensions.formautofill.creditCards.label.enabled
 
 autofill-ml:
   description: Machine-learning based form field detection for autofill
@@ -2753,6 +2753,21 @@ pdfDefaultInfoBar:
         offered.
       type: int
       fallbackPref: browser.aboutpdf.defaultInfoBar.impressionLimit
+
+pdfDefaultDownloadsPanel:
+  description: >-
+    Buttons in the downloads panel offering to set Firefox as the system
+    default PDF viewer.
+  owner: nbaumgardner@mozilla.com
+  hasExposure: true
+  exposureDescription: >-
+    Exposure is sent when the buttons are shown in the downloads panel, or
+    for the control branch, when they would have been shown.
+  variables:
+    enabled:
+      description: Whether the set-default PDF viewer buttons can be shown in the downloads panel.
+      type: boolean
+      fallbackPref: browser.download.pdfDefaultButtons.enabled
 
 fxms-message:
   description: A messaging channel that supports multiple simultaneous enrollments
@@ -4094,6 +4109,20 @@ networkingDenyIpAddrAny:
       setPref:
         branch: default
         pref: network.socket.ip_addr_any.disabled
+
+happyEyeballsUpgrade:
+  description: Use Happy Eyeballs to establish connections for HTTP upgrades
+  owner: kershaw@mozilla.com
+  hasExposure: false
+  variables:
+    enabled:
+      description: >-
+        Whether Happy Eyeballs is used for requests that carry an HTTP upgrade
+        (WebSocket and WebTransport).
+      type: boolean
+      setPref:
+        branch: default
+        pref: network.http.happy_eyeballs_upgrade_enabled
 
 compressionDictionaries:
   description: HTTP Compression Dictionaries
@@ -5440,6 +5469,13 @@ pqcrypto:
         pref: security.tls.enable_kyber
       description: >-
         Whether to enable mlkem768x25519 for TLS.
+    tlsEnableMldsa:
+      type: boolean
+      setPref:
+        branch: default
+        pref: security.tls.enable_mldsa
+      description: >-
+        Whether to enable ML-DSA in TLS and in certificate verification.
     h3EnableMlkem:
       type: boolean
       setPref:
@@ -5845,14 +5881,6 @@ storageAccessHeuristics:
   owner: bvandersloot@mozilla.com
   hasExposure: false
   variables:
-    popup_past_interaction:
-      type: boolean
-      setPref:
-        branch: default
-        pref: privacy.restrict3rdpartystorage.heuristic.window_open
-      description: >-
-        Do we grant cookie access to a third party when it is opened in a popup if it has
-        been interacted with in the recent past?
     popup_interaction:
       type: boolean
       setPref:
@@ -5878,14 +5906,6 @@ storageAccessHeuristics:
         Do we grant cookie access to a third party when it has been interacted with in the recent
         past, has been visited in the past few minutes, and redirects itself to another top level
         site?
-    redirect_tracker:
-      type: boolean
-      setPref:
-        branch: default
-        pref: privacy.restrict3rdpartystorage.heuristic.redirect
-      description: >-
-        Do we grant cookie access to a tracker third party when it has been interacted with in the
-        recent past and redirects itself to another top level site?
 
 partitioned-cookie-attribute:
   description: Control the enablment and migration of cookies to the Partitioned attribute, rather than TCP
@@ -6065,6 +6085,17 @@ web-rtc-global-mute-toggles:
       setPref:
         branch: user
         pref: "privacy.webrtc.globalMuteToggles"
+
+screenSharing:
+  description: New Screen Sharing UI
+  owner: jbrown@mozilla.com
+  hasExposure: true
+  exposureDescription: Exposure is sent when a user starts a screen share.
+  variables:
+    enabled:
+      type: boolean
+      fallbackPref: browser.screensharing-revamp.enabled
+      description: Whether the revamped screen sharing UX is enabled.
 
 jpeg-xl:
   description: "JPEG-XL"
@@ -6677,14 +6708,6 @@ autoTabGrouping:
         pref: browser.smartwindow.autoTabGrouping.preloadModels
       description: >-
         Whether to preload the clustering/labeling ML models ahead of use.
-    supportedLocales:
-      type: string
-      setPref:
-        branch: default
-        pref: browser.smartwindow.autoTabGrouping.supportedLocales
-      description: >-
-        Comma-separated languages Auto Tab Grouping is offered in, matched
-        against the app locale by language ("en,fr" allows en-US and fr).
     thresholdInt:
       type: int
       setPref:

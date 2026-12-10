@@ -394,15 +394,6 @@ features:
           Whether or not to enable homepage as a new tab
         type: Boolean
         default: false
-  homepage-customization:
-    description: Feature to enable Homepage Customization for users on Firefox on Android.
-    no-lint:
-    - MISSING_CONTACTS
-    variables:
-      enabled:
-        description: If true, Homepage Customization is enabled.
-        type: Boolean
-        default: true
   homepage-opening-screen-default:
     description: Configure the default option for the homepage opening screen.
     no-lint:
@@ -1008,6 +999,8 @@ features:
             trigger-if-all:
             - VPN_READY
             - VPN_AUTH_PROVIDER_GPI
+            exclude-if-any:
+            - ALWAYS
           vpn-gpi-usage-reset-upsell:
             title: ip_protection_settings_message_gpi_reset_upsell_title
             text: ip_protection_settings_message_gpi_reset_upsell_message
@@ -1025,6 +1018,8 @@ features:
             - VPN_READY
             - VPN_AUTH_PROVIDER_GPI
             - VPN_RESET_PROMPT_PENDING
+            exclude-if-any:
+            - ALWAYS
         string-alias: MessageKey
       notification-config:
         description: Configuration of the notification worker for all notification messages.
@@ -1354,11 +1349,28 @@ features:
           The channel from which CRLite filters will be installed.
         type: Option<String>
         default: null
+  power-saving-mode:
+    description: Feature to make Power Saving Mode available on Firefox for Android.
+    contacts:
+    - hoglesby@mozilla.com
+    variables:
+      enabled:
+        description: If true, Power Saving Mode is available and its settings are shown.
+        type: Boolean
+        default: false
   pqcrypto:
     description: Control the use of post-quantum key exchange mechanisms in TLS and HTTP/3.
     no-lint:
     - MISSING_CONTACTS
     variables:
+      mlDsaEnabled:
+        description: |
+          Toggles the security.tls.enable_mldsa preference.
+        type: Option<Boolean>
+        default: null
+        gecko-pref:
+          pref: security.tls.enable_mldsa
+          branch: default
       postQuantumKeyExchangeEnabled:
         description: |
           Toggles the security.tls.enable_kyber and network.http.http3.enable_kyber preferences.
@@ -1743,6 +1755,16 @@ features:
           Enables / disables third-party cookie blocking in private browsing mode.
         type: Boolean
         default: true
+  top-sites-suggestions:
+    description: |
+      Feature to show the frecent and pinned top sites as suggestions when searching from a website for users on Firefox for Android.
+    no-lint:
+    - MISSING_CONTACTS
+    variables:
+      enabled:
+        description: If true, top sites suggestions are shown when searching from a website.
+        type: Boolean
+        default: false
   tracking-protection-experimentation:
     description: Experimental controls for tracking protection behavior
     no-lint:
@@ -2026,6 +2048,20 @@ objects:
         description: Which marketing card variant to use.
         type: MarketingCardVariant
         default: default
+  MessageAction:
+    description: An action to perform when the user interacts with a message.
+    fields:
+      action:
+        description: |
+          The name of the action, which is resolved to a URL of a page or a deeplink with the `actions` table. This may contain substitution variables.
+        type: ActionName
+        default: OPEN_URL
+      action-params:
+        description: |
+          A string map containing query parameters that will be appended to the action URL. The values may contain substitution variables.
+          For example, `{ "action": "https://search.com", "action-params": { "q": "search terms" } }` would result in opening a tab to "https://search.com?q=search%20terms".
+        type: Map<String, String>
+        default: {}
   MessageData:
     description: |
       An object to describe a message. It uses human readable strings to describe the triggers, action and style of the message as well as the text of the message and call to action.
@@ -2059,6 +2095,10 @@ objects:
         description: Indicates if this message is the control message, if true shouldn't be displayed
         type: Boolean
         default: false
+      message-action:
+        description: An unused `MessageAction` to avoid a faulty `nimbus-fml lint` failure.
+        type: Option<MessageAction>
+        default: null
       microsurvey-config:
         description: Optional configuration data for a microsurvey.
         type: Option<MicrosurveyConfig>

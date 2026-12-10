@@ -28,3 +28,51 @@ column = "urlbar_clicks"
 keep_nulls = true
 cumulative_window = 7
 repeat_windows = true
+
+[metrics.urlbar_annoyances_rate]
+friendly_name = "Urlbar annoyance clients"
+description = "Percentage of clients that had a Urlbar annoyance"
+bigger_is_better = false
+data_source = "urlbar_events_daily_engagement_by_product_result_type_v1"
+aggregation = "sum"
+column = "urlbar_annoyances"
+threshold = { op = ">", value = 0 }
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.search_engine_clicks]
+friendly_name = "Urlbar sessions ending on a SERP"
+description = "Count of clicks on a result shown in the urlbar dropdown menu leading to a SERP"
+data_source = "urlbar_events_daily_engagement_by_product_result_type_v1"
+aggregation = "sum_where"
+column = "urlbar_clicks"
+keep_nulls = true
+cumulative_window = 7
+repeat_windows = true
+
+[[metrics.search_engine_clicks.where]]
+column = "product_result_type"
+op = "IN"
+value = [
+  "default_partner_search_suggestion",
+  "search_suggest",
+  "search_history",
+  "search_suggest_rich",
+  "search_engine",
+  "trending_suggestion",
+  "recent_search",
+]
+
+[metrics.urlbar_ctr]
+friendly_name = "Urlbar engagement rate"
+description = "Count of urlbar engagements divided by count of urlbar sessions. This is a `population-ratio` metric, not a client-level metric."
+numerator = "urlbar_clicks"
+denominator = "urlbar_impressions_suggest"
+aggregation = "ratio"
+
+[metrics.search_engine_rate]
+friendly_name = "SERP engagement rate"
+description = "Proportion of urlbar sessions ending with an engagement leading to a SERP"
+numerator = "search_engine_clicks"
+denominator = "urlbar_impressions_suggest"
+aggregation = "ratio"
