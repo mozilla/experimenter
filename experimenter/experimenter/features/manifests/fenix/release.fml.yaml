@@ -394,15 +394,6 @@ features:
           Whether or not to enable homepage as a new tab
         type: Boolean
         default: false
-  homepage-customization:
-    description: Feature to enable Homepage Customization for users on Firefox on Android.
-    no-lint:
-    - MISSING_CONTACTS
-    variables:
-      enabled:
-        description: If true, Homepage Customization is enabled.
-        type: Boolean
-        default: true
   homepage-opening-screen-default:
     description: Configure the default option for the homepage opening screen.
     no-lint:

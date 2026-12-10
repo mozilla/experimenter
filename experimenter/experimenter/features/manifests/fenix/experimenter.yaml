@@ -326,14 +326,6 @@ homepage-as-new-tab:
       type: boolean
       description: |
         Whether or not to enable homepage as a new tab
-homepage-customization:
-  description: Feature to enable Homepage Customization for users on Firefox on Android.
-  hasExposure: true
-  exposureDescription: ''
-  variables:
-    enabled:
-      type: boolean
-      description: If true, Homepage Customization is enabled.
 homepage-opening-screen-default:
   description: Configure the default option for the homepage opening screen.
   hasExposure: true
