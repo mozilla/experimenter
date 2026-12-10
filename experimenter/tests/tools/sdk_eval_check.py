@@ -82,7 +82,6 @@ if __name__ == "__main__":
         {
             "days_since_update": 1,
             "days_since_install": 1,
-            "isFirstRun": "true",
             "is_first_run": True,
             "is_phone": True,
             "is_review_checker_enabled": True,

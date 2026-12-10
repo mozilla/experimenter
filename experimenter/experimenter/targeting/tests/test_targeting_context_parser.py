@@ -108,11 +108,7 @@ class TestTargetingContextFields(TestCase):
     )
     def test_load_unversioned_targeting_fields(self, app, expected_fields):
         targeting_fields = TargetingContextFields.for_application(app)
-
-        self.assertEqual(len(targeting_fields), len(expected_fields))
-
-        for field in expected_fields:
-            self.assertIn(field, targeting_fields)
+        self.assertEqual(set(targeting_fields), set(expected_fields))
 
     def test_load_versioned_targeting_fields(self):
         targeting_fields = TargetingContextFields.for_application(

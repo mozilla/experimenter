@@ -6731,7 +6731,6 @@ class VersionedFeatureValidationTests(MockFmlErrorMixin, TestCase):
                 {
                     "knownField",
                     "nimbus_id",
-                    "isFirstRun",
                     "is_large_device",
                     "number_of_app_launches",
                 },
