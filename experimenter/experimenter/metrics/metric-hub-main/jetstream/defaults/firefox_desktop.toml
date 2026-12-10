@@ -62,11 +62,6 @@ drop_highest = 0.005
 [metrics.active_hours.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.active_hours.statistics.deciles]
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.active_hours.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.active_hours.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
 
 
 [metrics.ad_clicks.statistics.linear_model_mean]
@@ -74,11 +69,6 @@ drop_highest = 0.005
 [metrics.ad_clicks.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.ad_clicks.statistics.deciles]
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.ad_clicks.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.ad_clicks.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
 
 
 [metrics.days_of_use.statistics.linear_model_mean]
@@ -94,11 +84,6 @@ drop_highest = 0.005
 [metrics.organic_search_count.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.organic_search_count.statistics.deciles]
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.organic_search_count.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.organic_search_count.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
 
 
 [metrics.retained.statistics.binomial]
@@ -111,11 +96,6 @@ drop_highest = 0.005
 [metrics.uri_count.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.uri_count.statistics.deciles]
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.uri_count.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.uri_count.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
 
 
 [metrics.search_count.statistics.linear_model_mean]
@@ -123,23 +103,12 @@ drop_highest = 0.005
 [metrics.search_count.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.search_count.statistics.deciles]
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.search_count.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.search_count.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
-
 
 [metrics.searches_with_ads.statistics.linear_model_mean]
 drop_highest = 0.005
 [metrics.searches_with_ads.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.searches_with_ads.statistics.deciles]
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.searches_with_ads.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.searches_with_ads.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
 
 
 [metrics.tagged_search_count.statistics.linear_model_mean]
@@ -147,11 +116,6 @@ drop_highest = 0.005
 [metrics.tagged_search_count.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.tagged_search_count.statistics.deciles]
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.tagged_search_count.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.tagged_search_count.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
 
 
 [metrics.tagged_follow_on_search_count.statistics.linear_model_mean]
@@ -159,11 +123,6 @@ drop_highest = 0.005
 [metrics.tagged_follow_on_search_count.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.tagged_follow_on_search_count.statistics.deciles]
-# no_clip version of mean_lm is the same as mean_lm but with `drop_highest = 0.0` as the default
-[metrics.tagged_follow_on_search_count.statistics.linear_model_mean_no_clip]
-drop_highest = 0.0
-[metrics.tagged_follow_on_search_count.statistics.linear_model_mean_no_clip.covariate_adjustment]
-period = "preenrollment_week"
 
 
 [metrics.unenroll.statistics.binomial]

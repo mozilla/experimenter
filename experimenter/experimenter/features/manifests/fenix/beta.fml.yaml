@@ -394,15 +394,6 @@ features:
           Whether or not to enable homepage as a new tab
         type: Boolean
         default: false
-  homepage-customization:
-    description: Feature to enable Homepage Customization for users on Firefox on Android.
-    no-lint:
-    - MISSING_CONTACTS
-    variables:
-      enabled:
-        description: If true, Homepage Customization is enabled.
-        type: Boolean
-        default: true
   homepage-opening-screen-default:
     description: Configure the default option for the homepage opening screen.
     no-lint:
@@ -1008,6 +999,8 @@ features:
             trigger-if-all:
             - VPN_READY
             - VPN_AUTH_PROVIDER_GPI
+            exclude-if-any:
+            - ALWAYS
           vpn-gpi-usage-reset-upsell:
             title: ip_protection_settings_message_gpi_reset_upsell_title
             text: ip_protection_settings_message_gpi_reset_upsell_message
@@ -1025,6 +1018,8 @@ features:
             - VPN_READY
             - VPN_AUTH_PROVIDER_GPI
             - VPN_RESET_PROMPT_PENDING
+            exclude-if-any:
+            - ALWAYS
         string-alias: MessageKey
       notification-config:
         description: Configuration of the notification worker for all notification messages.
@@ -1760,6 +1755,16 @@ features:
           Enables / disables third-party cookie blocking in private browsing mode.
         type: Boolean
         default: true
+  top-sites-suggestions:
+    description: |
+      Feature to show the frecent and pinned top sites as suggestions when searching from a website for users on Firefox for Android.
+    no-lint:
+    - MISSING_CONTACTS
+    variables:
+      enabled:
+        description: If true, top sites suggestions are shown when searching from a website.
+        type: Boolean
+        default: false
   tracking-protection-experimentation:
     description: Experimental controls for tracking protection behavior
     no-lint:
