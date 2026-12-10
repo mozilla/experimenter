@@ -1470,6 +1470,41 @@ description = """
 Whether or not the weather widget is enabled on the New Tab.
 """
 
+[metrics.newtab_widget_engagement]
+data_source = "widgets_client_daily"
+select_expression = "COALESCE(LOGICAL_OR(user_event_count > 0 OR enabled_count > 0), FALSE)"
+friendly_name = "Newtab Widget Engagement"
+type = "scalar"
+description = """
+Whether the client took any New Tab widget action other than hiding or disabling a widget:
+any `widgets_user_event` or any `widgets_enabled` event with `enabled = true`, on any widget.
+Container-level actions (`widgets_container_action`, such as resizing all widgets) are not
+included. Passive privacy widget impressions are already excluded from `widgets_client_daily`.
+"""
+
+[metrics.newtab_widget_actions]
+data_source = "widgets_client_daily"
+select_expression = "COALESCE(SUM(user_event_count + enabled_count), 0)"
+friendly_name = "Newtab Widget Actions"
+type = "scalar"
+description = """
+Count of New Tab widget actions per client, using the same definition as
+`newtab_widget_engagement` (widget user events plus widget enables, excluding hides and
+disables).
+"""
+
+[metrics.newtab_widget_hide_or_disable]
+data_source = "widgets_client_daily"
+select_expression = "COALESCE(LOGICAL_OR(disabled_count > 0), FALSE)"
+friendly_name = "Newtab Widget Hide or Disable"
+type = "scalar"
+description = """
+Whether the client hid the widget container or disabled any individual New Tab widget.
+Hiding the container (`hide_all`) sends a `widgets_enabled` event with `enabled = false`
+for each active widget, so container hides are counted through `disabled_count` along with
+individual widget disables.
+"""
+
 ########################### END OF NEW TAB METRICS ###########################
 
 [metrics.imported_bookmarks]
@@ -2307,6 +2342,17 @@ description = 'New Tab visit aggregated to client-day level'
 friendly_name = "New Tab Clients Daily"
 client_id_column = "client_id"
 experiments_column_type = "native"
+
+[data_sources.widgets_client_daily]
+from_expression = "moz-fx-data-shared-prod.firefox_desktop.widgets_client_daily"
+client_id_column = "client_id"
+experiments_column_type = "native"
+friendly_name = "Widgets Client Daily"
+description = """
+New Tab widget activity aggregated to one row per client, widget and widget size per day,
+built from `widgets_user_event`, `widgets_enabled` and `widgets_impression`. Does not include
+widget container actions (`widgets_container_action`).
+"""
 
 [data_sources.clients_first_seen_28_days_later]
 from_expression = """`moz-fx-data-shared-prod.telemetry.clients_first_seen_28_days_later`"""

@@ -1,0 +1,11 @@
+friendly_name = "Widget container engagement"
+description = """
+Engagement with New Tab widgets. The primary metric is the share of clients who took any
+widget action other than hiding or disabling a widget. The secondary metric is the number of
+such widget actions per client.
+"""
+
+[metrics.newtab_widget_engagement.statistics.binomial]
+
+[metrics.newtab_widget_actions.statistics.linear_model_mean]
+[metrics.newtab_widget_actions.statistics.deciles]

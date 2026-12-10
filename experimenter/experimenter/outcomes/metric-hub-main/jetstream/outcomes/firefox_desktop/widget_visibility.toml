@@ -1,0 +1,7 @@
+friendly_name = "Widget visibility"
+description = """
+Share of clients who remove New Tab widgets from view, either by hiding the whole widget
+container or by disabling any individual widget.
+"""
+
+[metrics.newtab_widget_hide_or_disable.statistics.binomial]
