@@ -44,7 +44,7 @@ from experimenter.nimbus_ui.new.views import (
     NewToggleArchiveView,
     NewToggleReviewSlackNotificationsView,
     NewUnsubscribeView,
-    NimbusExperimentsCreateView,
+    NimbusDeliveryCreateView,
     NimbusFirefoxLabsCreateView,
     NimbusRolloutDetailView,
     NimbusRolloutsCreateView,
@@ -123,7 +123,7 @@ urlpatterns = [
     ),
     re_path(
         r"^create/",
-        NimbusExperimentsCreateView.as_view(),
+        NimbusDeliveryCreateView.as_view(),
         name="nimbus-ui-create",
     ),
     re_path(

@@ -224,7 +224,7 @@ class FeatureConfigModelChoiceField(forms.ModelMultipleChoiceField):
         return obj.name
 
 
-class NimbusExperimentCreateForm(NimbusChangeLogFormMixin, forms.ModelForm):
+class NimbusDeliveryCreateForm(NimbusChangeLogFormMixin, forms.ModelForm):
     hypothesis_placeholder = NimbusUIConstants.HYPOTHESIS_PLACEHOLDER
 
     owner = forms.ModelChoiceField(
@@ -311,7 +311,7 @@ class NimbusExperimentCreateForm(NimbusChangeLogFormMixin, forms.ModelForm):
         return experiment
 
 
-class NimbusRolloutCreateForm(NimbusExperimentCreateForm):
+class NimbusRolloutCreateForm(NimbusDeliveryCreateForm):
     hypothesis_placeholder = NimbusUIConstants.ROLLOUT_HYPOTHESIS_PLACEHOLDER
 
     def save(self, *args, **kwargs):
@@ -333,7 +333,7 @@ class NimbusFirefoxLabsCreateForm(NimbusRolloutCreateForm):
         return super().save(*args, **kwargs)
 
 
-class NimbusExperimentSidebarCloneForm(NimbusChangeLogFormMixin, forms.ModelForm):
+class NimbusDeliverySidebarCloneForm(NimbusChangeLogFormMixin, forms.ModelForm):
     owner = forms.ModelChoiceField(
         User.objects.all(),
         widget=forms.widgets.HiddenInput(),
@@ -377,7 +377,7 @@ class NimbusExperimentSidebarCloneForm(NimbusChangeLogFormMixin, forms.ModelForm
         return self.instance.clone(self.cleaned_data["name"], self.cleaned_data["owner"])
 
 
-class NimbusRolloutPromoteToExperimentForm(NimbusExperimentSidebarCloneForm):
+class NimbusRolloutPromoteToExperimentForm(NimbusDeliverySidebarCloneForm):
     def get_changelog_message(self):
         return f"{self.request.user} promoted this rollout to an experiment"
 
@@ -508,7 +508,7 @@ RolloutScreenshotFormSet = inlineformset_factory(
 )
 
 
-class RolloutOverviewForm(NimbusChangeLogFormMixin, forms.ModelForm):
+class OverviewCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
     name = forms.CharField(
         required=True, widget=forms.TextInput(attrs={"class": "form-control"})
     )
@@ -563,7 +563,7 @@ class RolloutOverviewForm(NimbusChangeLogFormMixin, forms.ModelForm):
         return f"{self.request.user} updated rollouts overview"
 
 
-class DocumentationLinkCreateForm(RolloutOverviewForm):
+class DocumentationLinkCreateForm(OverviewCardForm):
     @transaction.atomic
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -574,12 +574,12 @@ class DocumentationLinkCreateForm(RolloutOverviewForm):
         return f"{self.request.user} added a documentation link"
 
 
-class DocumentationLinkDeleteForm(RolloutOverviewForm):
+class DocumentationLinkDeleteForm(OverviewCardForm):
     link_id = forms.ModelChoiceField(queryset=NimbusDocumentationLink.objects.all())
 
     class Meta:
         model = NimbusExperiment
-        fields = [*RolloutOverviewForm.Meta.fields, "link_id"]
+        fields = [*OverviewCardForm.Meta.fields, "link_id"]
 
     @transaction.atomic
     def save(self, *args, **kwargs):
@@ -592,7 +592,7 @@ class DocumentationLinkDeleteForm(RolloutOverviewForm):
         return f"{self.request.user} deleted a documentation link"
 
 
-class RolloutRisksForm(NimbusChangeLogFormMixin, forms.ModelForm):
+class RisksCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
     YES_NO_CHOICES = (
         (True, "Yes"),
         (False, "No"),
@@ -643,7 +643,7 @@ class RolloutRisksForm(NimbusChangeLogFormMixin, forms.ModelForm):
         return f"{self.request.user} updated rollout risks"
 
 
-class RolloutAudienceForm(NimbusChangeLogFormMixin, forms.ModelForm):
+class AudienceCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
     def get_version_choices():
         return [
             (
@@ -1134,7 +1134,7 @@ class RolloutScreenshotDeleteForm(RolloutFeaturesForm):
         return f"{self.request.user} removed a rollout screenshot"
 
 
-class RolloutQAStatusForm(NimbusChangeLogFormMixin, forms.ModelForm):
+class QAStatusCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
     class Meta:
         model = NimbusExperiment
         fields = [
@@ -1177,7 +1177,7 @@ class RolloutQAStatusForm(NimbusChangeLogFormMixin, forms.ModelForm):
         return f"{self.request.user} updated QA"
 
 
-class RolloutSignoffForm(NimbusChangeLogFormMixin, forms.ModelForm):
+class SignoffCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
     class Meta:
         model = NimbusExperiment
         fields = ["qa_signoff", "vp_signoff", "legal_signoff"]

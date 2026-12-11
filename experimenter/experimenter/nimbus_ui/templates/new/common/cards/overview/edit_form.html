@@ -2,7 +2,7 @@
 
 {# ── Edit form ── #}
 <div id="rollout-overview-body">
-  {% include "new/common/sidebar_setup_refresh.html" %}
+  {% include sidebar_refresh_template %}
 
   <form id="overview-form"
         hx-post="{% url 'nimbus-ui-new-update-overview' experiment.slug %}"
@@ -103,7 +103,7 @@
 
       </div>
       {# Subscribers — search input + list of added #}
-      {% include "new/rollouts/overview/subscribers_field.html" with suppress_sidebar_setup_refresh=True %}
+      {% include "new/common/cards/overview/subscribers_field.html" with suppress_sidebar_setup_refresh=True %}
 
     </div>
   </form>

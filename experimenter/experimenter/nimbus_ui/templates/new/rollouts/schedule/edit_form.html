@@ -3,7 +3,7 @@
 
 {# ── Edit form ── #}
 <div id="rollout-schedule-body">
-  {% include "new/common/sidebar_setup_refresh.html" %}
+  {% include sidebar_refresh_template %}
 
   {% if hx_swap_oob %}
     {% if experiment.is_draft or experiment.sizing_eligible_count is not None %}
