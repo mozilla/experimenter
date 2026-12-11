@@ -90,9 +90,9 @@ Aggregation fields:
 
 | field | type | default | meaning |
 | --- | --- | --- | --- |
-| `aggregation` | string | | One of `sum`, `sum_where`, `count`, `count_where`, `any`, `recency_within`, `ratio`. Decides how a unit's rows become one value. |
+| `aggregation` | string | | One of `sum`, `sum_where`, `count`, `count_where`, `count_days`, `any`, `recency_within`, `ratio`. Decides how a unit's rows become one value. |
 | `column` | string, or a column form | | A column name on the data source, a dotted path to one, or a column form. See [Column forms](#column-forms). |
-| `where` | list of conditions | empty | Row conditions for `count_where`, `any` and `sum_where`. |
+| `where` | list of conditions | empty | Row conditions for `count_where`, `any`, `sum_where` and, optionally, `count_days`. |
 | `within_days` | integer | | Number of days for `recency_within`, from 1 to 28. |
 | `threshold` | `{ op, value }` | | Compares the aggregated value and turns it into 0/1. |
 | `scale` | number | | Multiplies the final value. |
@@ -117,6 +117,7 @@ Every field other than `aggregation` requires `aggregation`. Which of `column`, 
 | `count` | required | not allowed | not allowed |
 | `recency_within` | required | not allowed | required |
 | `count_where` | exactly one of `column` or `where` | exactly one of `column` or `where` | not allowed |
+| `count_days` | required, the data source's date column | optional | not allowed |
 | `any` | exactly one of `column` or `where` | exactly one of `column` or `where` | not allowed |
 
 A column name must match `^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$`: one or more
@@ -208,6 +209,40 @@ value = 0
 column = "scalar_parent_browser_engagement_total_uri_count_normal_and_private_mode_sum"
 op = ">"
 value = 0
+```
+
+### `count_days`
+
+The number of distinct days on which the unit has at least one row, optionally matching every
+condition. `column` must be the data source's own date column, matching its
+`submission_date_column` exactly: Highwind buckets rows into disjoint 7-day windows by that same
+column, so a date never appears in two buckets and the per-bucket distinct-day counts can be
+summed across a window without double-counting or missing a day. A unit with no matching rows
+gets 0. The result is a count.
+
+Use `count_days` on a raw ping table that can carry several rows per unit per day, such as a Glean
+baseline ping; on a table with one row per unit per day already, `count_days` and `count` give the
+same result.
+
+```toml
+[metrics.example_count_days]
+data_source = "example_events"
+aggregation = "count_days"
+column = "submission_date"
+```
+
+With a condition, only matching rows count towards a day:
+
+```toml
+[metrics.example_count_days_with_condition]
+data_source = "example_events"
+aggregation = "count_days"
+column = "submission_date"
+
+[[metrics.example_count_days_with_condition.where]]
+column = "event_name"
+op = "="
+value = "example_event"
 ```
 
 ### `any`
@@ -449,8 +484,8 @@ scale = 1000
 `sum`, `sum_where` and `any` return 0 (or `FALSE`) for a unit with no rows, unless `keep_nulls` is
 set. `keep_nulls = true` leaves that unit null instead. For `sum_where` and `any`, a unit that has
 rows but none matching still gets 0 (or `FALSE`) either way; only a unit with no rows at all is
-affected. Valid only for `sum`, `sum_where` and `any`: `count`, `count_where` and `recency_within`
-are rejected, since none of them can return null for a unit with no rows.
+affected. Valid only for `sum`, `sum_where` and `any`: `count`, `count_where`, `count_days` and
+`recency_within` are rejected, since none of them can return null for a unit with no rows.
 
 Set `keep_nulls = true` when a unit with no rows had no opportunity to act, so it should drop out
 of the mean rather than count as 0.
@@ -602,7 +637,7 @@ metric-config-parser checks the following wherever it parses a metric definition
 
 - `select_expression` and `aggregation` are both set.
 - Any other aggregation field is set without `aggregation`.
-- `aggregation` is not one of the seven.
+- `aggregation` is not one of the eight.
 - A `ratio` has `data_source`, `column`, `where`, `within_days`, `threshold`, `scale`, `keep_nulls`,
   `encoding`, `cumulative_window`, `incremental_window` or `repeat_windows` set.
 - A `ratio` has no `numerator` or no `denominator`, or they are equal.
@@ -610,6 +645,7 @@ metric-config-parser checks the following wherever it parses a metric definition
 - `sum`, `count` or `recency_within` has no `column`, or has `where`.
 - `count_where` or `any` has both `column` and `where`, or neither.
 - `sum_where` does not have both `column` and `where` set.
+- `count_days` has no `column`.
 - `recency_within` has no `within_days`, or `within_days` is not a positive integer.
 - `within_days` is greater than 28.
 - `within_days` is set on any other aggregation.
@@ -659,6 +695,8 @@ directory loaded counts:
   application's Jetstream outcome configs, but the two differ.
 - A `data_source` resolves only against the application's Jetstream outcome configs, and those
   configs declare it differently from one another.
+- A `count_days` metric's `column` does not equal the resolved data source's
+  `submission_date_column`.
 
 Across an application's own files under `nimbus/`:
 
@@ -739,6 +777,7 @@ fields are not used.
 | `sum_where` | `COALESCE(SUM(IF(p, c, 0)), 0)` | same |
 | `count` | `COUNT(c)` | same |
 | `count_where` | `COUNTIF(p)` | same |
+| `count_days` | `COUNT(DISTINCT c)` (with `where`: `COUNT(DISTINCT IF(p, c, NULL))`) | same |
 | `any` | `{{agg_any("p")}}` | `COALESCE(LOGICAL_OR(p), FALSE)` |
 | `recency_within` N | `COALESCE(MIN(mozfun.bits28.days_since_seen(c)), 30) < N` | same |
 | with `threshold` | `<expression> <op> <value>` | |
@@ -780,6 +819,7 @@ which splits the aggregation into four parts:
 | `sum_where` | `COALESCE(SUM(IF(p, c, 0)), 0)` (`keep_nulls = true`: bare `SUM(IF(p, c, 0))`, `no_rows` `NULL`) | `SUM` | `0` | `x` |
 | `count` | `COUNT(c)` | `SUM` | `0` | `x` |
 | `count_where` | `COUNTIF(p)` | `SUM` | `0` | `x` |
+| `count_days` | `COUNT(DISTINCT c)` (with `where`: `COUNT(DISTINCT IF(p, c, NULL))`) | `SUM` | `0` | `x` |
 | `any` | `COUNTIF(p)` | `SUM` | `0` (`keep_nulls = true`: `NULL`) | `CAST(x > 0 AS INT64)` |
 | `recency_within` N | `COALESCE(MIN(mozfun.bits28.days_since_seen(c)), 30)` | `MIN` | `30` | `CAST(x < N AS INT64)` |
 | with `threshold` | unchanged | unchanged | unchanged | `CAST(finalize(x) <op> <value> AS INT64)` |
@@ -888,7 +928,9 @@ above).
 - Histograms and percentiles.
 - Averages, or any aggregation that cannot be split into per-bucket values that combine into the
   window value.
-- `count_distinct`.
+- `count_distinct` on an arbitrary column. `count_days` covers the one case that decomposes
+  safely: counting distinct values of the data source's own date column, which by construction
+  never recurs across Highwind's buckets.
 - NOT, function calls and expressions in conditions or columns, beyond the dotted-path column
   names, column forms, and OR within a condition covered above. OR does not nest: an `any_of`
   group holds only plain clauses.

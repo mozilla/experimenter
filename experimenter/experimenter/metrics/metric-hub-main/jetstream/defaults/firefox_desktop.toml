@@ -8,7 +8,6 @@ daily = [
   "retained",
   "retained_dau",
   "search_count",
-  "unenroll",
 ]
 
 weekly = [
@@ -123,9 +122,6 @@ drop_highest = 0.005
 [metrics.tagged_follow_on_search_count.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.tagged_follow_on_search_count.statistics.deciles]
-
-
-[metrics.unenroll.statistics.binomial]
 
 
 [metrics.qualified_cumulative_days_of_use.statistics.linear_model_mean]

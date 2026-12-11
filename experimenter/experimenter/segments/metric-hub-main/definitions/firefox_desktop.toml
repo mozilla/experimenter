@@ -236,22 +236,6 @@ description = """
 """
 
 
-[metrics.unenroll]
-data_source = "normandy_events"
-select_expression = '''{{agg_any(
-    """
-        event_category = 'normandy'
-        AND event_method = 'unenroll'
-        AND event_string_value = '{experiment_slug}'
-    """
-)}}'''
-friendly_name = "Unenrollments"
-description = """
-    Counts the number of clients with an experiment unenrollment event.
-"""
-bigger_is_better = false
-
-
 [data_sources.browser_launched_to_handle_events]
 from_expression = """(
     SELECT
@@ -2239,17 +2223,6 @@ from_expression = "mozdata.telemetry.events"
 experiments_column_type = "native"
 friendly_name = "Events"
 description = "Events Ping"
-
-[data_sources.normandy_events]
-from_expression = """(
-    SELECT
-        *
-    FROM mozdata.telemetry.events
-    WHERE event_category = 'normandy'
-)"""
-experiments_column_type = "native"
-friendly_name = "Normandy Events"
-description = "Normandy Events"
 
 [data_sources.cfr]
 from_expression = """(

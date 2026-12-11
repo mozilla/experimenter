@@ -230,6 +230,30 @@ op = "="
 value = "example_event"
 
 # ---------------------------------------------------------------------------
+# count_days: the number of distinct days with at least one matching row
+# ---------------------------------------------------------------------------
+
+[metrics.example_count_days]
+data_source = "example_events"
+aggregation = "count_days"
+# Required for count_days: the data source's own date column. Must equal the
+# data source's submission_date_column exactly, since that is the only column
+# a repeating window can combine distinct-day counts over exactly.
+column = "submission_date"
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.example_count_days_with_condition]
+data_source = "example_events"
+aggregation = "count_days"
+column = "submission_date"
+
+[[metrics.example_count_days_with_condition.where]]
+column = "event_name"
+op = "="
+value = "example_event"
+
+# ---------------------------------------------------------------------------
 # column forms: a keyed-map extraction or a JSON field extraction, in place of
 # a plain column name
 # ---------------------------------------------------------------------------

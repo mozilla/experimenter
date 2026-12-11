@@ -33,9 +33,6 @@
 [metrics.organic_search_count.statistics.deciles]
 
 
-[metrics.unenroll.statistics.binomial]
-
-
 [metrics.view_about_logins.statistics.linear_model_mean]
 [metrics.view_about_logins.statistics.deciles]
 
