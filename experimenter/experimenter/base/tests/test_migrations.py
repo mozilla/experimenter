@@ -56,3 +56,19 @@ class TestAddKosovoCountryMigrationAlreadyExists(MigratorTestCase):
 
         self.assertEqual(Country.objects.filter(code="XK").count(), 1)
         self.assertEqual(Country.objects.get(code="XK").name, "Kosovo")
+
+
+class TestDeleteNewDeliveryMenuFlagMigration(MigratorTestCase):
+    migrate_from = ("base", "0009_add_kosovo_country")
+    migrate_to = ("base", "0010_alter_siteflag_name")
+
+    def prepare(self):
+        SiteFlag = self.old_state.apps.get_model("base", "SiteFlag")
+        SiteFlag.objects.create(name="NEW_DELIVERY_MENU", value=True)
+        SiteFlag.objects.create(name="ADVERTISE_DEVTOOLS", value=True)
+
+    def test_migration(self):
+        SiteFlag = self.new_state.apps.get_model("base", "SiteFlag")
+
+        self.assertFalse(SiteFlag.objects.filter(name="NEW_DELIVERY_MENU").exists())
+        self.assertTrue(SiteFlag.objects.get(name="ADVERTISE_DEVTOOLS").value)
