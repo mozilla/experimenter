@@ -1196,6 +1196,22 @@ features:
         description: The number of events that should be sent.
         type: Int
         default: 1
+  nimbus-l10n-validation:
+    description: |
+      Feature used to validate localized string substitution in Nimbus.
+    contacts:
+    - ralkhulaidi@mozilla.com
+    variables:
+      enabled:
+        description: |
+          If true, enable recording of the localized test string.
+        type: Boolean
+        default: false
+      test-value:
+        description: |
+          A test string used to verify that Nimbus returns the correct localized value.
+        type: String
+        default: default-untranslated
   nimbus-system:
     description: |
       Configuration of the Nimbus System in Android.
