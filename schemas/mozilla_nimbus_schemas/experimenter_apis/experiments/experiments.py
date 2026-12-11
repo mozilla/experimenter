@@ -109,6 +109,15 @@ class DesktopNimbusExperiment(BaseExperiment):
         default=None,
     )
 
+    locales: list[str] | None = Field(
+        description=(
+            'The list of locale codes (e.g., "en-US" or "fr") that this experiment is '
+            "targeting.\n"
+            "\n"
+            "If null, all locales are targeted."
+        ),
+        default=None,
+    )
     localizations: ExperimentLocalizations | None = Field(default=None)
 
     # Only Desktop labs supports groups.
@@ -186,6 +195,16 @@ class SdkNimbusExperiment(BaseExperiment):
 
     branches: list[SdkExperimentBranch] = Field(
         description="Branch configuration for the SDK experiment."
+    )
+
+    languages: list[str] | None = Field(
+        description=(
+            'The list of language codes (e.g., "en" or "fr") that this experiment is '
+            "targeting.\n"
+            "\n"
+            "If null, all languages are targeted."
+        ),
+        default=None,
     )
 
     @model_validator(mode="after")

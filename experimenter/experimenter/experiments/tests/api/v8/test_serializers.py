@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.utils import timezone
 from parameterized import parameterized
 
-from experimenter.base.tests.factories import LocaleFactory
+from experimenter.base.tests.factories import LanguageFactory, LocaleFactory
 from experimenter.experiments.api.v8.serializers import NimbusExperimentSerializer
 from experimenter.experiments.jexl_to_sql import jexl_to_sql
 from experimenter.experiments.models import NimbusBranchFeatureValue, NimbusExperiment
@@ -383,6 +383,31 @@ class TestNimbusExperimentSerializer(TestCase):
         self.assertIn("locales", serializer.data)
         self.assertIsNone(serializer.data["locales"])
 
+    def test_multiple_languages(self):
+        language_en = LanguageFactory.create(code="en")
+        language_fr = LanguageFactory.create(code="fr")
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.ENDING_APPROVE_APPROVE,
+            application=NimbusExperiment.Application.FENIX,
+            languages=[language_en, language_fr],
+        )
+
+        serializer = NimbusExperimentSerializer(experiment)
+
+        self.assertIn("languages", serializer.data)
+        self.assertEqual(set(serializer.data["languages"]), {"en", "fr"})
+
+    def test_all_languages(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.ENDING_APPROVE_APPROVE,
+            application=NimbusExperiment.Application.FENIX,
+        )
+
+        serializer = NimbusExperimentSerializer(experiment)
+
+        self.assertIn("languages", serializer.data)
+        self.assertIsNone(serializer.data["languages"])
+
     def test_serializer_no_channel(self):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.ENDING_APPROVE_APPROVE,
@@ -510,6 +535,7 @@ class TestNimbusExperimentSerializer(TestCase):
             "featureValidationOptOut": experiment_data.is_client_schema_disabled,
             "localizations": None,
             "locales": ["en-US"],
+            "languages": None,
             "publishedDate": experiment_data.published_date,
             "isFirefoxLabsOptIn": False,
             "firefoxLabsTitle": None,

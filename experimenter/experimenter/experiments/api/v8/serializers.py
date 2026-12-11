@@ -114,6 +114,7 @@ class NimbusExperimentSerializer(serializers.ModelSerializer):
     )
     localizations = serializers.SerializerMethodField()
     locales = serializers.SerializerMethodField()
+    languages = serializers.SerializerMethodField()
     publishedDate = serializers.DateTimeField(source="published_date")
     isFirefoxLabsOptIn = serializers.ReadOnlyField(source="is_firefox_labs_opt_in")
     firefoxLabsTitle = serializers.ReadOnlyField(source="firefox_labs_title")
@@ -155,6 +156,7 @@ class NimbusExperimentSerializer(serializers.ModelSerializer):
             "featureValidationOptOut",
             "localizations",
             "locales",
+            "languages",
             "publishedDate",
             "isFirefoxLabsOptIn",
             "firefoxLabsTitle",
@@ -271,6 +273,11 @@ class NimbusExperimentSerializer(serializers.ModelSerializer):
         locale_codes = [locale.code for locale in obj.locales.all()]
         if len(locale_codes):
             return locale_codes
+
+    def get_languages(self, obj):
+        language_codes = [language.code for language in obj.languages.all()]
+        if len(language_codes):
+            return language_codes
 
     def get_firefoxLabsDescriptionLinks(self, obj):
         if obj.firefox_labs_description_links:

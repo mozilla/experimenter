@@ -5,7 +5,7 @@ from django.conf import settings
 from django.test import TestCase
 from parameterized import parameterized
 
-from experimenter.base.tests.factories import LocaleFactory
+from experimenter.base.tests.factories import LanguageFactory, LocaleFactory
 from experimenter.experiments.api.v7.serializers import NimbusExperimentSerializer
 from experimenter.experiments.models import NimbusBranchScreenshot, NimbusExperiment
 from experimenter.experiments.tests.factories import (
@@ -26,6 +26,7 @@ class TestNimbusExperimentSerializer(TestCase):
     )
     def test_serializer_outputs_expected_schema_desktop(self, localizations):
         locale_en_us = LocaleFactory.create(code="en-US")
+        language_en = LanguageFactory.create(code="en")
         application = NimbusExperiment.Application.DESKTOP
         feature1 = NimbusFeatureConfigFactory.create(application=application)
         feature2 = NimbusFeatureConfigFactory.create(application=application)
@@ -38,6 +39,7 @@ class TestNimbusExperimentSerializer(TestCase):
             channels=[NimbusExperiment.Channel.NIGHTLY],
             outcomes=["foo", "bar", "baz", "quux", "xyzzy"],
             locales=[locale_en_us],
+            languages=[language_en],
             is_localized=localizations is not None,
             localizations=(
                 json.dumps(localizations) if localizations is not None else None
@@ -83,7 +85,8 @@ class TestNimbusExperimentSerializer(TestCase):
                 "targeting": (
                     f'(browserSettings.update.channel in ["nightly"]) '
                     f"&& (version|versionCompare('{min_required_version}') >= 0) "
-                    f"&& (locale in ['en-US'])"
+                    f"&& (locale in ['en-US']) "
+                    f"&& (language in ['en'])"
                 ),
                 "userFacingDescription": experiment.public_description,
                 "userFacingName": experiment.name,
@@ -96,6 +99,7 @@ class TestNimbusExperimentSerializer(TestCase):
                 ],
                 "featureValidationOptOut": experiment.is_client_schema_disabled,
                 "locales": ["en-US"],
+                "languages": ["en"],
                 "localizations": localizations,
                 "publishedDate": experiment.published_date,
                 "documentationLinks": [
@@ -198,6 +202,7 @@ class TestNimbusExperimentSerializer(TestCase):
             ],
             "featureValidationOptOut": experiment.is_client_schema_disabled,
             "locales": ["en-US"],
+            "languages": None,
             "localizations": None,
             "publishedDate": experiment.published_date,
             "documentationLinks": [

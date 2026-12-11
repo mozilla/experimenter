@@ -117,12 +117,6 @@ export interface NimbusExperimentV7 {
    */
   referenceBranch: string | null;
   /**
-   * The list of locale codes (e.g., "en-US" or "fr") that this experiment is targeting.
-   *
-   * If null, all locales are targeted.
-   */
-  locales?: string[] | null;
-  /**
    * Per-locale localization substitutions.
    */
   localizations?: ExperimentLocalizations | null;
@@ -167,6 +161,18 @@ export interface NimbusExperimentV7 {
    * This field should be preferred over the channel field.
    */
   channels?: string[];
+  /**
+   * The list of locale codes (e.g., "en-US" or "fr") that this experiment is targeting.
+   *
+   * If null, all locales are targeted.
+   */
+  locales?: string[] | null;
+  /**
+   * The list of language codes (e.g., "en" or "fr") that this experiment is targeting.
+   *
+   * If null, all languages are targeted.
+   */
+  languages?: string[] | null;
   /**
    * Branch configuration for the experiment.
    */

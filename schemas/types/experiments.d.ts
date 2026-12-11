@@ -123,12 +123,6 @@ export interface DesktopAllVersionsNimbusExperiment {
    * The slug of the reference branch (i.e., the branch we consider "control").
    */
   referenceBranch: string | null;
-  /**
-   * The list of locale codes (e.g., "en-US" or "fr") that this experiment is targeting.
-   *
-   * If null, all locales are targeted.
-   */
-  locales?: string[] | null;
   localizations?: ExperimentLocalizations | null;
   /**
    * The date that this experiment was first published to Remote Settings.
@@ -168,6 +162,12 @@ export interface DesktopAllVersionsNimbusExperiment {
    * Branch configuration for the experiment.
    */
   branches: DesktopAllVersionsExperimentBranch[];
+  /**
+   * The list of locale codes (e.g., "en-US" or "fr") that this experiment is targeting.
+   *
+   * If null, all locales are targeted.
+   */
+  locales?: string[] | null;
   /**
    * The group this should appear under in Firefox Labs
    */
@@ -371,12 +371,6 @@ export interface DesktopNimbusExperiment {
    * The slug of the reference branch (i.e., the branch we consider "control").
    */
   referenceBranch: string | null;
-  /**
-   * The list of locale codes (e.g., "en-US" or "fr") that this experiment is targeting.
-   *
-   * If null, all locales are targeted.
-   */
-  locales?: string[] | null;
   localizations?: ExperimentLocalizations | null;
   /**
    * The date that this experiment was first published to Remote Settings.
@@ -416,6 +410,12 @@ export interface DesktopNimbusExperiment {
    * Branch configuration for the experiment.
    */
   branches: DesktopExperimentBranch[];
+  /**
+   * The list of locale codes (e.g., "en-US" or "fr") that this experiment is targeting.
+   *
+   * If null, all locales are targeted.
+   */
+  locales?: string[] | null;
   /**
    * The group this should appear under in Firefox Labs
    */
@@ -550,12 +550,6 @@ export interface SdkNimbusExperiment {
    */
   referenceBranch: string | null;
   /**
-   * The list of locale codes (e.g., "en-US" or "fr") that this experiment is targeting.
-   *
-   * If null, all locales are targeted.
-   */
-  locales?: string[] | null;
-  /**
    * Per-locale localization substitutions.
    */
   localizations?: ExperimentLocalizations | null;
@@ -599,6 +593,12 @@ export interface SdkNimbusExperiment {
    * Branch configuration for the SDK experiment.
    */
   branches: SdkExperimentBranch[];
+  /**
+   * The list of language codes (e.g., "en" or "fr") that this experiment is targeting.
+   *
+   * If null, all languages are targeted.
+   */
+  languages?: string[] | null;
 }
 /**
  * The branch definition for SDK-based applications.
