@@ -610,6 +610,20 @@ nimbus-is-ready:
     event-count:
       type: int
       description: The number of events that should be sent.
+nimbus-l10n-validation:
+  description: |
+    Feature used to validate localized string substitution in Nimbus.
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    enabled:
+      type: boolean
+      description: |
+        If true, enable recording of the localized test string.
+    test-value:
+      type: string
+      description: |
+        A test string used to verify that Nimbus returns the correct localized value.
 nimbus-system:
   description: |
     Configuration of the Nimbus System in Android.

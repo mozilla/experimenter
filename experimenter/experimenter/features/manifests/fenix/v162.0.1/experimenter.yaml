@@ -760,6 +760,16 @@ private-browsing-lock:
       type: boolean
       description: |
         Whether or not to enable private browsing mode lock.
+qwac-ui:
+  description: |
+    Feature that shows the certificate details of the current website in the Trust Panel, including the EU trust mark for websites that present a Qualified Website Authentication Certificate (QWAC).
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    enabled:
+      type: boolean
+      description: |
+        If true, the Trust Panel header shows a "Secure connection" link that opens the certificate details sub-page, which shows the EU trust mark for websites that present a QWAC. If false, the Trust Panel shows the previous connection security row instead, and neither the sub-page nor the EU trust mark is shown.
 regional-default-shortcuts:
   description: Feature to enable the regional default shortcuts on the homepage for users on Firefox on Android.
   hasExposure: true

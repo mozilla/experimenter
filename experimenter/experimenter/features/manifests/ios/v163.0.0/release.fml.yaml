@@ -484,6 +484,8 @@ features:
           ALLOWED_TIPS_NOTIFICATIONS: allowed_tips_notifications
           FXA_CURRENTLY_SIGNED_IN: is_fxa_signed_in == true
           SECOND_HOMEPAGE_VIEW: '''homepage_viewed''|eventSum(''Years'', 4, 0) >= 2'
+          HAS_SEEN_VPN_ONBOARDING: '''vpn.onboarding_shown''|eventSum(''Years'', 4, 0) >= 1'
+          HAS_USED_VPN: '''vpn.enabled_by_user''|eventSum(''Years'', 4, 0) >= 1'
           ON_FOURTH_LAUNCH_THIS_YEAR: '''app_cycle.foreground''|eventSum(''Years'', 1, 0) > 3'
         string-alias: TriggerName
       ~~experiment:
