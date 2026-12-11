@@ -46,6 +46,7 @@ from experimenter.nimbus_ui.new.views import (
     NewUnsubscribeView,
     NimbusDeliveryCreateView,
     NimbusFirefoxLabsCreateView,
+    NimbusNewExperimentDetailView,
     NimbusRolloutDetailView,
     NimbusRolloutsCreateView,
     PreviewReviewRolloutView,
@@ -466,6 +467,11 @@ urlpatterns = [
         r"^rollouts/(?P<slug>[\w-]+)/$",
         NimbusRolloutDetailView.as_view(),
         name="new-nimbus-ui-rollout-detail",
+    ),
+    re_path(
+        r"^experiments/(?P<slug>[\w-]+)/$",
+        NimbusNewExperimentDetailView.as_view(),
+        name="new-nimbus-ui-experiment-detail",
     ),
     re_path(
         r"^new/(?P<slug>[\w-]+)/update_overview/$",

@@ -2,8 +2,10 @@
 {% load widget_tweaks %}
 
 <div id="rollout-audience-body">
-  {% include sidebar_refresh_template %}
+  {% if sidebar_refresh_template %}
+    {% include sidebar_refresh_template %}
 
+  {% endif %}
   {# Explore matching audiences #}
   <div class="mb-2">
     <a href="{{ experiment.audience_url }}"
