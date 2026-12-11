@@ -50,7 +50,7 @@ STATUS_FILTERS = {
     ),
     StatusChoices.ARCHIVED: lambda request: Q(is_archived=True),
     StatusChoices.MY_EXPERIMENTS: lambda request: (
-        Q(owner=request.user) | Q(subscribers=request.user)
+        Q(owner=request.user) | Q(is_subscribed=True)
     ),
 }
 
