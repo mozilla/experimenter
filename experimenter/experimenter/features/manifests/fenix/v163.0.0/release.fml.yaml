@@ -1012,6 +1012,8 @@ features:
             trigger-if-all:
             - VPN_READY
             - VPN_AUTH_PROVIDER_GPI
+            exclude-if-any:
+            - ALWAYS
           vpn-gpi-usage-reset-upsell:
             title: ip_protection_settings_message_gpi_reset_upsell_title
             text: ip_protection_settings_message_gpi_reset_upsell_message
@@ -1029,6 +1031,8 @@ features:
             - VPN_READY
             - VPN_AUTH_PROVIDER_GPI
             - VPN_RESET_PROMPT_PENDING
+            exclude-if-any:
+            - ALWAYS
         string-alias: MessageKey
       notification-config:
         description: Configuration of the notification worker for all notification messages.
