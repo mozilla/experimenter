@@ -26,6 +26,9 @@ _AD = "metrics.object.nimbus_targeting_context_attribution_data"
 _AI = "metrics.object.nimbus_targeting_context_addons_info"
 _PDF = "metrics.object.nimbus_targeting_context_default_pdf_handler"
 _HANDLER = "metrics.object.nimbus_targeting_context_is_default_handler"
+_NEWTAB = "metrics.object.nimbus_targeting_context_newtab_settings"
+_SEARCH = "metrics.object.nimbus_targeting_context_search_engines"
+_NEWTAB_ADDON_VERSION = "metrics.string.nimbus_targeting_context_newtab_addon_version"
 
 # Schema confirmed from: mozdata.firefox_desktop.nimbus_targeting_context
 JEXL_TO_BQ_COLUMN = {
@@ -105,6 +108,11 @@ JEXL_TO_BQ_COLUMN = {
     "homePageSettings.isCustomUrl": (f"CAST(JSON_VALUE({_HP}, '$.isCustomUrl') AS BOOL)"),
     "homePageSettings.isLocked": f"CAST(JSON_VALUE({_HP}, '$.isLocked') AS BOOL)",
     "homePageSettings.isWebExt": f"CAST(JSON_VALUE({_HP}, '$.isWebExt') AS BOOL)",
+    "newtabSettings.isDefault": f"CAST(JSON_VALUE({_NEWTAB}, '$.isDefault') AS BOOL)",
+    "newtabSettings.isCustomUrl": f"CAST(JSON_VALUE({_NEWTAB}, '$.isCustomUrl') AS BOOL)",
+    "newtabSettings.isWebExt": f"CAST(JSON_VALUE({_NEWTAB}, '$.isWebExt') AS BOOL)",
+    "searchEngines.current": f"JSON_VALUE({_SEARCH}, '$.current')",
+    "newtabAddonVersion": _NEWTAB_ADDON_VERSION,
     "addonsInfo.hasInstalledAddons": (
         f"CAST(JSON_VALUE({_AI}, '$.hasInstalledAddons') AS BOOL)"
     ),
@@ -339,11 +347,10 @@ KNOWN_UNTRANSLATABLE = {
     "enrollmentsMap",
     "activeExperiments",
     "activeRollouts",
-    "newtabSettings",
-    "searchEngines",
+    "newtabSettings",  # parent blocked; boolean sub-fields mapped above
+    "searchEngines",  # parent blocked; current mapped above
     "addonsInfo",  # parent blocked; specific sub-fields mapped above
     "isBackgroundTaskMode",
-    "newtabAddonVersion",  # addon version not stored in nimbus_targeting_context
     "defaultProfile",  # background task context only
     "defaultPDFHandler",  # parent blocked; boolean sub-fields mapped above
     "isDefaultHandler",  # parent blocked; boolean sub-fields mapped above
@@ -565,6 +572,10 @@ def _binary_to_sql(
     right = _node_to_sql(node.right, warnings, column_map)
     if left is None or right is None:
         return None
+
+    if op == "in" and _identifier_path(node.right) == "searchEngines.current":
+        # JEXL `in` on a string is a substring test.
+        return f"(STRPOS(COALESCE({right}, ''), {left}) > 0)"
 
     if op == "in":
         # Wrap in parens so the result can be safely used in outer comparisons
@@ -907,6 +918,12 @@ def _version_compare_binary_to_sql_with(
 
     version_arg = transform.args[0]
     version_str = version_arg.value if isinstance(version_arg, Literal) else None
+    if subject_path == "newtabAddonVersion":
+        sql = _full_version_compare_sql(version_col, op_symbol, version_str)
+        if sql is None:
+            _add_warning(warnings, "|versionCompare")
+        return sql
+
     major = _extract_major_version(version_str) if version_str else None
 
     if major is None:
@@ -928,6 +945,34 @@ def _version_compare_binary_to_sql_with(
     else:
         lhs = version_col
     return f"{lhs} {sql_op} {major}"
+
+
+_FULL_VERSION_PARTS = 4
+
+
+def _full_version_compare_sql(
+    version_col: str, op_symbol: str, version_str: Optional[str]
+) -> Optional[str]:
+    # Compared part by part, not by major version. Zero-padding makes the strings
+    # sort in version order.
+    parts = str(version_str or "").split(".")
+    sql_op = {">=": ">=", ">": ">", "<=": "<=", "<": "<", "==": "=", "!=": "!="}.get(
+        op_symbol
+    )
+    if (
+        sql_op is None
+        or not 0 < len(parts) <= _FULL_VERSION_PARTS
+        or not all(part.isdigit() for part in parts)
+    ):
+        return None
+    padded = [*parts, *["0"] * (_FULL_VERSION_PARTS - len(parts))]
+    literal = ".".join(f"{int(part):020d}" for part in padded)
+    column = (
+        "ARRAY_TO_STRING(ARRAY(SELECT FORMAT('%020d', COALESCE(SAFE_CAST("
+        f"SPLIT({version_col}, '.')[SAFE_OFFSET(i)] AS INT64), 0))"
+        f" FROM UNNEST(GENERATE_ARRAY(0, {_FULL_VERSION_PARTS - 1})) i ORDER BY i), '.')"
+    )
+    return f"{column} {sql_op} '{literal}'"
 
 
 def _null_guarded_path(node) -> str:
