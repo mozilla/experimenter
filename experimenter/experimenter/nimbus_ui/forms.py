@@ -35,8 +35,8 @@ from experimenter.kinto.tasks import (
     nimbus_check_kinto_push_queue_by_collection,
     nimbus_synchronize_preview_experiments_in_kinto,
 )
+from experimenter.metrics import NimbusMetrics
 from experimenter.nimbus_ui.constants import NimbusUIConstants
-from experimenter.outcomes import Outcomes
 from experimenter.segments import Segments
 from experimenter.slack.constants import SlackConstants
 from experimenter.slack.tasks import (
@@ -1033,24 +1033,55 @@ class BranchScreenshotDeleteForm(NimbusBranchesForm):
 
 class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
     outcomes = forms.MultipleChoiceField(required=False, widget=MultiSelectWidget())
+    metrics = forms.MultipleChoiceField(
+        required=False, widget=forms.CheckboxSelectMultiple()
+    )
     segments = forms.MultipleChoiceField(required=False, widget=MultiSelectWidget())
 
     class Meta:
         model = NimbusExperiment
         fields = [
             "outcomes",
+            "metrics",
             "segments",
         ]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        application_outcomes = sorted(
-            [
-                (o.slug, o.friendly_name)
-                for o in Outcomes.by_application(self.instance.application)
-            ]
-        )
-        self.fields["outcomes"].choices = application_outcomes
+        catalog = NimbusMetrics.by_application(self.instance.application)
+
+        # Always analysed, so they are shown rather than chosen.
+        self.guardrails = [
+            metric for metric in catalog.metrics if metric.slug in set(catalog.guardrails)
+        ]
+        self.outcome_metrics = {
+            outcome.slug: outcome.metrics for outcome in catalog.outcomes
+        }
+        # Which outcomes bring a metric, so the list can say where each came from.
+        self.metric_outcomes = {
+            metric.slug: sorted(
+                outcome
+                for outcome, metrics in self.outcome_metrics.items()
+                if metric.slug in metrics
+            )
+            for metric in catalog.metrics
+        }
+
+        # An experiment chosen before nimbus/ held its outcome keeps it, rather than
+        # the form rejecting what is already saved.
+        outcome_choices = {
+            outcome.slug: outcome.slug.replace("_", " ").title()
+            for outcome in catalog.outcomes
+        }
+        for slug in self.instance.outcomes:
+            outcome_choices.setdefault(slug, slug.replace("_", " ").title())
+        self.fields["outcomes"].choices = sorted(outcome_choices.items())
+
+        self.fields["metrics"].choices = [
+            (metric.slug, metric.friendly_name)
+            for metric in catalog.metrics
+            if metric.slug not in set(catalog.guardrails)
+        ]
 
         application_segments = sorted(
             [
@@ -1059,6 +1090,30 @@ class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
             ]
         )
         self.fields["segments"].choices = application_segments
+
+    def clean(self):
+        cleaned_data = super().clean()
+        outcomes = cleaned_data.get("outcomes") or []
+        metrics = set(cleaned_data.get("metrics") or [])
+
+        kept = []
+        for outcome in outcomes:
+            brought = [
+                metric
+                for metric in self.outcome_metrics.get(outcome, [])
+                if metric in dict(self.fields["metrics"].choices)
+            ]
+            if outcome not in self.instance.outcomes:
+                # Newly chosen, so it brings its metrics with it.
+                metrics.update(brought)
+                kept.append(outcome)
+            elif not brought or metrics.intersection(brought):
+                kept.append(outcome)
+            # An outcome whose every metric was unchecked is dropped.
+
+        cleaned_data["outcomes"] = kept
+        cleaned_data["metrics"] = sorted(metrics)
+        return cleaned_data
 
     def get_changelog_message(self):
         return f"{self.request.user} updated metrics"

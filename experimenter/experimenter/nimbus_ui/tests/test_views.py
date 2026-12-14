@@ -2824,33 +2824,37 @@ class TestMetricsUpdateView(AuthTestCase):
             ),
         )
 
+    @mock_nimbus_metrics
     def test_post_updates_metrics_and_segments(self):
+        NimbusMetrics.clear_cache()
+        self.addCleanup(NimbusMetrics.clear_cache)
         application = NimbusExperiment.Application.DESKTOP
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             application=application,
             outcomes=[],
+            metrics=[],
             segments=[],
         )
-        outcomes = Outcomes.by_application(application)
         segments = Segments.by_application(application, mock_get_segments())
-
-        outcome1 = outcomes[0]
-        outcome2 = outcomes[1]
         segment1 = segments[0]
         segment2 = segments[1]
 
         response = self.client.post(
             reverse("nimbus-ui-update-metrics", kwargs={"slug": experiment.slug}),
             {
-                "outcomes": [outcome1.slug, outcome2.slug],
+                # Chosen from the catalog now, rather than the jetstream list.
+                "outcomes": ["search"],
+                "metrics": ["uri_count"],
                 "segments": [segment1.slug, segment2.slug],
             },
         )
 
         self.assertEqual(response.status_code, 200)
         experiment = NimbusExperiment.objects.get(slug=experiment.slug)
-        self.assertEqual(experiment.outcomes, [outcome1.slug, outcome2.slug])
+        self.assertEqual(experiment.outcomes, ["search"])
+        # The outcome brought its own metrics along with the one chosen directly.
+        self.assertEqual(experiment.metrics, ["ad_clicks", "search_count", "uri_count"])
         self.assertEqual(experiment.segments, [segment1.slug, segment2.slug])
 
     def test_invalid_metrics_page_without_show_errors(self):

@@ -38,6 +38,8 @@ from experimenter.experiments.tests.factories import (
     NimbusVersionedSchemaFactory,
     TagFactory,
 )
+from experimenter.metrics import NimbusMetrics
+from experimenter.metrics.tests import mock_nimbus_metrics
 from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.nimbus_ui.forms import (
     ApproveEndEnrollmentForm,
@@ -86,7 +88,6 @@ from experimenter.nimbus_ui.forms import (
     UnsubscribeForm,
 )
 from experimenter.openidc.tests.factories import UserFactory
-from experimenter.outcomes import Outcomes
 from experimenter.outcomes.tests import mock_valid_outcomes
 from experimenter.segments import Segments
 from experimenter.segments.tests.mock_segments import mock_get_segments
@@ -882,73 +883,157 @@ class TestSignoffForm(RequestFormTestCase):
 
 
 @mock_valid_outcomes
+@mock_nimbus_metrics
 class TestMetricsForm(RequestFormTestCase):
+    # From the catalog fixtures: guardrails active_hours and days_of_use, a search
+    # outcome covering ad_clicks and search_count, an onboarding outcome covering
+    # first_run_retention.
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        Outcomes.clear_cache()
         Segments.clear_cache()
 
-    def test_valid_form_saves_and_creates_chanelog(self):
-        application = NimbusExperiment.Application.DESKTOP
-        experiment = NimbusExperimentFactory.create_with_lifecycle(
+    def setUp(self):
+        super().setUp()
+        NimbusMetrics.clear_cache()
+        self.addCleanup(NimbusMetrics.clear_cache)
+
+    def experiment(self, **kwargs):
+        return NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
-            application=application,
-            outcomes=[],
-            segments=[],
+            application=NimbusExperiment.Application.DESKTOP,
+            **{"outcomes": [], "metrics": [], "segments": [], **kwargs},
         )
+
+    def form(self, experiment, **data):
+        return MetricsForm(data=data, instance=experiment, request=self.request)
+
+    def test_valid_form_saves_and_creates_chanelog(self):
+        experiment = self.experiment()
         existing_changes = list(experiment.changes.values_list("id", flat=True))
+        segment = Segments.by_application(
+            NimbusExperiment.Application.DESKTOP, mock_get_segments()
+        )[0]
 
-        outcomes = Outcomes.by_application(application)
-        segments = Segments.by_application(application, mock_get_segments())
-
-        outcome1 = outcomes[0]
-        outcome2 = outcomes[1]
-        segment = segments[0]
-
-        data = {
-            "outcomes": [outcome1.slug, outcome2.slug],
-            "segments": [segment.slug],
-        }
-        form = MetricsForm(data=data, instance=experiment, request=self.request)
+        form = self.form(
+            experiment,
+            outcomes=["onboarding"],
+            metrics=["uri_count"],
+            segments=[segment.slug],
+        )
         self.assertTrue(form.is_valid(), form.errors)
-
         experiment = form.save()
-        self.assertEqual(experiment.outcomes, [outcome1.slug, outcome2.slug])
+
+        self.assertEqual(experiment.outcomes, ["onboarding"])
         self.assertEqual(experiment.segments, [segment.slug])
+        self.assertIn("uri_count", experiment.metrics)
 
         changelog = experiment.changes.exclude(id__in=existing_changes).get()
         self.assertEqual(changelog.changed_by, self.user)
+        self.assertEqual(changelog.message, "dev@example.com updated metrics")
+
+    def test_the_guardrails_are_shown_rather_than_chosen(self):
+        form = self.form(self.experiment())
+
         self.assertEqual(
-            changelog.message,
-            "dev@example.com updated metrics",
+            [metric.slug for metric in form.guardrails],
+            ["active_hours", "days_of_use"],
         )
+        self.assertNotIn("active_hours", dict(form.fields["metrics"].choices))
+
+    def test_every_other_catalog_metric_can_be_chosen(self):
+        form = self.form(self.experiment())
+
+        self.assertEqual(
+            sorted(dict(form.fields["metrics"].choices)),
+            [
+                "ad_click_rate",
+                "ad_clicks",
+                "first_run_retention",
+                "is_pinned",
+                "search_count",
+                "uri_count",
+            ],
+        )
+
+    def test_a_metric_says_which_outcomes_cover_it(self):
+        form = self.form(self.experiment())
+
+        self.assertEqual(form.metric_outcomes["search_count"], ["search"])
+        self.assertEqual(form.metric_outcomes["uri_count"], [])
+
+    def test_choosing_an_outcome_brings_its_metrics(self):
+        form = self.form(self.experiment(), outcomes=["search"], metrics=[])
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        self.assertEqual(experiment.outcomes, ["search"])
+        self.assertEqual(experiment.metrics, ["ad_clicks", "search_count"])
+
+    def test_unchecking_every_metric_an_outcome_covers_drops_the_outcome(self):
+        experiment = self.experiment(
+            outcomes=["search"], metrics=["ad_clicks", "search_count"]
+        )
+
+        form = self.form(experiment, outcomes=["search"], metrics=["uri_count"])
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        self.assertEqual(experiment.outcomes, [])
+        self.assertEqual(experiment.metrics, ["uri_count"])
+
+    def test_unchecking_one_of_an_outcomes_metrics_keeps_the_outcome(self):
+        experiment = self.experiment(
+            outcomes=["search"], metrics=["ad_clicks", "search_count"]
+        )
+
+        form = self.form(experiment, outcomes=["search"], metrics=["search_count"])
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        self.assertEqual(experiment.outcomes, ["search"])
+        self.assertEqual(experiment.metrics, ["search_count"])
+
+    def test_removing_an_outcome_keeps_what_is_still_checked(self):
+        experiment = self.experiment(
+            outcomes=["search"], metrics=["ad_clicks", "search_count"]
+        )
+
+        form = self.form(experiment, outcomes=[], metrics=["ad_clicks"])
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        self.assertEqual(experiment.outcomes, [])
+        self.assertEqual(experiment.metrics, ["ad_clicks"])
+
+    def test_an_outcome_chosen_before_nimbus_held_it_is_still_offered(self):
+        # Outcomes saved against the jetstream list, which nimbus/ has not caught up
+        # with, would otherwise be rejected the next time the page is saved.
+        experiment = self.experiment(outcomes=["newtab_do_no_harm"])
+
+        form = self.form(experiment, outcomes=["newtab_do_no_harm"], metrics=[])
+
+        self.assertIn("newtab_do_no_harm", dict(form.fields["outcomes"].choices))
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().outcomes, ["newtab_do_no_harm"])
 
     def test_invalid_form_with_wrong_application_outcomes_and_segments(self):
-        experiment = NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.CREATED,
-            application=NimbusExperiment.Application.DESKTOP,
-            outcomes=[],
-            segments=[],
-        )
-
-        outcomes = Outcomes.by_application(NimbusExperiment.Application.FENIX)
-        segments = Segments.by_application(
+        experiment = self.experiment()
+        segment = Segments.by_application(
             NimbusExperiment.Application.FENIX, mock_get_segments()
-        )
+        )[0]
 
-        outcome1 = outcomes[0]
-        outcome2 = outcomes[1]
-        segment = segments[0]
+        form = self.form(experiment, outcomes=["not-an-outcome"], segments=[segment.slug])
 
-        data = {
-            "outcomes": [outcome1, outcome2],
-            "segments": [segment.slug],
-        }
-        form = MetricsForm(data=data, instance=experiment, request=self.request)
         self.assertFalse(form.is_valid(), form.errors)
         self.assertIn("outcomes", form.errors)
         self.assertIn("segments", form.errors)
+
+    def test_a_metric_outside_the_catalog_is_rejected(self):
+        form = self.form(self.experiment(), metrics=["not-a-metric"])
+
+        self.assertFalse(form.is_valid(), form.errors)
+        self.assertIn("metrics", form.errors)
 
 
 class SubscriptionFormTests(RequestFormTestCase):
