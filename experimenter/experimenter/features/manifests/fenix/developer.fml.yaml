@@ -55,15 +55,6 @@ features:
           If true use the default icon, if false use the alternative icon. This is required to 'reset' the icon for enrolled users once the initial experiment is complete.
         type: Boolean
         default: false
-  app-links:
-    description: Control behavior of app links handling in the browser.
-    no-lint:
-    - MISSING_CONTACTS
-    variables:
-      show-new-prompt:
-        description: Whether to show the new AppLinksPromptFragment dialog when an app link is detected. If false, the old dialog is used.
-        type: Boolean
-        default: true
   automotive-sensitive-data:
     description: |
       Enables or disables autofill, password management, and password and credit card sync on Android Automotive OS.
@@ -403,6 +394,17 @@ features:
         description: The default option for the homepage opening screen.
         type: OpeningScreenOption
         default: homepage-four-hours
+  homepage-shortcuts-remember-expanded:
+    description: |
+      Feature to keep the homepage shortcuts expanded across homepage visits and app restarts after the user taps "Show all", for users on Firefox for Android.
+    no-lint:
+    - MISSING_CONTACTS
+    variables:
+      enabled:
+        description: |
+          If true, the homepage shortcuts stay expanded or collapsed as the user last left them. If false, every homepage starts with the shortcuts collapsed.
+        type: Boolean
+        default: true
   homepage-trending-recent-search:
     description: Feature to show trending and recent searches on the Homepage Search for users on Firefox on Android.
     no-lint:
