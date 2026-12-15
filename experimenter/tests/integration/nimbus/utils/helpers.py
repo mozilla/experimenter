@@ -279,15 +279,17 @@ def create_basic_experiment(
         audience.update(audience_overrides)
     _post_form(f"/nimbus/{slug}/update_audience/", audience)
 
+    sets_feature_value = bool(reference_branch and "feature_value" in reference_branch)
+
     branch_data = _build_branches_form_data(
         slug,
         feature_config_ids=feature_config_ids or _default_feature_config_ids(app),
         reference_branch=reference_branch,
-        is_rollout=is_rollout,
+        is_rollout=is_rollout and not sets_feature_value,
     )
     _post_form(f"/nimbus/{slug}/update_branches/", branch_data)
 
-    if reference_branch and "feature_value" in reference_branch:
+    if sets_feature_value:
         branch_data = _build_branches_form_data(
             slug,
             feature_config_ids=feature_config_ids or _default_feature_config_ids(app),
@@ -337,6 +339,28 @@ def create_experiment(slug, app, data=None, targeting=None, is_rollout=False):
         feature_config_ids=data.get("feature_config_ids"),
         reference_branch=data.get("reference_branch"),
     )
+
+
+def create_rollout_phases(slug, population_percents=(100,)):
+    data = {
+        "rollout_phases-TOTAL_FORMS": str(len(population_percents)),
+        "rollout_phases-INITIAL_FORMS": "0",
+        "rollout_phases-MIN_NUM_FORMS": "0",
+        "rollout_phases-MAX_NUM_FORMS": "1000",
+    }
+    for index, population_percent in enumerate(population_percents):
+        data[f"rollout_phases-{index}-population_percent"] = str(population_percent)
+    _post_form(f"/nimbus/new/{slug}/update_schedule/", data)
+
+
+def launch_rollout(slug):
+    _post_form(f"/nimbus/new/{slug}/draft-to-review-rollout/")
+    _post_form(f"/nimbus/new/{slug}/draft-review-to-approve-rollout/")
+
+
+def disable_rollout(slug):
+    _post_form(f"/nimbus/new/{slug}/live-to-disabled-rollout/")
+    _post_form(f"/nimbus/new/{slug}/live-to-disabled-review-approve-rollout/")
 
 
 def update_experiment_audience(slug, audience_data):

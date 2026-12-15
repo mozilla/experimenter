@@ -4,6 +4,7 @@ import pytest
 
 from nimbus.pages.experimenter.home import HomePage
 from nimbus.pages.experimenter.summary import SummaryPage
+from nimbus.pages.rollouts.overview import OverviewSection
 from nimbus.utils import helpers
 
 
@@ -31,20 +32,24 @@ def test_create_new_experiment_approve_remote_settings(
 @pytest.mark.remote_settings_rollouts
 def test_create_new_rollout_approve_remote_settings(
     selenium,
-    experiment_url,
+    rollout_url,
     kinto_client,
     base_url,
     application,
     experiment_slug,
 ):
     helpers.create_experiment(experiment_slug, application, is_rollout=True)
+    helpers.create_rollout_phases(experiment_slug)
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.launch_and_approve()
+    rollout = OverviewSection(selenium, rollout_url).open()
+    rollout.transition_to_preview()
+    rollout.request_enrollment()
+    rollout.approve_review()
 
     kinto_client().approve()
 
-    SummaryPage(selenium, experiment_url).open().wait_for_live_status()
+    rollout.wait_for_live_status()
+    rollout.wait_for_rollout_phase(1)
 
     HomePage(selenium, base_url).open().find_in_table(experiment_slug)
 
@@ -70,19 +75,22 @@ def test_create_new_experiment_reject_remote_settings(
 @pytest.mark.remote_settings_rollouts
 def test_create_new_rollout_reject_remote_settings(
     selenium,
-    experiment_url,
+    rollout_url,
     kinto_client,
     application,
     experiment_slug,
 ):
     helpers.create_experiment(experiment_slug, application, is_rollout=True)
+    helpers.create_rollout_phases(experiment_slug)
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.launch_and_approve()
+    rollout = OverviewSection(selenium, rollout_url).open()
+    rollout.transition_to_preview()
+    rollout.request_enrollment()
+    rollout.approve_review()
 
     kinto_client().reject()
 
-    SummaryPage(selenium, experiment_url).open().wait_for_rejected_alert()
+    rollout.wait_for_rejected_alert()
 
 
 @pytest.mark.remote_settings_experiments
@@ -117,34 +125,36 @@ def test_end_experiment_and_approve_end_set_takeaways(
 
 
 @pytest.mark.remote_settings_rollouts
-def test_end_rollout_and_approve_end_set_takeaways(
+def test_end_rollout_and_approve_end(
     selenium,
-    experiment_url,
+    rollout_url,
     kinto_client,
     application,
     experiment_slug,
 ):
-    helpers.create_experiment(experiment_slug, application, is_rollout=True)
+    helpers.create_experiment(
+        experiment_slug,
+        application,
+        data={"firefox_min_version": helpers.ROLLOUT_REENABLE_MIN_VERSION},
+        is_rollout=True,
+    )
+    helpers.create_rollout_phases(experiment_slug)
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.launch_and_approve()
+    rollout = OverviewSection(selenium, rollout_url).open()
+    rollout.transition_to_preview()
+    rollout.request_enrollment()
+    rollout.approve_review()
 
     kinto_client().approve()
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.wait_for_live_status()
-    summary.end_and_approve()
+    rollout.wait_for_live_status()
+    rollout.wait_for_rollout_phase(1)
+    rollout.request_disable()
+    rollout.approve_review()
 
     kinto_client().approve()
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.wait_for_complete_status()
-
-    takeaways = "Example takeaways summary text"
-    summary.set_takeaways(takeaways, "CHANGE_COURSE")
-
-    assert summary.takeaways_summary_text == takeaways
-    assert summary.takeaways_recommendation_badge_text == "Change course"
+    rollout.wait_for_disabled_status()
 
 
 @pytest.mark.remote_settings_experiments
@@ -174,114 +184,112 @@ def test_end_experiment_and_reject_end(
 @pytest.mark.remote_settings_rollouts
 def test_end_rollout_and_reject_end(
     selenium,
-    experiment_url,
+    rollout_url,
     kinto_client,
     application,
     experiment_slug,
 ):
     helpers.create_experiment(experiment_slug, application, is_rollout=True)
+    helpers.create_rollout_phases(experiment_slug)
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.launch_and_approve()
+    rollout = OverviewSection(selenium, rollout_url).open()
+    rollout.transition_to_preview()
+    rollout.request_enrollment()
+    rollout.approve_review()
 
     kinto_client().approve()
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.wait_for_live_status()
-    summary.end_and_approve()
+    rollout.wait_for_live_status()
+    rollout.wait_for_rollout_phase(1)
+    rollout.request_disable()
+    rollout.approve_review()
 
     kinto_client().reject()
 
-    SummaryPage(selenium, experiment_url).open().wait_for_rejected_alert()
+    rollout.wait_for_rejected_alert()
 
 
 @pytest.mark.remote_settings_live_updates
 def test_rollout_live_update_approve(
     selenium,
+    rollout_url,
     kinto_client,
     application,
     experiment_slug,
-    experiment_url,
 ):
     helpers.create_experiment(experiment_slug, application, is_rollout=True)
+    helpers.create_rollout_phases(experiment_slug, population_percents=(50, 100))
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.launch_and_approve()
+    rollout = OverviewSection(selenium, rollout_url).open()
+    rollout.transition_to_preview()
+    rollout.request_enrollment()
+    rollout.approve_review()
 
     kinto_client().approve()
-    summary = SummaryPage(selenium, experiment_url).open()
 
-    summary.wait_for_live_status()
-    audience = summary.navigate_to_audience()
+    rollout.wait_for_live_status()
+    rollout.wait_for_rollout_phase(1)
 
-    audience.percentage = "60"
-    summary = audience.save_and_continue()
-
-    summary.wait_for_update_request_visible()
-    summary.request_update_and_approve()
+    rollout.request_phase_advance()
+    rollout.approve_review()
     kinto_client().approve()
+
+    rollout.wait_for_rollout_phase(2)
 
 
 @pytest.mark.remote_settings_live_updates
 def test_rollout_live_update_approve_and_reject(
     selenium,
+    rollout_url,
     kinto_client,
     application,
     experiment_slug,
-    experiment_url,
 ):
     helpers.create_experiment(experiment_slug, application, is_rollout=True)
+    helpers.create_rollout_phases(experiment_slug, population_percents=(50, 100))
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.launch_and_approve()
+    rollout = OverviewSection(selenium, rollout_url).open()
+    rollout.transition_to_preview()
+    rollout.request_enrollment()
+    rollout.approve_review()
 
     kinto_client().approve()
-    summary = SummaryPage(selenium, experiment_url).open()
 
-    summary.wait_for_live_status()
-    audience = summary.navigate_to_audience()
+    rollout.wait_for_live_status()
+    rollout.wait_for_rollout_phase(1)
 
-    audience.percentage = "60"
-    summary = audience.save_and_continue()
-
-    summary.wait_for_update_request_visible()
-
-    summary.request_update_and_approve()
+    rollout.request_phase_advance()
+    rollout.approve_review()
     kinto_client().reject()
 
-    summary.wait_for_rejection_notice_visible()
+    rollout.wait_for_rejected_alert()
 
 
 @pytest.mark.remote_settings_live_updates
 def test_rollout_live_update_reject_on_experimenter(
     selenium,
+    rollout_url,
     kinto_client,
     application,
     experiment_slug,
-    experiment_url,
 ):
     helpers.create_experiment(experiment_slug, application, is_rollout=True)
+    helpers.create_rollout_phases(experiment_slug, population_percents=(50, 100))
 
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.launch_and_approve()
+    rollout = OverviewSection(selenium, rollout_url).open()
+    rollout.transition_to_preview()
+    rollout.request_enrollment()
+    rollout.approve_review()
 
     kinto_client().approve()
-    summary = SummaryPage(selenium, experiment_url).open()
 
-    summary.wait_for_live_status()
-    audience = summary.navigate_to_audience()
+    rollout.wait_for_live_status()
+    rollout.wait_for_rollout_phase(1)
 
-    audience.percentage = "60"
-    summary = audience.save_and_continue()
+    rollout.request_phase_advance()
+    rollout.reject_review("oh no")
 
-    summary.wait_for_update_request_visible()
-
-    summary.request_update_and_reject()
-    summary.wait_for_rejection_reason_text_input_visible()
-
-    summary.set_rejection_reason()
-    summary.submit_rejection()
-    summary.wait_for_rejection_notice_visible()
+    rollout.wait_for_rejected_alert()
 
 
 @pytest.mark.remote_settings_experiments

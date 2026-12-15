@@ -54,7 +54,7 @@ def test_experimenter_cirrus_serves_launched_recipe(experiment_slug):
     helpers.create_experiment(
         experiment_slug,
         APPLICATION,
-        targeting="",
+        targeting="no_targeting",
         is_rollout=True,
         data={
             "channel": "developer",
@@ -67,9 +67,10 @@ def test_experimenter_cirrus_serves_launched_recipe(experiment_slug):
             },
         },
     )
+    helpers.create_rollout_phases(experiment_slug)
 
     try:
-        helpers.launch_experiment(experiment_slug)
+        helpers.launch_rollout(experiment_slug)
         kinto_client.approve()
         helpers.wait_for_published_recipe(experiment_slug)
 
@@ -80,5 +81,5 @@ def test_experimenter_cirrus_serves_launched_recipe(experiment_slug):
         )
     finally:
         with contextlib.suppress(Exception):
-            helpers.end_experiment(experiment_slug)
+            helpers.disable_rollout(experiment_slug)
             kinto_client.approve()

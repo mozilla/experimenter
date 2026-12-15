@@ -177,6 +177,7 @@ jobs:
       - uses: ./.github/actions/run-integration-test
         if: steps.check-paths.outputs.should-run == 'true'
         with:
+          make-args: ENABLE_NEW_DELIVERY_MENU=1
           artifact-name: desktop-enrollment-${{ matrix.split }}-test-report
 
   integration-desktop-targeting:
@@ -270,10 +271,13 @@ jobs:
         include:
           - name: Experiments
             marker: remote_settings_experiments
+            make_args: ""
           - name: Rollouts
             marker: remote_settings_rollouts
+            make_args: ENABLE_NEW_DELIVERY_MENU=1
           - name: Live Updates
             marker: remote_settings_live_updates
+            make_args: ENABLE_NEW_DELIVERY_MENU=1
     env:
       FIREFOX_CHANNEL: release
       PYTEST_ARGS: -k FIREFOX_DESKTOP -m ${{ matrix.marker }} --reruns 1 --rerun-show-tracebacks --base-url https://nginx/nimbus/
@@ -295,6 +299,7 @@ jobs:
       - uses: ./.github/actions/run-integration-test
         if: steps.check-paths.outputs.should-run == 'true'
         with:
+          make-args: ${{ matrix.make_args }}
           artifact-name: remote-settings-all-${{ matrix.marker }}-test-report
 
   integration-remote-settings-launch:
@@ -355,4 +360,5 @@ jobs:
       - uses: ./.github/actions/run-integration-test
         if: steps.check-paths.outputs.should-run == 'true'
         with:
+          make-args: ENABLE_NEW_DELIVERY_MENU=1
           artifact-name: experimenter-cirrus-test-report
