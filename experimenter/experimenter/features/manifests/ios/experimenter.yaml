@@ -381,6 +381,20 @@ new-bookmark-folder-tree-feature:
       type: boolean
       description: |
         Whether or not this feature is enabled
+nimbus-l10n-validation:
+  description: |
+    Feature used to validate localized string substitution in Nimbus.
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    enabled:
+      type: boolean
+      description: |
+        If true, enable recording of the localized test string.
+    test-value:
+      type: string
+      description: |
+        A test string used to verify that Nimbus returns the correct localized value.
 nova-design-feature:
   description: |
     The feature flag to manage the rollout of Nova design.

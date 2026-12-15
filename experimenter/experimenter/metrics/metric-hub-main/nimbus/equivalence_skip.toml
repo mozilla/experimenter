@@ -36,3 +36,9 @@ metrics = [
     "restore_started_v1",
     "restore_complete_v1",
 ]
+
+[fenix]
+metrics = [
+    "active_hours",
+    "days_of_use",
+]
