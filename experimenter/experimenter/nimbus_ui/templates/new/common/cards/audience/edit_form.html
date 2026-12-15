@@ -1,0 +1,221 @@
+{% load static %}
+{% load widget_tweaks %}
+
+<div id="rollout-audience-body">
+  {% include sidebar_refresh_template %}
+
+  {# Explore matching audiences #}
+  <div class="mb-2">
+    <a href="{{ experiment.audience_url }}"
+       class="small text-decoration-none"
+       target="_blank"
+       rel="noopener noreferrer"><i class="fa-solid fa-users me-2"></i>Explore matching audiences</a>
+  </div>
+  <form id="audience-form"
+        hx-post="{% url 'nimbus-ui-new-update-audience' experiment.slug %}"
+        hx-target="#rollout-audience-body"
+        hx-swap="outerHTML"
+        hx-disabled-elt="#rollout-audience-save"
+        class="card-edit-form d-flex flex-column gap-4">
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col">
+        <label for="id_channels" class="small text-body mb-2">Channels</label>
+        {% if experiment.is_desktop %}
+          {{ form.channels|add_class:"form-control"|add_error_class:"is-invalid" }}
+          {% for error in form.channels.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          {% for error in validation_errors.channels %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+        {% else %}
+          {{ form.channel|add_class:"form-control"|add_error_class:"is-invalid" }}
+          {% for error in form.channel.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          {% for error in validation_errors.channel %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+        {% endif %}
+      </div>
+      <div class="col">
+        <label for="id_firefox_min_version" class="small text-body mb-2">Minimum Version</label>
+        {{ form.firefox_min_version|add_class:"form-control"|add_error_class:"is-invalid" }}
+        {% for error in form.firefox_min_version.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        {% for error in validation_errors.firefox_min_version %}
+          <div class="form-text text-danger">{{ error }}</div>
+        {% endfor %}
+      </div>
+      <div class="col">
+        <label for="id_firefox_max_version" class="small text-body mb-2">Maximum Version</label>
+        {{ form.firefox_max_version|add_class:"form-control"|add_error_class:"is-invalid" }}
+        {% for error in form.firefox_max_version.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        {% for error in validation_errors.firefox_max_version %}
+          <div class="form-text text-danger">{{ error }}</div>
+        {% endfor %}
+      </div>
+    </div>
+    {% if experiment.is_desktop %}
+      <div class="row g-3">
+        <div class="col">
+          <label for="id_newtab_addon_min_version" class="small text-body mb-2">New Tab Addon Minimum Version</label>
+          {{ form.newtab_addon_min_version|add_class:"form-control"|add_error_class:"is-invalid" }}
+          {% for error in form.newtab_addon_min_version.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          {% for error in validation_errors.newtab_addon_min_version %}
+            <div class="form-text text-danger">{{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    <div class="row g-3">
+      <div class="col">
+        {% if experiment.is_desktop %}
+          <label for="id_locales" class="small text-body mb-2">Locales</label>
+          {{ form.locales|add_class:"form-control"|add_error_class:"is-invalid" }}
+          <div class="form-check mt-2">
+            {{ form.exclude_locales|add_error_class:"is-invalid" }}
+            <label class="form-check-label small text-body" for="id_exclude_locales">Exclude selected locales</label>
+            {% include "new/common/validation_errors.html" with errors=validation_errors.exclude_locales %}
+
+          </div>
+          {% for error in form.locales.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          {% for error in validation_errors.locales %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+        {% else %}
+          <label for="id_languages" class="small text-body mb-2">Languages</label>
+          {{ form.languages|add_class:"form-control"|add_error_class:"is-invalid" }}
+          <div class="form-check mt-2">
+            {{ form.exclude_languages|add_error_class:"is-invalid" }}
+            <label class="form-check-label small text-body" for="id_exclude_languages">Exclude selected languages</label>
+            {% include "new/common/validation_errors.html" with errors=validation_errors.exclude_languages %}
+
+          </div>
+          {% for error in form.languages.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          {% for error in validation_errors.languages %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+        {% endif %}
+      </div>
+      <div class="col">
+        <label for="id_countries" class="small text-body mb-2">Countries</label>
+        {{ form.countries|add_class:"form-control"|add_error_class:"is-invalid" }}
+        <div class="form-check mt-2">
+          {{ form.exclude_countries|add_error_class:"is-invalid" }}
+          <label class="form-check-label small text-body" for="id_exclude_countries">Exclude selected countries</label>
+          {% include "new/common/validation_errors.html" with errors=validation_errors.exclude_countries %}
+
+        </div>
+        {% for error in form.countries.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        {% for error in validation_errors.countries %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+      </div>
+    </div>
+    <div class="d-flex flex-column gap-4">
+      <div>
+        <div class="d-flex justify-content-between">
+          <label for="id_name" class="small text-body mb-2">
+            Advanced targeting <i class="fa-regular fa-circle-question fa-sm ms-1 text-muted"
+    data-bs-toggle="tooltip"
+    data-bs-placement="right"
+    title="{{ NimbusUIConstants.TARGETING_CRITERIA_REQUEST_INFO }}">
+          </i>
+        </label>
+        <a target="_blank"
+           href="{{ NimbusUIConstants.AUDIENCE_PAGE_LINKS.targeting_criteria_request_url }}"
+           class="ms-2"
+           style="font-size: 0.9em">Add targeting criteria <i class="fs-6 fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
+      </div>
+      {{ form.targeting_config_slug }}
+      {% if form.targeting_config_slug.errors %}
+        <div class="text-danger small mt-1">{{ form.targeting_config_slug.errors|join:", " }}</div>
+      {% endif %}
+      {% for error in validation_errors.targeting_config_slug %}
+        <div class="form-text text-danger">{{ error }}</div>
+      {% endfor %}
+      {% include "new/common/validation_errors.html" with errors=validation_errors.targeting %}
+      {% include "new/common/validation_errors.html" with errors=validation_errors.non_field_errors %}
+
+    </div>
+    <div>
+      <label for="id_name" class="small text-body mb-2">Include users from existing deliveries</label>
+      {{ form.required_experiments_branches }}
+      {% if form.required_experiments_branches.errors %}
+        <div class="text-danger small mt-1">{{ form.required_experiments_branches.errors|join:", " }}</div>
+      {% endif %}
+      {% for error in validation_errors.required_experiments_branches %}
+        <div class="form-text text-danger">{{ error }}</div>
+      {% endfor %}
+    </div>
+    <div>
+      <label for="id_name" class="small text-body mb-2">Exclude users from other deliveries</label>
+      {{ form.excluded_experiments_branches }}
+      {% if form.excluded_experiments_branches.errors %}
+        <div class="text-danger small mt-1">{{ form.excluded_experiments_branches.errors|join:", " }}</div>
+      {% endif %}
+      {% for error in validation_errors.excluded_experiments_branches %}
+        <div class="form-text text-danger">{{ error }}</div>
+      {% endfor %}
+    </div>
+    <div>
+      <label for="id_is_sticky" class="small text-body mb-2">
+        Apply sticky enrollment?
+        <span class="d-block text-secondary fw-normal">
+          {{ NimbusUIConstants.STICKY_ENROLLMENT_DESCRIPTION }}
+          <a target="_blank"
+             href="{{ NimbusUIConstants.AUDIENCE_PAGE_LINKS.sticky_targeting_url }}">Learn more</a>
+        </span>
+      </label>
+      {{ form.is_sticky }}
+      {% for error in form.is_sticky.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      {% for error in validation_errors.is_sticky %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+    </div>
+    {% if experiment.is_mobile %}
+      <div id="first-run-fields" class="d-flex flex-column gap-4">
+        <div>
+          <div class="form-check">
+            {{ form.is_first_run|add_error_class:"is-invalid" }}
+            <label class="form-check-label small text-body" for="id_is_first_run">First run {{ delivery_type }}</label>
+          </div>
+          {% for error in form.is_first_run.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          {% for error in validation_errors.is_first_run %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+        </div>
+        {% if form.is_first_run.value %}
+          <div>
+            <label class="small text-body mb-2" for="id_proposed_release_date">
+              First Run Release Date
+              <a href="https://whattrainisitnow.com/" target="_blank">
+                <i class="fa-regular fa-circle-question"
+                   data-bs-toggle="tooltip"
+                   data-bs-placement="top"
+                   data-bs-title="This is the approximate release date of the version that is being targeted. Click here to find your date!"></i>
+              </a>
+            </label>
+            {{ form.proposed_release_date|add_error_class:"is-invalid" }}
+            {% for error in form.proposed_release_date.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+            {% for error in validation_errors.proposed_release_date %}
+              <div class="form-text text-danger">{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+    <div>
+      <div class="form-check">
+        {{ form.is_localized }}
+        <label class="form-check-label small text-body" for="id_is_localized">
+          {{ NimbusUIConstants.LOCALIZED_LABEL }}
+          <span class="d-block text-secondary fw-normal">
+            {{ NimbusUIConstants.LOCALIZED_DESCRIPTION }}
+            <a target="_blank"
+               rel="noopener noreferrer"
+               href="{{ NimbusUIConstants.AUDIENCE_PAGE_LINKS.localization_url }}">Learn more</a>
+          </span>
+        </label>
+      </div>
+      {% for error in form.is_localized.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      {% for error in validation_errors.is_localized %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+      {% if form.is_localized.value %}
+        <div class="mt-3">
+          <label class="small text-body mb-2" for="id_localizations">Localization Substitutions</label>
+          {{ form.localizations|add_error_class:"is-invalid" }}
+          {% for error in form.localizations.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          {% for error in validation_errors.localizations %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</form>
+</div>
+{% block extrascripts %}
+  {% if branch_form_data %}{{ branch_form_data|json_script:"branch-form-data" }}{% endif %}
+  <script src="{% static 'nimbus_ui/new_edit_branches.bundle.js' %}"></script>
+{% endblock extrascripts %}
