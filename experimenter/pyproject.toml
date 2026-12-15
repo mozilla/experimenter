@@ -39,7 +39,7 @@ dependencies = [
     "google-cloud-storage>=3.17.0,<4",
     "gunicorn==23.0.0",
     "humanize>=4.17.0,<5",
-    "inflection>=0.5.1,<0.6",
+    "inflection>=0.6.1,<0.7",
     "ipdb==0.13.9",
     "jsonschema>=4.26.0,<5",
     "kinto-http==11.11.0",
