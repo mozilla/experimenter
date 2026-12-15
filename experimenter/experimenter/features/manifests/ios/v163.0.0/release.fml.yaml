@@ -538,6 +538,22 @@ features:
           Whether or not this feature is enabled
         type: Boolean
         default: false
+  nimbus-l10n-validation:
+    description: |
+      Feature used to validate localized string substitution in Nimbus.
+    contacts:
+    - ralkhulaidi@mozilla.com
+    variables:
+      enabled:
+        description: |
+          If true, enable recording of the localized test string.
+        type: Boolean
+        default: false
+      test-value:
+        description: |
+          A test string used to verify that Nimbus returns the correct localized value.
+        type: String
+        default: default-untranslated
   nova-design-feature:
     description: |
       The feature flag to manage the rollout of Nova design.
@@ -553,7 +569,7 @@ features:
         description: |
           If true, screens that opt in follow the regular light/dark Nova theme while the user is browsing in private mode, instead of the purple private theme.
         type: Boolean
-        default: false
+        default: true
   onboarding-framework-feature:
     description: |
       The new onboarding framework feature that will allow onboarding to be experimentable through initial experiments.
