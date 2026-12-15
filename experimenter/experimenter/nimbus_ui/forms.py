@@ -1077,11 +1077,18 @@ class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
             outcome_choices.setdefault(slug, slug.replace("_", " ").title())
         self.fields["outcomes"].choices = sorted(outcome_choices.items())
 
-        self.fields["metrics"].choices = [
-            (metric.slug, metric.friendly_name)
+        guardrails = set(catalog.guardrails)
+        metric_choices = {
+            metric.slug: metric.friendly_name
             for metric in catalog.metrics
-            if metric.slug not in set(catalog.guardrails)
-        ]
+            if metric.slug not in guardrails
+        }
+        # A metric the catalog has since dropped stays checked, rather than being
+        # quietly lost the next time the page is saved.
+        for slug in self.instance.metrics:
+            if slug not in guardrails:
+                metric_choices.setdefault(slug, slug)
+        self.fields["metrics"].choices = sorted(metric_choices.items())
 
         application_segments = sorted(
             [

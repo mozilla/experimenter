@@ -1017,6 +1017,16 @@ class TestMetricsForm(RequestFormTestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save().outcomes, ["newtab_do_no_harm"])
 
+    def test_a_metric_the_catalog_no_longer_has_stays_checked(self):
+        # metric-hub drops or renames a metric an experiment already chose.
+        experiment = self.experiment(metrics=["a_retired_metric"])
+
+        form = self.form(experiment, metrics=["a_retired_metric"])
+
+        self.assertIn("a_retired_metric", dict(form.fields["metrics"].choices))
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().metrics, ["a_retired_metric"])
+
     def test_invalid_form_with_wrong_application_outcomes_and_segments(self):
         experiment = self.experiment()
         segment = Segments.by_application(
