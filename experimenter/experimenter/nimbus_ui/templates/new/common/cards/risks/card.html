@@ -1,0 +1,107 @@
+{% extends "new/common/cards/card_base.html" %}
+
+{% block card %}
+  <div class="row row-cols-1 row-cols-md-2 row-cols-xxl-3 g-3"
+       id="rollout-risks-body"
+       hx-get="{{ experiment.get_new_ui_rollout_detail_url }}"
+       hx-trigger="rolloutSaved from:body"
+       hx-select="#rollout-risks-body"
+       hx-swap="outerHTML"
+       hx-sync="closest .rollout-card:abort">
+    {# AI risk #}
+    <div class="col d-flex flex-column">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 flex-grow-1 d-flex align-items-center justify-content-between gap-3">
+        <span class="small text-secondary">AI risk</span>
+        {% if experiment.risk_ai is None %}
+          <span id="rollout-risks-ai" class="text-body text-nowrap">— Not Set</span>
+        {% elif experiment.risk_ai %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-ai" class="fas fa-check text-success"></i> Yes
+          </span>
+        {% else %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-ai" class="fas fa-times text-danger"></i> No
+          </span>
+        {% endif %}
+      </div>
+      {% include "new/common/validation_errors.html" with errors=validation_errors.risk_ai %}
+
+    </div>
+    {# Brand perception impact #}
+    <div class="col d-flex flex-column">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 flex-grow-1 d-flex align-items-center justify-content-between gap-3">
+        <span class="small text-secondary">Brand perception impact</span>
+        {% if experiment.risk_brand is None %}
+          <span id="rollout-risks-brand" class="text-body text-nowrap">— Not Set</span>
+        {% elif experiment.risk_brand %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-brand" class="fas fa-check text-success"></i> Yes
+          </span>
+        {% else %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-brand" class="fas fa-times text-danger"></i> No
+          </span>
+        {% endif %}
+      </div>
+      {% include "new/common/validation_errors.html" with errors=validation_errors.risk_brand %}
+
+    </div>
+    {# Revenue impact #}
+    <div class="col d-flex flex-column">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 flex-grow-1 d-flex align-items-center justify-content-between gap-3">
+        <span class="small text-secondary">Revenue impact</span>
+        {% if experiment.risk_revenue is None %}
+          <span id="rollout-risks-revenue" class="text-body text-nowrap">— Not Set</span>
+        {% elif experiment.risk_revenue %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-revenue" class="fas fa-check text-success"></i> Yes
+          </span>
+        {% else %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-revenue" class="fas fa-times text-danger"></i> No
+          </span>
+        {% endif %}
+      </div>
+      {% include "new/common/validation_errors.html" with errors=validation_errors.risk_revenue %}
+
+    </div>
+    {# External vendor impact #}
+    <div class="col d-flex flex-column">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 flex-grow-1 d-flex align-items-center justify-content-between gap-3">
+        <span class="small text-secondary">External vendor impact</span>
+        {% if experiment.risk_partner_related is None %}
+          <span id="rollout-risks-partner-related" class="text-body text-nowrap">— Not Set</span>
+        {% elif experiment.risk_partner_related %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-partner-related" class="fas fa-check text-success"></i> Yes
+          </span>
+        {% else %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-partner-related" class="fas fa-times text-danger"></i> No
+          </span>
+        {% endif %}
+      </div>
+      {% include "new/common/validation_errors.html" with errors=validation_errors.risk_partner_related %}
+
+    </div>
+    {# Messaging impact #}
+    <div class="col d-flex flex-column">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 flex-grow-1 d-flex align-items-center justify-content-between gap-3">
+        <span class="small text-secondary">Messaging impact</span>
+        {% if experiment.risk_message is None %}
+          <span id="rollout-risks-message" class="text-body text-nowrap">— Not Set</span>
+        {% elif experiment.risk_message %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-message" class="fas fa-check text-success"></i> Yes
+          </span>
+        {% else %}
+          <span class="text-body text-nowrap">
+            <i id="rollout-risks-message" class="fas fa-times text-danger"></i> No
+          </span>
+        {% endif %}
+      </div>
+      {% include "new/common/validation_errors.html" with errors=validation_errors.risk_message %}
+
+    </div>
+  </div>
+{% endblock %}
