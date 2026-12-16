@@ -16,7 +16,13 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from experimenter.addons import NEWTAB_ADDON, Addons
-from experimenter.base.models import Country, Language, Locale
+from experimenter.base.models import (
+    Country,
+    Language,
+    Locale,
+    SiteFlag,
+    SiteFlagNameChoices,
+)
 from experimenter.experiments.changelog_utils import generate_nimbus_changelog
 from experimenter.experiments.constants import NimbusConstants
 from experimenter.experiments.models import (
@@ -37,6 +43,7 @@ from experimenter.kinto.tasks import (
 )
 from experimenter.metrics import NimbusMetrics
 from experimenter.nimbus_ui.constants import NimbusUIConstants
+from experimenter.outcomes import Outcomes
 from experimenter.segments import Segments
 from experimenter.slack.constants import SlackConstants
 from experimenter.slack.tasks import (
@@ -1048,6 +1055,26 @@ class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Until the switch to Highwind, the page is Jetstream's: its outcomes, and
+        # nothing about metrics or guardrails.
+        self.highwind_analysis = SiteFlag.objects.value(
+            SiteFlagNameChoices.HIGHWIND_ANALYSIS
+        )
+        if not self.highwind_analysis:
+            self.guardrails = []
+            self.outcome_metrics = {}
+            self.metric_outcomes = {}
+            del self.fields["metrics"]
+            self.fields["outcomes"].choices = sorted(
+                (outcome.slug, outcome.friendly_name)
+                for outcome in Outcomes.by_application(self.instance.application)
+            )
+            self.fields["segments"].choices = sorted(
+                (segment.slug, segment.friendly_name)
+                for segment in Segments.by_application(self.instance.application)
+            )
+            return
+
         catalog = NimbusMetrics.by_application(self.instance.application)
 
         # Always analysed, so they are shown rather than chosen.
@@ -1100,6 +1127,9 @@ class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+        if not self.highwind_analysis:
+            return cleaned_data
+
         outcomes = cleaned_data.get("outcomes") or []
         metrics = set(cleaned_data.get("metrics") or [])
 

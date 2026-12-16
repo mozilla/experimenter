@@ -53,59 +53,61 @@
               <p class="form-text">Select the user action or feature that you are measuring with this experiment.</p>
             </div>
           </div>
-          <hr>
-          <div class="row">
-            <div class="col">
-              <label class="form-label">Guardrails</label>
-              <p class="form-text mb-2">Analysed for every experiment on this application, so they cannot be turned off.</p>
-              <div class="rounded border border-1 p-3">
-                {% for metric in form.guardrails %}
-                  <div class="form-check">
-                    <input class="form-check-input"
-                           type="checkbox"
-                           checked
-                           disabled
-                           id="guardrail-{{ metric.slug }}">
-                    <label class="form-check-label" for="guardrail-{{ metric.slug }}">{{ metric.friendly_name }}</label>
-                  </div>
-                {% empty %}
-                  <p class="text-muted mb-0">This application declares no guardrails yet.</p>
-                {% endfor %}
+          {% if form.highwind_analysis %}
+            <hr>
+            <div class="row">
+              <div class="col">
+                <label class="form-label">Guardrails</label>
+                <p class="form-text mb-2">Analysed for every experiment on this application, so they cannot be turned off.</p>
+                <div class="rounded border border-1 p-3">
+                  {% for metric in form.guardrails %}
+                    <div class="form-check">
+                      <input class="form-check-input"
+                             type="checkbox"
+                             checked
+                             disabled
+                             id="guardrail-{{ metric.slug }}">
+                      <label class="form-check-label" for="guardrail-{{ metric.slug }}">{{ metric.friendly_name }}</label>
+                    </div>
+                  {% empty %}
+                    <p class="text-muted mb-0">This application declares no guardrails yet.</p>
+                  {% endfor %}
+                </div>
               </div>
             </div>
-          </div>
-          <hr>
-          <div class="row">
-            <div class="col">
-              <label for="metric-search" class="form-label">Metrics</label>
-              <p class="form-text mb-2">
-                Everything this application can measure. Choosing an outcome above checks the metrics it covers.
-              </p>
-              {{ form.outcome_metrics|json_script:"outcome-metrics" }}
-              <input type="search"
-                     id="metric-search"
-                     class="form-control mb-2"
-                     placeholder="Search metrics"
-                     autocomplete="off">
-              <div id="metric-list"
-                   class="rounded border border-1 p-3 overflow-auto"
-                   style="max-height: 20rem">
-                {% for checkbox in form.metrics %}
-                  <div class="form-check"
-                       data-metric-name="{{ checkbox.choice_label|lower }}">
-                    {{ checkbox.tag }}
-                    <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
-                    {% with outcomes=form.metric_outcomes|dict_get:checkbox.data.value %}
-                      {% if outcomes %}<small class="text-muted ms-1">{{ outcomes|join:", " }}</small>{% endif %}
-                    {% endwith %}
-                  </div>
-                {% empty %}
-                  <p class="text-muted mb-0">This application declares no metrics yet.</p>
-                {% endfor %}
+            <hr>
+            <div class="row">
+              <div class="col">
+                <label for="metric-search" class="form-label">Metrics</label>
+                <p class="form-text mb-2">
+                  Everything this application can measure. Choosing an outcome above checks the metrics it covers.
+                </p>
+                {{ form.outcome_metrics|json_script:"outcome-metrics" }}
+                <input type="search"
+                       id="metric-search"
+                       class="form-control mb-2"
+                       placeholder="Search metrics"
+                       autocomplete="off">
+                <div id="metric-list"
+                     class="rounded border border-1 p-3 overflow-auto"
+                     style="max-height: 20rem">
+                  {% for checkbox in form.metrics %}
+                    <div class="form-check"
+                         data-metric-name="{{ checkbox.choice_label|lower }}">
+                      {{ checkbox.tag }}
+                      <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                      {% with outcomes=form.metric_outcomes|dict_get:checkbox.data.value %}
+                        {% if outcomes %}<small class="text-muted ms-1">{{ outcomes|join:", " }}</small>{% endif %}
+                      {% endwith %}
+                    </div>
+                  {% empty %}
+                    <p class="text-muted mb-0">This application declares no metrics yet.</p>
+                  {% endfor %}
+                </div>
+                {% for error in validation_errors.metrics %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
               </div>
-              {% for error in validation_errors.metrics %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
             </div>
-          </div>
+          {% endif %}
           <hr>
           <div class="row">
             <div class="col">

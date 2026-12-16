@@ -16,6 +16,7 @@ from PIL import Image
 
 from experimenter.addons import Addons
 from experimenter.addons.tests import mock_valid_addon_versions
+from experimenter.base.models import SiteFlag, SiteFlagNameChoices
 from experimenter.base.tests.factories import (
     CountryFactory,
     LanguageFactory,
@@ -88,6 +89,7 @@ from experimenter.nimbus_ui.forms import (
     UnsubscribeForm,
 )
 from experimenter.openidc.tests.factories import UserFactory
+from experimenter.outcomes import Outcomes
 from experimenter.outcomes.tests import mock_valid_outcomes
 from experimenter.segments import Segments
 from experimenter.segments.tests.mock_segments import mock_get_segments
@@ -884,6 +886,54 @@ class TestSignoffForm(RequestFormTestCase):
 
 @mock_valid_outcomes
 @mock_nimbus_metrics
+class TestMetricsFormBeforeHighwind(RequestFormTestCase):
+    # The page is Jetstream's until the switch, so nothing here changes for it.
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        Outcomes.clear_cache()
+        Segments.clear_cache()
+
+    def setUp(self):
+        super().setUp()
+        NimbusMetrics.clear_cache()
+        self.addCleanup(NimbusMetrics.clear_cache)
+
+    def experiment(self):
+        return NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+            outcomes=[],
+            metrics=[],
+            segments=[],
+        )
+
+    def test_the_outcomes_are_jetstreams(self):
+        form = MetricsForm(instance=self.experiment(), request=self.request)
+        offered = dict(form.fields["outcomes"].choices)
+
+        jetstream = Outcomes.by_application(NimbusExperiment.Application.DESKTOP)
+        self.assertEqual(sorted(offered), sorted(o.slug for o in jetstream))
+
+    def test_there_is_nothing_to_say_about_metrics(self):
+        form = MetricsForm(instance=self.experiment(), request=self.request)
+
+        self.assertNotIn("metrics", form.fields)
+        self.assertEqual(form.guardrails, [])
+
+    def test_a_jetstream_outcome_saves(self):
+        jetstream = Outcomes.by_application(NimbusExperiment.Application.DESKTOP)[0]
+        form = MetricsForm(
+            data={"outcomes": [jetstream.slug], "segments": []},
+            instance=self.experiment(),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().outcomes, [jetstream.slug])
+
+
+@mock_nimbus_metrics
 class TestMetricsForm(RequestFormTestCase):
     # From the catalog fixtures: guardrails active_hours and days_of_use, a search
     # outcome covering ad_clicks and search_count, an onboarding outcome covering
@@ -897,6 +947,9 @@ class TestMetricsForm(RequestFormTestCase):
         super().setUp()
         NimbusMetrics.clear_cache()
         self.addCleanup(NimbusMetrics.clear_cache)
+        SiteFlag.objects.create(
+            name=SiteFlagNameChoices.HIGHWIND_ANALYSIS.name, value=True
+        )
 
     def experiment(self, **kwargs):
         return NimbusExperimentFactory.create_with_lifecycle(

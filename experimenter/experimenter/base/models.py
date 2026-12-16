@@ -4,6 +4,10 @@ from django.db import models
 class SiteFlagNameChoices(models.TextChoices):
     ADVERTISE_DEVTOOLS = "ADVERTISE_DEVTOOLS", "Advertise nimbus-devtools"
     NEW_DELIVERY_MENU = "NEW_DELIVERY_MENU", "Enable the 'New Delivery' menu"
+    HIGHWIND_ANALYSIS = (
+        "HIGHWIND_ANALYSIS",
+        "Configure the analysis Highwind runs, in place of Jetstream's outcomes",
+    )
 
 
 class SiteFlagManager(models.Manager["SiteFlag"]):

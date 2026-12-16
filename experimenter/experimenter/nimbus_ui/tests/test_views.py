@@ -2828,6 +2828,9 @@ class TestMetricsUpdateView(AuthTestCase):
     def test_post_updates_metrics_and_segments(self):
         NimbusMetrics.clear_cache()
         self.addCleanup(NimbusMetrics.clear_cache)
+        SiteFlag.objects.create(
+            name=SiteFlagNameChoices.HIGHWIND_ANALYSIS.name, value=True
+        )
         application = NimbusExperiment.Application.DESKTOP
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
