@@ -5,7 +5,23 @@ widget action other than hiding or disabling a widget. The secondary metric is t
 such widget actions per client.
 """
 
+weekly = [
+  "newtab_widget_engagement",
+  "newtab_widget_actions",
+]
+
+overall = [
+  "newtab_widget_engagement",
+  "newtab_widget_actions",
+]
+
+preenrollment_weekly = [
+  "newtab_widget_actions",
+]
+
 [metrics.newtab_widget_engagement.statistics.binomial]
 
 [metrics.newtab_widget_actions.statistics.linear_model_mean]
+[metrics.newtab_widget_actions.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.newtab_widget_actions.statistics.deciles]

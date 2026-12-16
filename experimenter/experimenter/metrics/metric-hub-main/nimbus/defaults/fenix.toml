@@ -1,0 +1,147 @@
+[metrics.active_hours]
+friendly_name = "Active Hours"
+description = "Total time Firefox was active"
+data_source = "baseline"
+aggregation = "sum"
+column = "metrics.timespan.glean_baseline_duration.value"
+scale = 0.0002777777777777778  # 1/3600, converting seconds to hours
+winsorize_quantile = 0.995
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.active_in_last_3_days]
+friendly_name = "3 Days Retention"
+description = "Records whether a client submitted any pings (i.e. used Firefox) on any of the last 3 days."
+data_source = "fenix_active_users_view"
+aggregation = "recency_within"
+column = "days_since_active"
+encoding = "days"
+within_days = 3
+incremental_window = 7
+repeat_windows = true
+
+[metrics.search_count]
+friendly_name = "SAP searches"
+description = """
+    Counts the number of searches a user performed through Firefox's
+    Search Access Points.
+    Learn more in the
+    [search data documentation](https://docs.telemetry.mozilla.org/datasets/search.html).
+"""
+category = "search"
+owner = "xluo-all@mozilla.com"
+data_source = "mobile_search_clients_engines_sources_daily"
+aggregation = "sum"
+column = "search_count"
+winsorize_quantile = 0.995
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.total_uri_count]
+friendly_name = "Total URI Count"
+description = "Total number of URIs visited by each client."
+data_source = "metrics"
+aggregation = "sum"
+column = "metrics.counter.events_normal_and_private_uri_count"
+winsorize_quantile = 0.995
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.serp_ad_clicks]
+friendly_name = "Ad Clicks"
+description = "Number of ad clicks on a search engine results page."
+category = "search"
+data_source = "mobile_search_clients_engines_sources_daily"
+aggregation = "sum"
+column = "ad_click"
+winsorize_quantile = 0.995
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.tagged_search_count]
+friendly_name = "Tagged SAP searches"
+description = """
+    Counts the number of searches a user performed through Firefox's
+    Search Access Points that were submitted with a partner code
+    and were potentially revenue-generating.
+    Learn more in the
+    [search data documentation](https://docs.telemetry.mozilla.org/datasets/search.html).
+"""
+category = "search"
+owner = "xluo-all@mozilla.com"
+data_source = "mobile_search_clients_engines_sources_daily"
+aggregation = "sum"
+column = "tagged_sap"
+winsorize_quantile = 0.995
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.tagged_follow_on_searches]
+friendly_name = "Tagged follow-on searches"
+description = """
+    Counts the number of follow-on searches with a Mozilla partner tag.
+    These are additional searches that users performed from a search engine
+    results page after executing a tagged search through a SAP.
+    Learn more in the
+    [search data documentation](https://docs.telemetry.mozilla.org/datasets/search.html).
+"""
+category = "search"
+data_source = "mobile_search_clients_engines_sources_daily"
+aggregation = "sum"
+column = "tagged_follow_on"
+winsorize_quantile = 0.995
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.organic_searches]
+friendly_name = "Organic searches"
+description = """
+    Counts organic searches, which are searches that are _not_ performed
+    through a Firefox SAP and which are not monetizable.
+    Learn more in the
+    [search data documentation](https://docs.telemetry.mozilla.org/datasets/search.html).
+"""
+category = "search"
+data_source = "mobile_search_clients_engines_sources_daily"
+aggregation = "sum"
+column = "organic"
+winsorize_quantile = 0.995
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.searches_with_ads]
+friendly_name = "Search result pages with ads"
+description = """
+    Counts search result pages served with advertising.
+    Users may not actually see these ads thanks to e.g. ad-blockers.
+    Learn more in the
+    [search analysis documentation](https://mozilla-private.report/search-analysis-docs/book/in_content_searches.html).
+"""
+category = "search"
+owner = "xluo-all@mozilla.com"
+data_source = "mobile_search_clients_engines_sources_daily"
+aggregation = "sum"
+column = "search_with_ads"
+winsorize_quantile = 0.995
+cumulative_window = 7
+repeat_windows = true
+
+[metrics.retained]
+friendly_name = "Retained"
+description = "Records whether a client submitted any pings (i.e. used Firefox)."
+data_source = "baseline"
+aggregation = "count"
+column = "document_id"
+threshold = { op = ">", value = 0 }
+incremental_window = 7
+repeat_windows = true
+
+[metrics.days_of_use]
+friendly_name = "Days of use"
+description = "The number of days in an observation window that clients used the browser."
+data_source = "baseline"
+aggregation = "count_days"
+column = "submission_date"
+winsorize_quantile = 1
+cumulative_window = 7
+repeat_windows = true

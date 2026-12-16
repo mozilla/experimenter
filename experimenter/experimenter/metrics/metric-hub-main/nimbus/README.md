@@ -856,7 +856,15 @@ each requested name with `get_nimbus_metric_definition`, and returns an `Aggrega
 - `sources`: one `AggregationSource` per data source the resolved metrics read, keyed by data
   source name. Carries the resolved `from_expression`, `client_id_column`, `group_id_column`,
   `analysis_units`, `submission_date_column`, and the sorted union of columns every requesting
-  metric needs.
+  metric needs. A data source templated on `{dataset}` (one data source per app, e.g. a mobile
+  ping read per channel) is rendered into `from_expression` for the app's own default dataset; the
+  un-rendered template and that default are also carried as `from_expression_template` and
+  `default_dataset`, and `AggregationSource.from_expr_for(dataset)` renders the source for
+  any other dataset, falling back to `default_dataset` when `dataset` is `None`. A source with no
+  `{dataset}` placeholder renders to `from_expression` unchanged for any dataset.
+  `from_expression_template` and `default_dataset` both default to `None`, so an `AggregationSource`
+  built without them (as any existing caller does) still works: `from_expr_for` falls back to
+  `from_expression` unchanged whenever `from_expression_template` is `None`.
 - `metrics`: one `AggregationMetric` per resolved name, keyed by metric name. Carries the data
   source name, the `BucketedAggregation`, the window fields, `is_binary` (true for `any`,
   `recency_within`, or any metric with a `threshold`, the same rule used to validate
