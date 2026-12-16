@@ -77,9 +77,7 @@ COPY --from=experimenter:megazords /application-services/megazords/nimbus-experi
 ENV PYTHONPATH=$PYTHONPATH:/application-services/
 
 # Install nimbus-cli
-RUN mkdir -p /application-services/bin/ && \
-    curl --proto '=https' --tlsv1.2 -sSf -o "/application-services/install-nimbus-cli.sh" "https://raw.githubusercontent.com/mozilla/application-services/main/install-nimbus-cli.sh" && \
-    bash /application-services/install-nimbus-cli.sh --directory /application-services/bin
+COPY --from=experimenter:megazords /application-services/bin/nimbus-cli /application-services/bin/nimbus-cli
 
 #-------------------------
 FROM dev AS test

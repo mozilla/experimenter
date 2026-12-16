@@ -24,6 +24,27 @@ function download_megazord {
     unzip "${PROJECT}.zip" -d "/tmp/${PROJECT}"
 }
 
+function download_nimbus_cli {
+    local TARGET="${1}"
+    local FILENAME="nimbus-cli-${TARGET}.zip"
+    local URL="${TASKCLUSTER_HOST}/api/index/v1/task/project.application-services.v2.nimbus-cli.${APPLICATION_SERVICES_BUILD_ID}/artifacts/public%2Fbuild%2F${FILENAME}"
+
+    echo download_nimbus_cli:
+    echo TARGET "${TARGET}"
+    echo URL "${URL}"
+
+    curl --proto '=https' \
+         --tlsv1.2 \
+         -fsSL \
+         --output "${FILENAME}" \
+         "${URL}"
+
+    mkdir -p bin
+    unzip -qjo "${FILENAME}" "${TARGET}/release/nimbus-cli" -d bin
+    chmod +x bin/nimbus-cli
+    rm -f "${FILENAME}"
+}
+
 function prepare_megazord {
     local PROJECT="${1}"
     local TARGET="${2}"
@@ -65,3 +86,5 @@ echo TARGET "${TARGET}"
 for MEGAZORD in ${MEGAZORDS}; do
     prepare_megazord "${MEGAZORD}" "${TARGET}"
 done
+
+download_nimbus_cli "${TARGET}"
