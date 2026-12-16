@@ -1,0 +1,111 @@
+{% load error_helpers %}
+
+{# ── Edit form ── #}
+<div id="rollout-overview-body">
+  {% include sidebar_refresh_template %}
+
+  <form id="overview-form"
+        hx-post="{% url 'nimbus-ui-new-update-overview' experiment.slug %}"
+        hx-target="#rollout-overview-body"
+        hx-swap="outerHTML"
+        hx-disabled-elt="#rollout-overview-save"
+        class="card-edit-form d-flex flex-column gap-4">
+    {% csrf_token %}
+    <div class="d-flex flex-column gap-4">
+      {# Name #}
+      <div>
+        <label for="id_name" class="small text-body mb-1">
+          Name <span class="text-secondary fw-normal">(Visible to the public)</span>
+        </label>
+        {{ form.name }}
+        {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors|join:", " }}</div>{% endif %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.name %}
+
+      </div>
+      {# Observations & Problem space #}
+      <div>
+        <label for="id_hypothesis" class="small text-body mb-1">Observations &amp; Problem space</label>
+        {{ form.hypothesis }}
+        {% if form.hypothesis.errors %}
+          <div class="text-danger small mt-1">{{ form.hypothesis.errors|join:", " }}</div>
+        {% endif %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.hypothesis %}
+
+      </div>
+      {# Public description #}
+      <div>
+        <label for="id_public_description" class="small text-body mb-1">Public description</label>
+        {{ form.public_description }}
+        {% if form.public_description.errors %}
+          <div class="text-danger small mt-1">{{ form.public_description.errors|join:", " }}</div>
+        {% endif %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.public_description %}
+
+        <p class="form-text mb-0">{{ NimbusUIConstants.PUBLIC_DESCRIPTION_TEXT }}</p>
+      </div>
+      {# Important Links #}
+      <div>
+        <label class="small text-body mb-1">Important Links</label>
+        {{ form.documentation_links.management_form }}
+        <div class="d-flex flex-column gap-2">
+          {% for link_form in form.documentation_links %}
+            <div>
+              <div class="d-flex gap-2 align-items-center">
+                {{ link_form.id }}
+                <div class="input-group flex-grow-1" style="min-width: 0">
+                  <span class="input-group-text bg-body border-end-0 text-secondary">
+                    <i class="fa-solid fa-link fa-sm"></i>
+                  </span>
+                  {{ link_form.link }}
+                </div>
+                <div style="width: 40%; min-width: 0" class="flex-shrink-0">{{ link_form.title }}</div>
+                <button type="button"
+                        class="btn p-0 border-0 text-secondary flex-shrink-0"
+                        style="width: 1rem"
+                        hx-post="{% url 'nimbus-ui-new-delete-documentation-link' experiment.slug %}"
+                        hx-vals='{"link_id": "{{ link_form.instance.pk }}"}'
+                        hx-target="#rollout-overview-body"
+                        hx-swap="outerHTML"
+                        aria-label="Remove link">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+              {% with link_errors=documentation_link_errors_by_id|get_item:link_form.instance.pk %}
+                {% if link_form.link.errors or link_form.title.errors or link_errors %}
+                  <div class="d-flex gap-2">
+                    <div class="flex-grow-1" style="min-width: 0">
+                      {% if link_form.link.errors %}
+                        <div class="text-danger small mt-1">{{ link_form.link.errors|join:", " }}</div>
+                      {% endif %}
+                      {% include "new/common/validation_errors.html" with errors=link_errors %}
+
+                    </div>
+                    <div style="width: 40%; min-width: 0" class="flex-shrink-0">
+                      {% if link_form.title.errors %}
+                        <div class="text-danger small mt-1">{{ link_form.title.errors|join:", " }}</div>
+                      {% endif %}
+                    </div>
+                    <div class="flex-shrink-0" style="width: 1rem"></div>
+                  </div>
+                {% endif %}
+              {% endwith %}
+            </div>
+          {% endfor %}
+        </div>
+        <button type="button"
+                class="btn p-0 border-0 text-primary small mt-2"
+                hx-post="{% url 'nimbus-ui-new-create-documentation-link' experiment.slug %}"
+                hx-target="#rollout-overview-body"
+                hx-swap="outerHTML">
+          <i class="fa-solid fa-plus me-1"></i>Add link
+        </button>
+        {% include "new/common/validation_errors.html" with errors=documentation_link_errors %}
+
+      </div>
+      {# Subscribers — search input + list of added #}
+      {% include "new/common/cards/overview/subscribers_field.html" with suppress_sidebar_setup_refresh=True %}
+
+    </div>
+  </form>
+</div>
+{% include "new/common/sidebar/links.html" with hx_swap_oob=True %}
