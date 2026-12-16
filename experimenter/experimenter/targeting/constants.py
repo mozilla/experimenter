@@ -6305,6 +6305,23 @@ EXISTING_USER_WINDOWS_TASKBAR_TABS_ENABLED = NimbusTargetingConfig(
     application_choice_names=(Application.DESKTOP.name,),
 )
 
+EXISTING_USER_WINDOWS_TASKBAR_TABS_ENABLED_NO_WEB_APPS = NimbusTargetingConfig(
+    name="Existing windows users with Taskbar Tabs enabled and no web apps",
+    slug="existing_windows_user_taskbar_tabs_enabled_no_web_apps",
+    description=(
+        "Profile 7+ days, Windows only, has Taskbar Tabs enabled, "
+        "has no web apps installed"
+    ),
+    targeting=(
+        f"{PROFILEMORETHAN7DAYS} && {WINDOWS_ONLY.targeting} && "
+        f"{TASKBAR_TABS_ENABLED} && installedWebAppsCount == 0"
+    ),
+    desktop_telemetry="",
+    sticky_required=True,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
 EXISTING_USER_WINDOWS_TASKBAR_TABS_ENABLED_7_28_DAY_PROFILE = NimbusTargetingConfig(
     name="Existing windows users with Taskbar Tabs enabled, 7-28 day profiles",
     slug="existing_windows_user_taskbar_tabs_enabled_7_28_day_profile",
