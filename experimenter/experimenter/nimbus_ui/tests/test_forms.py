@@ -1009,6 +1009,19 @@ class TestMetricsForm(RequestFormTestCase):
             ],
         )
 
+    def test_an_outcome_is_named_the_way_jetstream_names_it(self):
+        # nimbus/ outcome files hold metrics and no title of their own.
+        form = self.form(self.experiment())
+        offered = dict(form.fields["outcomes"].choices)
+
+        self.assertEqual(offered["search"], "Search")
+
+    def test_an_outcome_with_no_title_anywhere_reads_from_its_slug(self):
+        form = self.form(self.experiment(outcomes=["a_retired_outcome"]))
+        offered = dict(form.fields["outcomes"].choices)
+
+        self.assertEqual(offered["a_retired_outcome"], "A Retired Outcome")
+
     def test_a_metric_says_which_outcomes_cover_it(self):
         form = self.form(self.experiment())
 

@@ -1094,14 +1094,23 @@ class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
             for metric in catalog.metrics
         }
 
+        # A nimbus outcome file carries no title of its own, only metrics, so the
+        # name comes from Jetstream's outcome of the same name where there is one.
+        titles = {
+            outcome.slug.lower(): outcome.friendly_name
+            for outcome in Outcomes.by_application(self.instance.application)
+        }
+
+        def outcome_title(slug):
+            return titles.get(slug.lower()) or slug.replace("_", " ").title()
+
         # An experiment chosen before nimbus/ held its outcome keeps it, rather than
         # the form rejecting what is already saved.
         outcome_choices = {
-            outcome.slug: outcome.slug.replace("_", " ").title()
-            for outcome in catalog.outcomes
+            outcome.slug: outcome_title(outcome.slug) for outcome in catalog.outcomes
         }
         for slug in self.instance.outcomes:
-            outcome_choices.setdefault(slug, slug.replace("_", " ").title())
+            outcome_choices.setdefault(slug, outcome_title(slug))
         self.fields["outcomes"].choices = sorted(outcome_choices.items())
 
         guardrails = set(catalog.guardrails)
