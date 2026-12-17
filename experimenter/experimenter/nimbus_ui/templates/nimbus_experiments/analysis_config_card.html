@@ -1,0 +1,45 @@
+{% load nimbus_extras %}
+
+{% comment %} What Highwind is set to analyse, and the days it covers {% endcomment %}
+<div id="analysis-config-card"
+     class="px-5 py-4 shadow-sm rounded-4 bg-body border border-1">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <i class="fa-solid fa-sliders text-secondary"></i>
+      <h4 class="mb-0 fs-5">Analysis configuration</h4>
+    </div>
+    <button class="btn btn-outline-primary btn-sm"
+            type="button"
+            hx-get="{% url 'nimbus-ui-update-analysis-config' experiment.slug %}"
+            hx-target="#analysis-config-card"
+            hx-swap="outerHTML">Edit</button>
+  </div>
+  <div class="row row-cols-1 row-cols-lg-2 g-3">
+    <div class="col">
+      <p class="text-muted mb-1">Analysed from</p>
+      <p class="mb-0">
+        {{ experiment.effective_analysis_start_date|date:"N j, Y"|default:"Not started" }}
+        {% if not experiment.analysis_start_date %}<small class="text-muted">(the experiment's own start)</small>{% endif %}
+      </p>
+    </div>
+    <div class="col">
+      <p class="text-muted mb-1">Analysed to</p>
+      <p class="mb-0">
+        {{ experiment.effective_analysis_end_date|date:"N j, Y"|default:"Still running" }}
+        {% if not experiment.analysis_end_date %}<small class="text-muted">(the experiment's own end)</small>{% endif %}
+      </p>
+    </div>
+    <div class="col">
+      <p class="text-muted mb-1">Outcomes</p>
+      <p class="mb-0">{{ experiment.outcomes|join:", "|default:"None chosen" }}</p>
+    </div>
+    <div class="col">
+      <p class="text-muted mb-1">Segments</p>
+      <p class="mb-0">{{ experiment.segments|join:", "|default:"None chosen" }}</p>
+    </div>
+    <div class="col">
+      <p class="text-muted mb-1">Metrics analysed</p>
+      <p class="mb-0">{{ experiment.resolved_metrics|length }} in all, including the guardrails</p>
+    </div>
+  </div>
+</div>

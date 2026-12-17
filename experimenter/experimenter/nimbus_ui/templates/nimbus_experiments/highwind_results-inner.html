@@ -129,6 +129,10 @@
       </div>
     </div>
   </div>
+  {% if highwind_analysis %}
+    {% include "nimbus_experiments/analysis_config_card.html" %}
+
+  {% endif %}
   {% if not has_analysis %}
     <div class="px-5 py-4 shadow-sm rounded-4 bg-body border border-1">
       <p class="mb-0 text-muted">No Highwind analysis has been loaded for this experiment yet.</p>

@@ -52,6 +52,7 @@ from experimenter.nimbus_ui.new.views import (
     PreviewToDraftRolloutView,
 )
 from experimenter.nimbus_ui.views import (
+    AnalysisConfigUpdateView,
     ApproveEndEnrollmentView,
     ApproveEndExperimentView,
     ApproveUpdateRolloutView,
@@ -220,6 +221,11 @@ urlpatterns = [
         r"^(?P<slug>[\w-]+)/delete_branch/$",
         BranchDeleteView.as_view(),
         name="nimbus-ui-delete-branch",
+    ),
+    re_path(
+        r"^(?P<slug>[\w-]+)/update_analysis_config/$",
+        AnalysisConfigUpdateView.as_view(),
+        name="nimbus-ui-update-analysis-config",
     ),
     re_path(
         r"^(?P<slug>[\w-]+)/update_metrics/$",
