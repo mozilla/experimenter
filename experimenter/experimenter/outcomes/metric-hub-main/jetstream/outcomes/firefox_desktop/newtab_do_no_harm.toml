@@ -3,14 +3,73 @@ description = """
 Guardrail metrics for the New Tab. Includes user experience and revenue-related metrics for Search, content and AdMarketplace Sponsored Tiles.
 """
 
+weekly = [
+  "newtab_visits",
+  "newtab_engaged_visits",
+  "newtab_ad_click_rate",
+  "newtab_homepage_enabled",
+  "newtab_engagement",
+  "newtab_any_searches",
+  "newtab_gt4_searches",
+  "sponsored_tile_clicks",
+  "sponsored_tile_impressions",
+  "newtab_organic_topsite_clicks_v2",
+  "newtab_organic_topsite_impressions_v2",
+  "sponsored_content_clicks",
+  "sponsored_content_impressions",
+  "organic_content_clicks",
+  "organic_content_impressions",
+  "sponsored_tile_ctr",
+  "sponsored_content_ctr",
+]
+
+overall = [
+  "newtab_visits",
+  "newtab_engaged_visits",
+  "newtab_ad_click_rate",
+  "newtab_homepage_enabled",
+  "newtab_engagement",
+  "newtab_any_searches",
+  "newtab_gt4_searches",
+  "sponsored_tile_clicks",
+  "sponsored_tile_impressions",
+  "newtab_organic_topsite_clicks_v2",
+  "newtab_organic_topsite_impressions_v2",
+  "sponsored_content_clicks",
+  "sponsored_content_impressions",
+  "organic_content_clicks",
+  "organic_content_impressions",
+  "sponsored_tile_ctr",
+  "sponsored_content_ctr",
+]
+
+preenrollment_weekly = [
+  "newtab_visits",
+  "newtab_engaged_visits",
+  "newtab_ad_click_rate",
+  "sponsored_tile_clicks",
+  "sponsored_tile_impressions",
+  "newtab_organic_topsite_clicks_v2",
+  "newtab_organic_topsite_impressions_v2",
+  "sponsored_content_clicks",
+  "sponsored_content_impressions",
+  "organic_content_clicks",
+  "organic_content_impressions",
+]
 
 [metrics.newtab_visits.statistics.linear_model_mean]
+[metrics.newtab_visits.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.newtab_visits.statistics.deciles]
 
 [metrics.newtab_engaged_visits.statistics.linear_model_mean]
+[metrics.newtab_engaged_visits.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.newtab_engaged_visits.statistics.deciles]
 
 [metrics.newtab_ad_click_rate.statistics.linear_model_mean]
+[metrics.newtab_ad_click_rate.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.newtab_ad_click_rate.statistics.deciles]
 
 [metrics.newtab_homepage_enabled.statistics.binomial]
@@ -20,25 +79,41 @@ Guardrail metrics for the New Tab. Includes user experience and revenue-related 
 
 [metrics.sponsored_tile_clicks.statistics.sum]
 [metrics.sponsored_tile_clicks.statistics.linear_model_mean]
+[metrics.sponsored_tile_clicks.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.sponsored_tile_impressions.statistics.sum]
 [metrics.sponsored_tile_impressions.statistics.linear_model_mean]
+[metrics.sponsored_tile_impressions.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 
 [metrics.newtab_organic_topsite_clicks_v2.statistics.sum]
 [metrics.newtab_organic_topsite_clicks_v2.statistics.linear_model_mean]
+[metrics.newtab_organic_topsite_clicks_v2.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.newtab_organic_topsite_impressions_v2.statistics.sum]
 [metrics.newtab_organic_topsite_impressions_v2.statistics.linear_model_mean]
+[metrics.newtab_organic_topsite_impressions_v2.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.sponsored_content_clicks.statistics.sum]
 [metrics.sponsored_content_clicks.statistics.linear_model_mean]
+[metrics.sponsored_content_clicks.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.sponsored_content_impressions.statistics.sum]
 [metrics.sponsored_content_impressions.statistics.linear_model_mean]
+[metrics.sponsored_content_impressions.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 
 [metrics.organic_content_clicks.statistics.sum]
 [metrics.organic_content_clicks.statistics.linear_model_mean]
+[metrics.organic_content_clicks.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.organic_content_impressions.statistics.sum]
 [metrics.organic_content_impressions.statistics.linear_model_mean]
+[metrics.organic_content_impressions.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.sponsored_tile_ctr.statistics.population_ratio]
 numerator='sponsored_tile_clicks'

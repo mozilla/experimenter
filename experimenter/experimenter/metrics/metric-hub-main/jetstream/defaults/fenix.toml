@@ -160,3 +160,5 @@ period = "preenrollment_week"
 [metrics.client_level_daily_active_users_v2.statistics.per_client_dau_impact]
 drop_highest = 0.0
 pre_treatments = ['normalize_over_analysis_period']
+[metrics.client_level_daily_active_users_v2.statistics.per_client_dau_impact.covariate_adjustment]
+period = "preenrollment_week"

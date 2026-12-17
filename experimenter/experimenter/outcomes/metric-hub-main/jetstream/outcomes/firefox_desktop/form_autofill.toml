@@ -46,42 +46,45 @@ preenrollment_weekly = [
 
 
 # Statistics: these are zero-inflated, long-tailed per-client counts, so report
-# the mean with a 0.5% top clip (drop_highest = 0.005, set explicitly because the
-# default is 0.0%), plus the full distribution so a volume cap can be chosen
-# downstream rather than baked in.
+# the mean plus the full distribution (deciles).
+#
+# Clipping (drop_highest) differs by metric type:
+# - The six *_fields_* metrics are NOT clipped. 92-99.9% of clients have zero,
+#   so the 99.5th percentile is often 0: a 0.5% top clip then zeroes every value
+#   and Jetstream skips linear_model_mean ("outlier clipping results in all
+#   zeroes"). Where it isn't 0, it still trims a large share of the clients who
+#   used autofill at all (e.g. ~7% of the non-zero clients for US
+#   address_fields_filled). Read these means alongside the deciles.
+# - The two *_form_submissions metrics keep a 0.5% top clip
+#   (drop_highest = 0.005, explicit because the default has been 0.0% since
+#   2026-11-19). They are 62-87% zero with real heavy tails.
 
 [metrics.form_autofill_address_fields_filled.statistics.linear_model_mean]
-drop_highest = 0.005
 [metrics.form_autofill_address_fields_filled.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.form_autofill_address_fields_filled.statistics.deciles]
 
 [metrics.form_autofill_address_fields_modified.statistics.linear_model_mean]
-drop_highest = 0.005
 [metrics.form_autofill_address_fields_modified.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.form_autofill_address_fields_modified.statistics.deciles]
 
 [metrics.form_autofill_address_fields_net_kept.statistics.linear_model_mean]
-drop_highest = 0.005
 [metrics.form_autofill_address_fields_net_kept.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.form_autofill_address_fields_net_kept.statistics.deciles]
 
 [metrics.form_autofill_credit_card_fields_filled.statistics.linear_model_mean]
-drop_highest = 0.005
 [metrics.form_autofill_credit_card_fields_filled.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.form_autofill_credit_card_fields_filled.statistics.deciles]
 
 [metrics.form_autofill_credit_card_fields_modified.statistics.linear_model_mean]
-drop_highest = 0.005
 [metrics.form_autofill_credit_card_fields_modified.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.form_autofill_credit_card_fields_modified.statistics.deciles]
 
 [metrics.form_autofill_credit_card_fields_net_kept.statistics.linear_model_mean]
-drop_highest = 0.005
 [metrics.form_autofill_credit_card_fields_net_kept.statistics.linear_model_mean.covariate_adjustment]
 period = "preenrollment_week"
 [metrics.form_autofill_credit_card_fields_net_kept.statistics.deciles]
