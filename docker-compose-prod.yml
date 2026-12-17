@@ -41,7 +41,7 @@ services:
     depends_on:
       - experimenter
     ports:
-      - "443:443"
+      - "127.0.0.1:443:443"
 
   db:
     image: postgres:17.11

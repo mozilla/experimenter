@@ -1,0 +1,157 @@
+{% load nimbus_extras %}
+
+{% with controls=experiment.rollout_review_controls timed_out=experiment.should_show_timeout_message rejection=experiment.rejection_block rs_pending=experiment.remote_settings_pending_message %}
+  {% if controls or rs_pending or timed_out or rejection %}
+    <div class="accordion accordion-flush rounded-4 bg-body-secondary sidebar-review-controls"
+         style="--bs-accordion-btn-active-color: var(--bs-body-color);
+                --bs-accordion-btn-active-bg: transparent;
+                --bs-accordion-active-color: var(--bs-body-color)">
+      <div class="accordion-item border-0 bg-transparent rounded-4">
+        <h2 class="accordion-header">
+          <div class="accordion-button accordion-no-icon bg-transparent shadow-none fw-semibold text-body small pb-1"
+               style="cursor: default">
+            {% if controls %}
+              <i class="fa-regular fa-hourglass-half text-secondary me-2"></i>
+              Review requested
+            {% elif rs_pending and not experiment|should_show_remote_settings_pending:user %}
+              <i class="fa-regular fa-hourglass-half text-secondary me-2"></i>
+              Waiting for Remote Settings
+            {% elif rejection %}
+              <i class="fa-regular fa-circle-xmark text-secondary me-2"></i>
+              Review rejected
+            {% else %}
+              <i class="fa-regular fa-bell text-secondary me-2"></i>
+              Action required
+            {% endif %}
+            <span class="spinner-border spinner-border-sm text-secondary ms-2 card-title-spinner"
+                  role="status"
+                  aria-hidden="true"></span>
+          </div>
+        </h2>
+        <div class="accordion-body pt-0 px-3 pb-3">
+          {% if rejection %}
+            <div class="d-flex flex-column gap-1 mb-2"
+                 id="rollout-rejection-notice"
+                 data-testid="rejection-notice">
+              <p class="small text-secondary text-break mb-0">
+                {{ rejection.email }} rejected the request to
+                {{ rejection.action }} on {{ rejection.date|date:"M j, Y" }}
+                {% if rejection.message %}:{% endif %}
+              </p>
+              {% if rejection.message %}
+                <p class="small text-danger-emphasis text-break bg-danger-subtle border-start border-danger border-3 rounded-end p-2 mb-0">
+                  {{ rejection.message }}
+                </p>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if timed_out %}
+            <p class="small text-danger-emphasis bg-danger-subtle border-start border-danger border-3 rounded-end p-2 my-2">
+              The Remote Settings request timed out. Please go through the approval
+              flow to {{ experiment.review_messages }} again.
+            </p>
+          {% endif %}
+          {% if controls %}
+            {% can_review_experiment experiment as user_can_review %}
+            <p class="small text-secondary mb-2">
+              {{ experiment.latest_review_requested_by }} requested to
+              {{ controls.action_label|lower }}.
+            </p>
+            {% if experiment.latest_review_requested_by == user.email %}
+              <button type="button"
+                      id="rollout-review-cancel-btn"
+                      class="btn btn-secondary btn-sm w-100 mb-2 d-flex align-items-center justify-content-center gap-2 sidebar-action-button confirm-unsaved-changes"
+                      hx-post="{% url controls.reject_url experiment.slug %}"
+                      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                      hx-disabled-elt=".sidebar-action-button"
+                      hx-vals='{"cancel_message": "cancelled the review request to {{ experiment.review_messages }}"}'>
+                {% include "new/common/sidebar/transition_spinner.html" %}
+
+                <i class="fa-solid fa-rotate-left"></i>
+                Cancel Request
+              </button>
+            {% endif %}
+            {% if user_can_review %}
+              {% if uses_secure_collection %}
+                <p class="small text-body mb-2">
+                  <strong>Note:</strong> This must be reviewed by a member of the
+                  Release Management Team.
+                </p>
+              {% endif %}
+              <div class="d-flex flex-column gap-2">
+                <button type="button"
+                        id="rollout-review-reject-btn"
+                        class="btn btn-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2 sidebar-action-button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#rollout-reject-form"
+                        aria-expanded="false"
+                        aria-controls="rollout-reject-form">
+                  <i class="fa-regular fa-circle-xmark"></i>
+                  Reject
+                </button>
+                <button type="button"
+                        id="rollout-review-approve-btn"
+                        class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-2 confirm-unsaved-changes{% if controls.approval_blocked_by_setup_issues and setup_issues_count %} opacity-50{% else %} sidebar-action-button{% endif %}"
+                        {% if controls.approval_blocked_by_setup_issues and setup_issues_count %} disabled aria-disabled="true" {% else %} hx-post="{% url controls.approve_url experiment.slug %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-disabled-elt=".sidebar-action-button" {% endif %}>
+                  {% include "new/common/sidebar/transition_spinner.html" %}
+
+                  <i class="fa-regular fa-circle-check"></i>
+                  Approve
+                </button>
+              </div>
+              <div class="collapse mt-2" id="rollout-reject-form">
+                <label for="rollout-reject-message" class="form-label small mb-1">
+                  You are rejecting the request to {{ controls.action_label|lower }}.
+                  Please provide a reason:
+                </label>
+                <textarea id="rollout-reject-message"
+                          name="changelog_message"
+                          class="form-control form-control-sm mb-2"
+                          rows="3"></textarea>
+                <button type="button"
+                        id="rollout-review-submit-reject-btn"
+                        class="btn btn-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2 sidebar-action-button confirm-unsaved-changes"
+                        hx-post="{% url controls.reject_url experiment.slug %}"
+                        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                        hx-disabled-elt=".sidebar-action-button"
+                        hx-vals='{"cancel_message": "cancelled the review request to {{ experiment.review_messages }}"}'
+                        hx-include="#rollout-reject-message">
+                  {% include "new/common/sidebar/transition_spinner.html" %}
+
+                  <i class="fa-regular fa-circle-xmark"></i>
+                  Submit Rejection
+                </button>
+              </div>
+            {% else %}
+              {% include "new/common/sidebar/review_help.html" with action=controls.action_label|lower %}
+
+            {% endif %}
+          {% elif rs_pending %}
+            {% if experiment|should_show_remote_settings_pending:user %}
+              <p class="small text-secondary mb-2">Review this change in Remote Settings to {{ rs_pending }}.</p>
+              <p class="small text-secondary mb-2">
+                <strong>Note:</strong> {{ NimbusUIConstants.REVIEW_PRIVILEGES_REQUIRED_TEXT }}
+                If you don't have them, see
+                <a href="{{ NimbusUIConstants.REVIEWER_ONBOARDING_URL }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="text-decoration-none">how to get review privileges</a>.
+              </p>
+              <a id="rollout-remote-settings-link"
+                 href="{{ experiment.review_url }}"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+                <i class="fa-regular fa-circle-right"></i>
+                Open Remote Settings
+              </a>
+            {% else %}
+              {% include "new/common/sidebar/review_help.html" with action=rs_pending %}
+
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endwith %}

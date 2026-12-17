@@ -1,0 +1,104 @@
+{% extends "new/common/cards/card_base.html" %}
+
+{% load error_helpers %}
+
+{% block card %}
+  <div class="row g-3"
+       id="rollout-overview-body"
+       hx-get="{{ experiment.get_new_ui_rollout_detail_url }}"
+       hx-trigger="rolloutSaved from:body"
+       hx-select="#rollout-overview-body"
+       hx-swap="outerHTML"
+       hx-sync="closest .rollout-card:abort">
+    {# Name #}
+    <div class="col-12 col-xl-6 order-1">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+        <div class="small text-secondary mb-1">Name</div>
+        <div id="rollout-overview-name" class="text-body">{{ experiment.name|default:"— Not Set" }}</div>
+        {% include "new/common/validation_errors.html" with errors=validation_errors.name %}
+
+      </div>
+    </div>
+    {# Observations & Problem space #}
+    <div class="col-12 col-xl-6 order-3">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+        <div class="small text-secondary mb-1">Observations &amp; Problem space</div>
+        <div id="rollout-overview-hypothesis"
+             class="text-body"
+             style="white-space: pre-wrap">{{ experiment.hypothesis|default:"— Not Set" }}</div>
+        {% include "new/common/validation_errors.html" with errors=validation_errors.hypothesis %}
+
+      </div>
+    </div>
+    {# Public description #}
+    <div class="col-12 col-xl-6 order-4">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+        <div class="small text-secondary mb-1">Public description</div>
+        <div id="rollout-overview-public-description"
+             class="text-body"
+             style="white-space: pre-wrap">{{ experiment.public_description|default:"— Not Set" }}</div>
+        {% include "new/common/validation_errors.html" with errors=validation_errors.public_description %}
+
+      </div>
+    </div>
+    {# Important Links #}
+    <div class="col-12 col-xl-6 order-2">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+        <div class="small text-secondary mb-1">Important Links</div>
+        {% if experiment.documentation_links.exists %}
+          <div class="d-flex flex-column gap-1">
+            {% for link in experiment.documentation_links.all %}
+              {% with link_errors=documentation_link_errors_by_id|get_item:link.id %}
+                {% if link.link or link_errors %}
+                  <div>
+                    {% if link.link %}
+                      <a href="{{ link.link }}"
+                         target="_blank"
+                         rel="noopener noreferrer"
+                         class="text-primary text-decoration-none">
+                        {{ link.get_title_display|default:link.link }}
+                        <i class="fa-solid fa-arrow-up-right-from-square fa-2xs ms-1"></i>
+                      </a>
+                    {% else %}
+                      <div class="text-body">{{ link.get_title_display|default:"Link" }}: — Not Set</div>
+                    {% endif %}
+                    {% include "new/common/validation_errors.html" with errors=link_errors %}
+
+                  </div>
+                {% endif %}
+              {% endwith %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-body">— Not Set</div>
+        {% endif %}
+        {% include "new/common/validation_errors.html" with errors=documentation_link_errors %}
+
+      </div>
+    </div>
+    {# Subscribers #}
+    <div class="col-12 order-5">
+      <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+        <div class="small text-secondary mb-1">Subscribers</div>
+        {% if experiment.subscribers.exists %}
+          <div class="d-flex flex-wrap gap-1">
+            {% for subscriber in experiment.subscribers.all %}
+              <span class="badge rounded-pill fw-normal small text-body"
+                    style="background-color: var(--bs-secondary-bg);
+                           border: 1px solid var(--bs-border-color)">{{ subscriber.email }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-body">— Not Set</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% if hx_swap_oob %}
+    <h1 id="experiment-header-name"
+        class="mb-0 fw-semibold fs-3 text-body"
+        hx-swap-oob="true">{{ experiment.name }}</h1>
+    {% include "new/common/sidebar/links.html" with hx_swap_oob=True %}
+
+  {% endif %}
+{% endblock %}

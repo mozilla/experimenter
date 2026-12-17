@@ -39,13 +39,13 @@ from experimenter.experiments.tests.factories import (
 )
 from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.nimbus_ui.new.forms import (
-    NimbusExperimentCreateForm,
-    NimbusExperimentSidebarCloneForm,
-    RolloutAudienceForm,
-    RolloutOverviewForm,
-    RolloutQAStatusForm,
-    RolloutRisksForm,
-    RolloutSignoffForm,
+    AudienceCardForm,
+    NimbusDeliveryCreateForm,
+    NimbusDeliverySidebarCloneForm,
+    OverviewCardForm,
+    QAStatusCardForm,
+    RisksCardForm,
+    SignoffCardForm,
 )
 from experimenter.nimbus_ui.new.views import RolloutSetupProgressMixin
 from experimenter.openidc.tests.factories import UserFactory
@@ -68,7 +68,7 @@ class AuthTestCase(TestCase):
         self.new_delivery_menu_flag.delete()
 
 
-class TestNimbusExperimentsCreateView(AuthTestCase):
+class TestNimbusDeliveryCreateView(AuthTestCase):
     def test_invalid_post_renders_form_errors(self):
         response = self.client.post(
             reverse("nimbus-ui-create"),
@@ -1275,9 +1275,9 @@ class TestNimbusRolloutDetailView(AuthTestCase):
         self.assertTemplateUsed(response, "new/rollouts/rollout_detail.html")
         self.assertEqual(response.context["experiment"], experiment)
         self.assertIsInstance(
-            response.context["clone_form"], NimbusExperimentSidebarCloneForm
+            response.context["clone_form"], NimbusDeliverySidebarCloneForm
         )
-        self.assertIsInstance(response.context["create_form"], NimbusExperimentCreateForm)
+        self.assertIsInstance(response.context["create_form"], NimbusDeliveryCreateForm)
         self.assertIn(tag, response.context["all_tags"])
         self.assertTrue(response.context["sidebar_links"])
 
@@ -2238,8 +2238,8 @@ class TestNewOverviewUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/overview/edit_form.html")
-        self.assertResponseUsesForm(response, RolloutOverviewForm)
+        self.assertTemplateUsed(response, "new/common/cards/overview/edit_form.html")
+        self.assertResponseUsesForm(response, OverviewCardForm)
         self.assertContains(response, "Public description")
 
     @parameterized.expand(
@@ -2304,7 +2304,7 @@ class TestNewOverviewUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/overview/card.html")
+        self.assertTemplateUsed(response, "new/common/cards/overview/card.html")
         experiment.refresh_from_db()
         self.assertEqual(experiment.name, "updated name")
         self.assertEqual(experiment.hypothesis, "updated hypothesis")
@@ -2328,7 +2328,7 @@ class TestNewOverviewUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/overview/edit_form.html")
+        self.assertTemplateUsed(response, "new/common/cards/overview/edit_form.html")
         self.assertTrue(response.context["form"].errors)
         self.assertTrue(response.context["hx_swap_oob"])
         self.assertContains(response, 'id="sidebar-setup-progress"')
@@ -2348,8 +2348,8 @@ class TestNewRisksUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/risks/edit_form.html")
-        self.assertResponseUsesForm(response, RolloutRisksForm)
+        self.assertTemplateUsed(response, "new/common/cards/risks/edit_form.html")
+        self.assertResponseUsesForm(response, RisksCardForm)
         self.assertContains(
             response, "Does this rollout use any AI features/functionality?"
         )
@@ -2376,7 +2376,7 @@ class TestNewRisksUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/risks/card.html")
+        self.assertTemplateUsed(response, "new/common/cards/risks/card.html")
         experiment.refresh_from_db()
         self.assertTrue(experiment.risk_ai)
         self.assertTrue(experiment.risk_brand)
@@ -2415,8 +2415,8 @@ class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/audience/edit_form.html")
-        self.assertResponseUsesForm(response, RolloutAudienceForm)
+        self.assertTemplateUsed(response, "new/common/cards/audience/edit_form.html")
+        self.assertResponseUsesForm(response, AudienceCardForm)
 
     def test_post_valid_saves_and_returns_display_card(self):
         country = CountryFactory.create()
@@ -2614,7 +2614,7 @@ class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/audience/edit_form.html")
+        self.assertTemplateUsed(response, "new/common/cards/audience/edit_form.html")
         experiment.refresh_from_db()
         self.assertTrue(experiment.is_localized)
         self.assertContains(response, "Localization Substitutions")
@@ -3109,8 +3109,8 @@ class TestNewQAUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/qa/edit_form.html")
-        self.assertResponseUsesForm(response, RolloutQAStatusForm)
+        self.assertTemplateUsed(response, "new/common/cards/qa/edit_form.html")
+        self.assertResponseUsesForm(response, QAStatusCardForm)
 
     def test_post_valid_saves_and_returns_display_card(self):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
@@ -3132,7 +3132,7 @@ class TestNewQAUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/qa/card.html")
+        self.assertTemplateUsed(response, "new/common/cards/qa/card.html")
         experiment.refresh_from_db()
         self.assertEqual(experiment.qa_status, NimbusExperiment.QAStatus.SELF_GREEN)
         self.assertEqual(experiment.qa_comment, "QA testing completed")
@@ -3185,8 +3185,8 @@ class TestNewSignoffUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/signoff/edit_form.html")
-        self.assertResponseUsesForm(response, RolloutSignoffForm)
+        self.assertTemplateUsed(response, "new/common/cards/signoff/edit_form.html")
+        self.assertResponseUsesForm(response, SignoffCardForm)
 
     def test_post_valid_saves_and_returns_display_card(self):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
@@ -3206,7 +3206,7 @@ class TestNewSignoffUpdateView(NewViewTestMixin, AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/signoff/card.html")
+        self.assertTemplateUsed(response, "new/common/cards/signoff/card.html")
         experiment.refresh_from_db()
         self.assertTrue(experiment.qa_signoff)
         self.assertTrue(experiment.vp_signoff)
@@ -3237,7 +3237,7 @@ class TestNewDocumentationLinkCreateView(AuthTestCase):
             },
         )
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/overview/edit_form.html")
+        self.assertTemplateUsed(response, "new/common/cards/overview/edit_form.html")
         self.assertEqual(experiment.documentation_links.count(), 1)
 
     def test_post_invalid_does_not_create_link(self):
@@ -3253,7 +3253,7 @@ class TestNewDocumentationLinkCreateView(AuthTestCase):
             },
         )
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/overview/edit_form.html")
+        self.assertTemplateUsed(response, "new/common/cards/overview/edit_form.html")
         self.assertTrue(response.context["form"].errors)
         self.assertEqual(experiment.documentation_links.count(), 0)
 
@@ -3289,7 +3289,7 @@ class TestNewDocumentationLinkDeleteView(AuthTestCase):
             },
         )
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/overview/edit_form.html")
+        self.assertTemplateUsed(response, "new/common/cards/overview/edit_form.html")
         self.assertEqual(experiment.documentation_links.count(), 0)
 
     def test_post_deletes_link_even_when_form_invalid(self):
@@ -3307,7 +3307,7 @@ class TestNewDocumentationLinkDeleteView(AuthTestCase):
             },
         )
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/overview/edit_form.html")
+        self.assertTemplateUsed(response, "new/common/cards/overview/edit_form.html")
         self.assertEqual(experiment.documentation_links.count(), 0)
 
     def test_post_locked_experiment_redirects(self):
@@ -3386,7 +3386,7 @@ class TestNewAddTagView(AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "new/rollouts/overview/tags_field.html")
+        self.assertTemplateUsed(response, "new/common/cards/overview/tags_field.html")
         experiment.refresh_from_db()
         self.assertIn(tag, experiment.tags.all())
 
@@ -4990,7 +4990,7 @@ class TestNewToggleArchiveView(AuthTestCase):
         )
 
         response = self.client.get(
-            reverse("nimbus-ui-new-toggle-archive", kwargs={"slug": experiment.slug})
+            reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": experiment.slug})
         )
 
         self.assertContains(response, 'id="rollout-resume-btn"')
