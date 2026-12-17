@@ -49,6 +49,7 @@ PRESERVED_TARGETING_KEYS_BY_APPLICATION = {
         "localeLanguageCode",
         "attachedFxAOAuthClients",
         "isFxASignedInMozilla",
+        "sync",
     },
     Application.FENIX: {
         "current_date",
