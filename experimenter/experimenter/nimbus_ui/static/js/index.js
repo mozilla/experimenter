@@ -14,6 +14,7 @@ import {
 import { updateAllViewThemes, observeThemeChanges } from "./theme_utils.js";
 import { setupDevtoolsBanner } from "./nimbus_devtools.js";
 import { setupUnsavedChangesWarning } from "./unsaved_changes.js";
+import { setupMetricsForm } from "./edit_metrics.js";
 
 window.bootstrap = bootstrap;
 const setupThemeSwitcher = () => {
@@ -161,6 +162,7 @@ $(() => {
   setupHTMXLoadingOverlay();
   setupReadonlyJsonEditors();
   setupUnsavedChangesWarning();
+  setupMetricsForm();
   observeThemeChanges(updateAllViewThemes);
   document.addEventListener("shown.bs.modal", (event) => {
     setupReadonlySqlEditors(event.target);
@@ -172,6 +174,7 @@ $(() => {
     setupToasts();
     setupSlugCopyToast();
     setupReadonlyJsonEditors();
+    setupMetricsForm();
     cleanupOrphanedModalBackdrops();
   });
 
