@@ -1,6 +1,21 @@
 friendly_name = "Awesomebar Engagement Metrics"
 description = "Metrics that describe user interactions with the Awesomebar."
 
+weekly = [
+  "awesomebar_engagement",
+  "awesomebar_abandonment",
+]
+
+overall = [
+  "awesomebar_engagement",
+  "awesomebar_abandonment",
+]
+
+preenrollment_weekly = [
+  "awesomebar_engagement",
+  "awesomebar_abandonment",
+]
+
 [metrics.awesomebar_engagement]
 friendly_name = "Awesomebar Engagement"
 description = "Number of times a user completed their search session by tapping a search result, or entering a URL or a search term."
@@ -8,7 +23,7 @@ select_expression = """
     COALESCE(COUNTIF(event_name = 'engagement'), 0)
 """
 data_source = "events_stream_awesomebar"
-statistics = { sum = {}, linear_model_mean = {}, deciles = {} }
+statistics = { sum = {}, linear_model_mean = { covariate_adjustment = { period = "preenrollment_week" } }, deciles = {} }
 
 [metrics.awesomebar_abandonment]
 friendly_name = "Awesomebar Abandonment"
@@ -17,4 +32,4 @@ select_expression = """
     COALESCE(COUNTIF(event_name = 'abandonment'), 0)
 """
 data_source = "events_stream_awesomebar"
-statistics = { sum = {}, linear_model_mean = {}, deciles = {} }
+statistics = { sum = {}, linear_model_mean = { covariate_adjustment = { period = "preenrollment_week" } }, deciles = {} }

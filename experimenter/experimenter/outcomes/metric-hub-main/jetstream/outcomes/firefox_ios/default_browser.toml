@@ -1,6 +1,19 @@
 friendly_name = "Default browser"
 description = "Metrics that describe whether Firefox for iOS is a user's default browser."
 
+weekly = [
+  "opened_as_default",
+  "default_browser_card_go_to_settings_pressed",
+]
+
+overall = [
+  "opened_as_default",
+  "default_browser_card_go_to_settings_pressed",
+]
+
+preenrollment_weekly = [
+  "default_browser_card_go_to_settings_pressed",
+]
 
 [metrics.opened_as_default]
 friendly_name = "Opened as default browser"
@@ -20,5 +33,5 @@ description = """
 """
 select_expression = "SUM(metrics.counter.default_browser_onboarding_go_to_settings_pressed)"
 data_source = "metrics"
-statistics = { linear_model_mean = { pre_treatments = ["remove_nulls"] }, deciles = { pre_treatments = ["remove_nulls"] } }
+statistics = { linear_model_mean = { pre_treatments = ["remove_nulls"], covariate_adjustment = { period = "preenrollment_week" } }, deciles = { pre_treatments = ["remove_nulls"] } }
 
