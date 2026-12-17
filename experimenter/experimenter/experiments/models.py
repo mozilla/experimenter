@@ -2560,9 +2560,14 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
 
     @property
     def can_archive(self):
+        archivable_statuses = [
+            NimbusExperiment.Status.DRAFT,
+            NimbusExperiment.Status.COMPLETE,
+        ]
+        if self.is_rollout:
+            archivable_statuses.append(NimbusExperiment.Status.DISABLED)
         return (
-            self.status
-            in (NimbusExperiment.Status.DRAFT, NimbusExperiment.Status.COMPLETE)
+            self.status in archivable_statuses
             and self.publish_status == self.PublishStatus.IDLE
         )
 
