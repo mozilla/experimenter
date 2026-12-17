@@ -311,6 +311,17 @@ features:
           Whether or not this feature is enabled
         type: Boolean
         default: false
+  homepage-web-widget-feature:
+    description: |
+      Controls the homepage web widget, a homepage section that renders  web widgets inside a native shell.
+    no-lint:
+    - MISSING_CONTACTS
+    variables:
+      enabled:
+        description: |
+          Whether or not the homepage web widget is shown.
+        type: Boolean
+        default: false
   hosted-summarizer-feature:
     description: |
       This feature enables the hosted summarizer feature.
