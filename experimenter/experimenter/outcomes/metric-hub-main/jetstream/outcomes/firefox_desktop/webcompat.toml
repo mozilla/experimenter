@@ -6,7 +6,27 @@ webcompat reporting panel impressions,
 and webcompat reporting panel uses.
 """
 
+weekly = [
+  "etp_disablement",
+  "tab_reload_count",
+  "site_breakage_impressions",
+  "site_breakage_uses",
+]
+
+overall = [
+  "etp_disablement",
+  "tab_reload_count",
+  "site_breakage_impressions",
+  "site_breakage_uses",
+]
+
+preenrollment_weekly = [
+  "tab_reload_count",
+]
+
 [metrics.etp_disablement.statistics.binomial]
 [metrics.tab_reload_count.statistics.linear_model_mean]
+[metrics.tab_reload_count.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.site_breakage_impressions.statistics.binomial]
 [metrics.site_breakage_uses.statistics.binomial]
