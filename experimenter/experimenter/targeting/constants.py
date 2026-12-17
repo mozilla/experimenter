@@ -4436,6 +4436,20 @@ SYNC_USER = NimbusTargetingConfig(
     application_choice_names=(Application.DESKTOP.name,),
 )
 
+SIGNED_IN_USER_DESKTOP_AND_MOBILE = NimbusTargetingConfig(
+    name="Signed-in User with Desktop and Mobile Devices",
+    slug="signed_in_user_desktop_and_mobile",
+    description=(
+        "Users who are signed into FxA and have at least one desktop device "
+        "and at least one mobile device connected to Sync"
+    ),
+    targeting="isFxASignedIn && sync.desktopDevices > 0 && sync.mobileDevices > 0",
+    desktop_telemetry="",
+    sticky_required=False,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
 EXISTING_USER_HASNT_CHANGED_BOOKMARKS_TOOLBAR = NimbusTargetingConfig(
     name="Existing User, Hasn't Changed Bookmarks Toolbar Behavior",
     slug="existing_user_bookmarks_toolbar_unchanged",
