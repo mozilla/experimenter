@@ -1,6 +1,28 @@
 friendly_name = "Picture in Picture"
 description = "Usage and engagement metrics for the video Picture-in-Picture feature."
 
+weekly = [
+  "used_picture_in_picture",
+  "picture_in_picture_sessions",
+  "saw_pip_toggle",
+  "saw_pip_toggle_first_time",
+  "opened_pip_on_first_time",
+  "opened_pip_more_than_once",
+]
+
+overall = [
+  "used_picture_in_picture",
+  "picture_in_picture_sessions",
+  "saw_pip_toggle",
+  "saw_pip_toggle_first_time",
+  "opened_pip_on_first_time",
+  "opened_pip_more_than_once",
+]
+
+preenrollment_weekly = [
+  "picture_in_picture_sessions",
+]
+
 [metrics.used_picture_in_picture]
 friendly_name = "Used Picture in Picture"
 description = "Fraction of clients that used PiP over the measurement window"
@@ -23,7 +45,7 @@ select_expression = """
     )
 """
 data_source = "events_pip"
-statistics = { deciles = {}, linear_model_mean = {} }
+statistics = { deciles = {}, linear_model_mean = { covariate_adjustment = { period = "preenrollment_week" } } }
 
 # [metrics.picture_in_picture_median_duration]
 # friendly_name = "User-median length of Picture in Picture sessions"
