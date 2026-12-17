@@ -1,6 +1,21 @@
 friendly_name = "Pocket metrics"
 description = "Metrics that describe Pocket usage"
 
+weekly = [
+  "pocket_section_impressions",
+  "pocket_story_clicks",
+]
+
+overall = [
+  "pocket_section_impressions",
+  "pocket_story_clicks",
+]
+
+preenrollment_weekly = [
+  "pocket_section_impressions",
+  "pocket_story_clicks",
+]
+
 [metrics.pocket_section_impressions]
 friendly_name = "Pocket Impressions"
 description = "Number of times Pocket content is shown on the home screen."
@@ -10,7 +25,7 @@ select_expression = """
       ),0)
 """
 data_source = "metrics"  
-statistics = { linear_model_mean = {}, deciles = {} } 
+statistics = { linear_model_mean = { covariate_adjustment = { period = "preenrollment_week" } }, deciles = {} } 
 
 
 [metrics.pocket_story_clicks]
@@ -21,4 +36,4 @@ select_expression = """
 		COALESCE(`mozfun.map.get_key`(metrics.labeled_counter.pocket_open_story_origin, 'origin-other'),0))
 """
 data_source = "metrics" 
-statistics = { linear_model_mean = {}, deciles = {} }
+statistics = { linear_model_mean = { covariate_adjustment = { period = "preenrollment_week" } }, deciles = {} }

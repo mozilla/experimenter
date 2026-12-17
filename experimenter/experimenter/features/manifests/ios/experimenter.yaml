@@ -381,6 +381,20 @@ new-bookmark-folder-tree-feature:
       type: boolean
       description: |
         Whether or not this feature is enabled
+nimbus-l10n-validation:
+  description: |
+    Feature used to validate localized string substitution in Nimbus.
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    enabled:
+      type: boolean
+      description: |
+        If true, enable recording of the localized test string.
+    test-value:
+      type: string
+      description: |
+        A test string used to verify that Nimbus returns the correct localized value.
 nova-design-feature:
   description: |
     The feature flag to manage the rollout of Nova design.
@@ -429,6 +443,16 @@ onboarding-framework-feature:
       type: boolean
       description: |
         Toggle between standard (false) and Japan-specific (true) assets and content.
+per-device-sync-feature:
+  description: |
+    Controls per-device sync and the string updates across sync-related screens
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    enabled:
+      type: boolean
+      description: |
+        Whether per-device sync and the updated sync strings are enabled
 privacy-dashboard-feature:
   description: |
     The Privacy Dashboard feature from homepage
@@ -600,16 +624,6 @@ summarizer-permissive-guardrails-feature:
       type: boolean
       description: |
         Enables permissive guardrails for the summarizer.
-sync-string-updates-feature:
-  description: |
-    Controls the string updates across sync-related screens
-  hasExposure: true
-  exposureDescription: ''
-  variables:
-    enabled:
-      type: boolean
-      description: |
-        Whether the updated sync strings are enabled
 tab-groups-feature:
   description: |
     Enables Tab Groups views and interactions.

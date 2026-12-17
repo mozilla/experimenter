@@ -361,14 +361,6 @@ urlbar:
       description: >-
         Feature gate that controls whether result deduplication in the urlbar
         is enabled.
-    # TODO Bug 1982966: Remove this after all experiments and rollouts using it
-    # finish.
-    fakespotFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.fakespot.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the Fakespot suggestion
-        feature are exposed to the user.
     flightStatusFeatureGate:
       type: boolean
       fallbackPref: browser.urlbar.flightStatus.featureGate
@@ -5897,15 +5889,6 @@ storageAccessHeuristics:
       description: >-
         Do we grant cookie access to a third party when it is interacted with earlier in this
         tab's history, and the current first party is even further back in the history?
-    redirect:
-      type: boolean
-      setPref:
-        branch: default
-        pref: privacy.restrict3rdpartystorage.heuristic.recently_visited
-      description: >-
-        Do we grant cookie access to a third party when it has been interacted with in the recent
-        past, has been visited in the past few minutes, and redirects itself to another top level
-        site?
 
 partitioned-cookie-attribute:
   description: Control the enablment and migration of cookies to the Partitioned attribute, rather than TCP
@@ -6894,3 +6877,26 @@ trustedTypesReadinessTelemetry:
       description: >-
         Whether the security.trusted_types_readiness metric is recorded at
         document destruction.
+
+placesPageLanguage:
+  description: >-
+    Stores the detected language of visited pages in history, and summarizes
+    the languages the user browses in.
+  owner: rrando@mozilla.com
+  hasExposure: false
+  variables:
+    enabled:
+      type: boolean
+      setPref:
+        branch: default
+        pref: places.pageLanguage.featureGate
+      description: >-
+        Whether to store the detected language of visited pages and compute
+        the weekly summary.
+    telemetryEnabled:
+      type: boolean
+      setPref:
+        branch: default
+        pref: places.pageLanguage.telemetry.enabled
+      description: >-
+        Whether to record the summary of browsed languages in telemetry.
