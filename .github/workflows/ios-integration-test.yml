@@ -202,10 +202,7 @@ jobs:
           codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP_PATH"
           echo "IOS_APP_PATH=${APP_PATH}" >> "$GITHUB_ENV"
 
-      - name: Install nimbus-cli
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/mozilla/application-services/main/install-nimbus-cli.sh -o /tmp/install-nimbus-cli.sh
-          sudo bash /tmp/install-nimbus-cli.sh --directory /usr/local/bin
+      - uses: ./.github/actions/install-nimbus-cli
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

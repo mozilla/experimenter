@@ -81,7 +81,9 @@ Optional - We expect this to <describe impact> on <core metric>.
     SLACK_NIMBUS_CHANNEL = settings.SLACK_NIMBUS_CHANNEL
     ASK_EXPERIMENTER_SLACK_CHANNEL = "ask-experimenter"
 
-    ARCHIVE_DISABLED_TOOLTIP = "Rollouts can only be archived when in Draft or Complete."
+    ARCHIVE_DISABLED_TOOLTIP = (
+        "Rollouts can only be archived when in Draft, Disabled, or Complete."
+    )
 
     PUBLIC_DESCRIPTION_TEXT = "This description will be public to users on about:studies"
     RISK_AI_TEXT = (
