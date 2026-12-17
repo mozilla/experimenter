@@ -1,6 +1,24 @@
 friendly_name = "Reader Mode"
 description = "Usage and engagement metrics for the Reader Mode feature."
 
+weekly = [
+  "reader_mode_open_count",
+  "reader_mode_scroll_to_end_count",
+  "reader_mode_total_duration",
+]
+
+overall = [
+  "reader_mode_open_count",
+  "reader_mode_scroll_to_end_count",
+  "reader_mode_total_duration",
+]
+
+preenrollment_weekly = [
+  "reader_mode_open_count",
+  "reader_mode_scroll_to_end_count",
+  "reader_mode_total_duration",
+]
+
 [metrics.reader_mode_open_count]
 friendly_name = "Reader Mode opens"
 description = "Number of times Reader Mode was opened"
@@ -12,7 +30,7 @@ select_expression = """
     )
 """
 data_source = "events_readermode"
-statistics = { linear_model_mean = {} }
+statistics = { linear_model_mean = { covariate_adjustment = { period = "preenrollment_week" } } }
 
 [metrics.reader_mode_scroll_to_end_count]
 friendly_name = "Reader Mode scrolls to end"
@@ -26,7 +44,7 @@ select_expression = """
     )
 """
 data_source = "events_readermode"
-statistics = { linear_model_mean = { drop_highest = 0.0000001 } }
+statistics = { linear_model_mean = { drop_highest = 0.0000001, covariate_adjustment = { period = "preenrollment_week" } } }
 
 [metrics.reader_mode_total_duration]
 friendly_name = "Time spent in Reader Mode"
@@ -40,7 +58,7 @@ select_expression = """
     )
 """
 data_source = "events_readermode"
-statistics = { linear_model_mean = { drop_highest = 0.0000001 } }
+statistics = { linear_model_mean = { drop_highest = 0.0000001, covariate_adjustment = { period = "preenrollment_week" } } }
 
 
 [data_sources.events_readermode]

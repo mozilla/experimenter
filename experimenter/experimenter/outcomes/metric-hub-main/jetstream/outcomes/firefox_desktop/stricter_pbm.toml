@@ -6,6 +6,24 @@ contains ETP Disablement, URI reloads, and
 Share of URIs opened in PBM
 """
 
+weekly = [
+  "etp_disablement",
+  "uri_reloads",
+  "share_of_uri_count_in_pbm",
+]
+
+overall = [
+  "etp_disablement",
+  "uri_reloads",
+  "share_of_uri_count_in_pbm",
+]
+
+preenrollment_weekly = [
+  "etp_disablement",
+  "uri_reloads",
+  "share_of_uri_count_in_pbm",
+]
+
 [metrics.etp_disablement]
 select_expression = """(
     COALESCE(COUNTIF(
@@ -18,6 +36,8 @@ data_source = "etp_events"
 friendly_name = "ETP Disablement"
 
 [metrics.etp_disablement.statistics.linear_model_mean]
+[metrics.etp_disablement.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 
 [metrics.uri_reloads]
@@ -26,6 +46,8 @@ data_source = 'main'
 friendly_name = "URI Reloads"
 
 [metrics.uri_reloads.statistics.linear_model_mean]
+[metrics.uri_reloads.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 
 [metrics.share_of_uri_count_in_pbm]
@@ -35,6 +57,8 @@ friendly_name = "Proportion of URIs coming from PBM"
 
 [metrics.share_of_uri_count_in_pbm.statistics.linear_model_mean]
 pre_treatments = ["remove_nulls"]
+[metrics.share_of_uri_count_in_pbm.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [data_sources.etp_events]
 from_expression = """
