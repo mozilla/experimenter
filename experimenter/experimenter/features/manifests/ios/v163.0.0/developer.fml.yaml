@@ -568,6 +568,22 @@ features:
           Whether or not this feature is enabled
         type: Boolean
         default: false
+  nimbus-l10n-validation:
+    description: |
+      Feature used to validate localized string substitution in Nimbus.
+    contacts:
+    - ralkhulaidi@mozilla.com
+    variables:
+      enabled:
+        description: |
+          If true, enable recording of the localized test string.
+        type: Boolean
+        default: false
+      test-value:
+        description: |
+          A test string used to verify that Nimbus returns the correct localized value.
+        type: String
+        default: default-untranslated
   nova-design-feature:
     description: |
       The feature flag to manage the rollout of Nova design.
@@ -583,7 +599,7 @@ features:
         description: |
           If true, screens that opt in follow the regular light/dark Nova theme while the user is browsing in private mode, instead of the purple private theme.
         type: Boolean
-        default: false
+        default: true
   onboarding-framework-feature:
     description: |
       The new onboarding framework feature that will allow onboarding to be experimentable through initial experiments.
@@ -889,6 +905,17 @@ features:
           Toggle between standard (false) and Japan-specific (true) assets and content.
         type: Boolean
         default: false
+  per-device-sync-feature:
+    description: |
+      Controls per-device sync and the string updates across sync-related screens
+    no-lint:
+    - MISSING_CONTACTS
+    variables:
+      enabled:
+        description: |
+          Whether per-device sync and the updated sync strings are enabled
+        type: Boolean
+        default: false
   privacy-dashboard-feature:
     description: |
       The Privacy Dashboard feature from homepage
@@ -1090,17 +1117,6 @@ features:
           Enables permissive guardrails for the summarizer.
         type: Boolean
         default: true
-  sync-string-updates-feature:
-    description: |
-      Controls the string updates across sync-related screens
-    no-lint:
-    - MISSING_CONTACTS
-    variables:
-      enabled:
-        description: |
-          Whether the updated sync strings are enabled
-        type: Boolean
-        default: false
   tab-groups-feature:
     description: |
       Enables Tab Groups views and interactions.

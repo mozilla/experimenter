@@ -1,6 +1,70 @@
 friendly_name = "Networking"
 description = "Network layer metrics including Necko, TLS, NSS"
 
+weekly = [
+  "dns_lookup_time",
+  "http_page_tls_handshake",
+  "http_sub_tls_handshake",
+  "http_page_open_to_first_sent",
+  "time_to_response_start_ms",
+  "cert_error_page_loaded",
+  "cert_error_page_clicked",
+  "http_transactions_using_tls",
+  "http_pageloads_using_tls",
+  "http_channels_success",
+  "tls_successful_cert_validation_time",
+  "tls_failed_cert_validation_time",
+  "tls_successful_connections_overall",
+  "tls_successful_connections_with_ech",
+  "tls_successful_connections_with_ech_grease",
+  "tls_successful_first_try_connections",
+  "tls_successful_conservative_connections",
+  "quic_successful_connections_no_ech",
+  "quic_successful_connections_ech_grease",
+  "quic_successful_connections_ech_real",
+]
+
+overall = [
+  "dns_lookup_time",
+  "http_page_tls_handshake",
+  "http_sub_tls_handshake",
+  "http_page_open_to_first_sent",
+  "time_to_response_start_ms",
+  "cert_error_page_loaded",
+  "cert_error_page_clicked",
+  "http_transactions_using_tls",
+  "http_pageloads_using_tls",
+  "http_channels_success",
+  "tls_successful_cert_validation_time",
+  "tls_failed_cert_validation_time",
+  "tls_successful_connections_overall",
+  "tls_successful_connections_with_ech",
+  "tls_successful_connections_with_ech_grease",
+  "tls_successful_first_try_connections",
+  "tls_successful_conservative_connections",
+  "quic_successful_connections_no_ech",
+  "quic_successful_connections_ech_grease",
+  "quic_successful_connections_ech_real",
+]
+
+preenrollment_weekly = [
+  "cert_error_page_loaded",
+  "cert_error_page_clicked",
+  "http_transactions_using_tls",
+  "http_pageloads_using_tls",
+  "http_channels_success",
+  "tls_successful_cert_validation_time",
+  "tls_failed_cert_validation_time",
+  "tls_successful_connections_overall",
+  "tls_successful_connections_with_ech",
+  "tls_successful_connections_with_ech_grease",
+  "tls_successful_first_try_connections",
+  "tls_successful_conservative_connections",
+  "quic_successful_connections_no_ech",
+  "quic_successful_connections_ech_grease",
+  "quic_successful_connections_ech_real",
+]
+
 [metrics.dns_lookup_time]
 select_expression = '{{agg_histogram_mean("payload.processes.content.histograms.dns_lookup_time")}}'
 data_source = 'main'
@@ -100,6 +164,8 @@ type = "scalar"
 bigger_is_better = false
 
 [metrics.cert_error_page_loaded.statistics.linear_model_mean]
+[metrics.cert_error_page_loaded.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.cert_error_page_loaded.statistics.deciles]
 
@@ -122,6 +188,8 @@ type = "scalar"
 bigger_is_better = false
 
 [metrics.cert_error_page_clicked.statistics.linear_model_mean]
+[metrics.cert_error_page_clicked.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.cert_error_page_clicked.statistics.deciles]
 
@@ -137,6 +205,8 @@ type = "scalar"
 
 [metrics.http_transactions_using_tls.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.http_transactions_using_tls.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.http_transactions_using_tls.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -155,6 +225,8 @@ type = "scalar"
 
 [metrics.http_pageloads_using_tls.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.http_pageloads_using_tls.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.http_pageloads_using_tls.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -173,6 +245,8 @@ type = "scalar"
 
 [metrics.http_channels_success.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.http_channels_success.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.http_channels_success.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -192,6 +266,8 @@ bigger_is_better = false
 
 [metrics.tls_successful_cert_validation_time.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.tls_successful_cert_validation_time.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.tls_successful_cert_validation_time.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -213,6 +289,8 @@ bigger_is_better = false
 
 [metrics.tls_failed_cert_validation_time.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.tls_failed_cert_validation_time.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.tls_failed_cert_validation_time.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -233,6 +311,8 @@ type = "scalar"
 
 [metrics.tls_successful_connections_overall.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.tls_successful_connections_overall.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.tls_successful_connections_overall.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -251,6 +331,8 @@ type = "scalar"
 
 [metrics.tls_successful_connections_with_ech.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.tls_successful_connections_with_ech.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.tls_successful_connections_with_ech.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -269,6 +351,8 @@ type = "scalar"
 
 [metrics.tls_successful_connections_with_ech_grease.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.tls_successful_connections_with_ech_grease.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.tls_successful_connections_with_ech_grease.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -287,6 +371,8 @@ type = "scalar"
 
 [metrics.tls_successful_first_try_connections.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.tls_successful_first_try_connections.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.tls_successful_first_try_connections.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -305,6 +391,8 @@ type = "scalar"
 
 [metrics.tls_successful_conservative_connections.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.tls_successful_conservative_connections.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.tls_successful_conservative_connections.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -323,6 +411,8 @@ type = "scalar"
 
 [metrics.quic_successful_connections_no_ech.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.quic_successful_connections_no_ech.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.quic_successful_connections_no_ech.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -341,6 +431,8 @@ type = "scalar"
 
 [metrics.quic_successful_connections_ech_grease.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.quic_successful_connections_ech_grease.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.quic_successful_connections_ech_grease.statistics.deciles]
 pre_treatments = ['remove_nulls']
@@ -359,6 +451,8 @@ type = "scalar"
 
 [metrics.quic_successful_connections_ech_real.statistics.linear_model_mean]
 pre_treatments = ['remove_nulls']
+[metrics.quic_successful_connections_ech_real.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.quic_successful_connections_ech_real.statistics.deciles]
 pre_treatments = ['remove_nulls']
