@@ -5343,6 +5343,17 @@ class TestNimbusExperiment(TestCase):
         experiment = NimbusExperimentFactory.create_with_lifecycle(lifecycle)
         self.assertEqual(experiment.can_archive, expected_can_archive)
 
+    def test_can_archive_disabled_rollout(self):
+        rollout = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.LIVE_ENROLLING, is_rollout=True
+        )
+        self.assertFalse(rollout.can_archive)
+        rollout.status = NimbusExperiment.Status.DISABLED
+        rollout.publish_status = NimbusExperiment.PublishStatus.IDLE
+        self.assertTrue(rollout.can_archive)
+        rollout.publish_status = NimbusExperiment.PublishStatus.REVIEW
+        self.assertFalse(rollout.can_archive)
+
     def test_tag_experiment_relationship(self):
         tag = Tag.objects.create(name="TestTag", color="#123456")
         experiment = NimbusExperimentFactory.create(tags=[])
