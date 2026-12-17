@@ -84,12 +84,12 @@ jobs:
     name: "iOS Enrollment"
     needs: create-recipe
     if: needs.create-recipe.outputs.should-run == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     env:
       IOS_CHANNEL: developer
-      XCODE_VERSION: "26.5"
-      IOS_VERSION: "26.5"
+      XCODE_VERSION: "27.1"
+      IOS_VERSION: "27.0"
       IOS_SIMULATOR: "iPhone 17"
       IOS_RECIPE_PATH: ${{ github.workspace }}/ios_recipe.json
     steps:
@@ -225,11 +225,6 @@ jobs:
         run: |
           xcrun simctl boot "${IOS_SIMULATOR}"
           xcrun simctl bootstatus "${IOS_SIMULATOR}" -b
-          # Launch Simulator.app so there's a real SpringBoard to foreground
-          # the app — without it, simctl-launched apps can be stuck in a
-          # background-ish state where AppDelegate never finishes launching.
-          open -ga Simulator
-          sleep 15
 
       - name: Run iOS enrollment test
         run: make integration_test_nimbus_ios
