@@ -1134,31 +1134,21 @@ class NimbusExperimentsListViewTest(AuthTestCase):
             ([experiment2.slug, experiment1.slug]),
         )
 
-    def test_delivery_links_use_legacy_detail_urls_when_flag_is_unset(self):
+    def test_experiment_links_use_legacy_detail_url(self):
         experiment = NimbusExperimentFactory.create(
             status=NimbusExperiment.Status.LIVE,
             slug="test-experiment",
-        )
-        rollout = NimbusExperimentFactory.create(
-            status=NimbusExperiment.Status.LIVE,
-            slug="test-rollout",
-            is_rollout=True,
         )
 
         response = self.client.get(reverse("nimbus-list"))
 
         self.assertContains(response, f'href="{experiment.get_detail_url()}"')
-        self.assertContains(response, f'href="{rollout.get_detail_url()}"')
         self.assertNotContains(
             response,
-            reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": rollout.slug}),
+            reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": experiment.slug}),
         )
 
-    def test_rollout_links_use_new_detail_url_when_flag_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_rollout_links_use_new_detail_url(self):
         rollout = NimbusExperimentFactory.create(
             status=NimbusExperiment.Status.LIVE,
             slug="test-rollout",
@@ -1173,11 +1163,7 @@ class NimbusExperimentsListViewTest(AuthTestCase):
             reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug}),
         )
 
-    def test_labs_links_use_legacy_detail_url_when_flag_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_labs_links_use_legacy_detail_url(self):
         labs = NimbusExperimentFactory.create(
             status=NimbusExperiment.Status.LIVE,
             slug="test-labs",
@@ -1200,11 +1186,6 @@ class NimbusExperimentsListViewTest(AuthTestCase):
         )
 
     def test_new_delivery_menu_renders_icons_from_type_icon_map(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
-
         response = self.client.get(reverse("nimbus-list"))
 
         for home_type in (
@@ -1796,12 +1777,7 @@ class TestNimbusExperimentPromoteToRolloutView(AuthTestCase):
             },
         )
 
-    def test_post_redirects_to_the_new_rollout_ui_when_flag_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
-
+    def test_post_redirects_to_the_new_rollout_ui(self):
         response = self._promote_to_rollout()
 
         rollout = NimbusExperiment.objects.get(slug="promoted-rollout")
@@ -1809,16 +1785,6 @@ class TestNimbusExperimentPromoteToRolloutView(AuthTestCase):
         self.assertEqual(
             response.headers["HX-Redirect"],
             reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": rollout.slug}),
-        )
-
-    def test_post_redirects_to_the_legacy_ui_when_flag_is_disabled(self):
-        response = self._promote_to_rollout()
-
-        rollout = NimbusExperiment.objects.get(slug="promoted-rollout")
-        self.assertTrue(rollout.is_rollout)
-        self.assertEqual(
-            response.headers["HX-Redirect"],
-            reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug}),
         )
 
     def test_post_passes_experiment(self):
@@ -2262,11 +2228,7 @@ class TestDocumentationLinkDeleteView(AuthTestCase):
 
 
 class TestBranchesUpdateViews(AuthTestCase):
-    def test_get_preserves_is_rollout_for_labs_when_new_delivery_menu_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_get_preserves_is_rollout_for_labs(self):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             application=NimbusExperiment.Application.DESKTOP,
@@ -2287,11 +2249,7 @@ class TestBranchesUpdateViews(AuthTestCase):
         self.assertNotContains(response, 'id="id_is_firefox_labs_opt_in"')
         self.assertContains(response, 'name="is_firefox_labs_opt_in" value="True"')
 
-    def test_get_hides_labs_card_for_non_labs_when_new_delivery_menu_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_get_hides_labs_card_for_non_labs(self):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             application=NimbusExperiment.Application.DESKTOP,
@@ -2306,27 +2264,7 @@ class TestBranchesUpdateViews(AuthTestCase):
         self.assertNotContains(response, 'id="labs"')
         self.assertNotContains(response, 'name="is_firefox_labs_opt_in"')
 
-    def test_get_shows_labs_checkbox_when_new_delivery_menu_is_unset(self):
-        experiment = NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.CREATED,
-            application=NimbusExperiment.Application.DESKTOP,
-            is_rollout=False,
-            is_firefox_labs_opt_in=False,
-        )
-
-        response = self.client.get(
-            reverse("nimbus-ui-update-branches", kwargs={"slug": experiment.slug})
-        )
-
-        self.assertContains(response, 'id="labs"')
-        self.assertContains(response, 'id="id_is_firefox_labs_opt_in"')
-        self.assertContains(response, 'id="id_is_rollout"')
-
-    def test_post_keeps_labs_flags_when_new_delivery_menu_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_post_keeps_labs_flags(self):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             application=NimbusExperiment.Application.DESKTOP,
@@ -3039,13 +2977,26 @@ class TestLaunchViews(AuthTestCase):
         ]
     )
     def test_live_to_complete_view(self, is_rollout):
-        experiment = NimbusExperimentFactory.create(
-            status=NimbusExperiment.Status.LIVE,
-            status_next=None,
-            publish_status=NimbusExperiment.PublishStatus.IDLE,
-            is_paused=False,
-            is_rollout=is_rollout,
-        )
+        if is_rollout:
+            experiment = NimbusExperimentFactory.create(
+                status=NimbusExperiment.Status.LIVE,
+                status_next=None,
+                publish_status=NimbusExperiment.PublishStatus.IDLE,
+                is_paused=False,
+                is_rollout=True,
+                is_firefox_labs_opt_in=True,
+                firefox_labs_title="test-fx-labs-title",
+                firefox_labs_description="test-fx-labs-description",
+                firefox_labs_group="group",
+            )
+        else:
+            experiment = NimbusExperimentFactory.create(
+                status=NimbusExperiment.Status.LIVE,
+                status_next=None,
+                publish_status=NimbusExperiment.PublishStatus.IDLE,
+                is_paused=False,
+                is_rollout=False,
+            )
 
         response = self.client.post(
             reverse("nimbus-ui-live-to-complete", kwargs={"slug": experiment.slug}),
@@ -3083,13 +3034,26 @@ class TestLaunchViews(AuthTestCase):
         ]
     )
     def test_approve_end_experiment_view(self, is_rollout):
-        experiment = NimbusExperimentFactory.create(
-            status=NimbusExperiment.Status.LIVE,
-            status_next=NimbusExperiment.Status.COMPLETE,
-            publish_status=NimbusExperiment.PublishStatus.REVIEW,
-            is_paused=True,
-            is_rollout=is_rollout,
-        )
+        if is_rollout:
+            experiment = NimbusExperimentFactory.create(
+                status=NimbusExperiment.Status.LIVE,
+                status_next=NimbusExperiment.Status.COMPLETE,
+                publish_status=NimbusExperiment.PublishStatus.REVIEW,
+                is_paused=True,
+                is_rollout=True,
+                is_firefox_labs_opt_in=True,
+                firefox_labs_title="test-fx-labs-title",
+                firefox_labs_description="test-fx-labs-description",
+                firefox_labs_group="group",
+            )
+        else:
+            experiment = NimbusExperimentFactory.create(
+                status=NimbusExperiment.Status.LIVE,
+                status_next=NimbusExperiment.Status.COMPLETE,
+                publish_status=NimbusExperiment.PublishStatus.REVIEW,
+                is_paused=True,
+                is_rollout=False,
+            )
 
         response = self.client.post(
             reverse("nimbus-ui-approve-end-experiment", kwargs={"slug": experiment.slug}),
@@ -3172,13 +3136,26 @@ class TestLaunchViews(AuthTestCase):
         ]
     )
     def test_reject_end_experiment_view(self, is_rollout):
-        experiment = NimbusExperimentFactory.create(
-            status=NimbusExperiment.Status.LIVE,
-            status_next=NimbusExperiment.Status.COMPLETE,
-            publish_status=NimbusExperiment.PublishStatus.REVIEW,
-            is_paused=True,
-            is_rollout=is_rollout,
-        )
+        if is_rollout:
+            experiment = NimbusExperimentFactory.create(
+                status=NimbusExperiment.Status.LIVE,
+                status_next=NimbusExperiment.Status.COMPLETE,
+                publish_status=NimbusExperiment.PublishStatus.REVIEW,
+                is_paused=True,
+                is_rollout=True,
+                is_firefox_labs_opt_in=True,
+                firefox_labs_title="test-fx-labs-title",
+                firefox_labs_description="test-fx-labs-description",
+                firefox_labs_group="group",
+            )
+        else:
+            experiment = NimbusExperimentFactory.create(
+                status=NimbusExperiment.Status.LIVE,
+                status_next=NimbusExperiment.Status.COMPLETE,
+                publish_status=NimbusExperiment.PublishStatus.REVIEW,
+                is_paused=True,
+                is_rollout=False,
+            )
 
         response = self.client.post(
             reverse(
@@ -3211,13 +3188,26 @@ class TestLaunchViews(AuthTestCase):
         ]
     )
     def test_cancel_end_experiment_view(self, is_rollout):
-        experiment = NimbusExperimentFactory.create(
-            status=NimbusExperiment.Status.LIVE,
-            status_next=NimbusExperiment.Status.COMPLETE,
-            publish_status=NimbusExperiment.PublishStatus.REVIEW,
-            is_paused=True,
-            is_rollout=is_rollout,
-        )
+        if is_rollout:
+            experiment = NimbusExperimentFactory.create(
+                status=NimbusExperiment.Status.LIVE,
+                status_next=NimbusExperiment.Status.COMPLETE,
+                publish_status=NimbusExperiment.PublishStatus.REVIEW,
+                is_paused=True,
+                is_rollout=True,
+                is_firefox_labs_opt_in=True,
+                firefox_labs_title="test-fx-labs-title",
+                firefox_labs_description="test-fx-labs-description",
+                firefox_labs_group="group",
+            )
+        else:
+            experiment = NimbusExperimentFactory.create(
+                status=NimbusExperiment.Status.LIVE,
+                status_next=NimbusExperiment.Status.COMPLETE,
+                publish_status=NimbusExperiment.PublishStatus.REVIEW,
+                is_paused=True,
+                is_rollout=False,
+            )
 
         cancel_msg = NimbusUIConstants.CancelRequestMessages.END_EXPERIMENT.value
         response = self.client.post(
@@ -3248,6 +3238,10 @@ class TestLaunchViews(AuthTestCase):
             publish_status=NimbusExperiment.PublishStatus.IDLE,
             is_rollout=True,
             is_rollout_dirty=True,
+            is_firefox_labs_opt_in=True,
+            firefox_labs_title="test-fx-labs-title",
+            firefox_labs_description="test-fx-labs-description",
+            firefox_labs_group="group",
         )
 
         response = self.client.post(
@@ -3268,6 +3262,10 @@ class TestLaunchViews(AuthTestCase):
             publish_status=NimbusExperiment.PublishStatus.IDLE,
             is_rollout=True,
             is_rollout_dirty=False,
+            is_firefox_labs_opt_in=True,
+            firefox_labs_title="test-fx-labs-title",
+            firefox_labs_description="test-fx-labs-description",
+            firefox_labs_group="group",
         )
 
         response = self.client.post(
@@ -3284,6 +3282,10 @@ class TestLaunchViews(AuthTestCase):
             status_next=NimbusExperiment.Status.LIVE,
             publish_status=NimbusExperiment.PublishStatus.REVIEW,
             is_rollout=True,
+            is_firefox_labs_opt_in=True,
+            firefox_labs_title="test-fx-labs-title",
+            firefox_labs_description="test-fx-labs-description",
+            firefox_labs_group="group",
         )
 
         response = self.client.post(
@@ -3307,6 +3309,10 @@ class TestLaunchViews(AuthTestCase):
             status_next=NimbusExperiment.Status.LIVE,
             publish_status=NimbusExperiment.PublishStatus.REVIEW,
             is_rollout=True,
+            is_firefox_labs_opt_in=True,
+            firefox_labs_title="test-fx-labs-title",
+            firefox_labs_description="test-fx-labs-description",
+            firefox_labs_group="group",
         )
 
         cancel_msg = NimbusUIConstants.CancelRequestMessages.UPDATE_ROLLOUT.value
@@ -3331,6 +3337,10 @@ class TestLaunchViews(AuthTestCase):
             status_next=NimbusExperiment.Status.LIVE,
             publish_status=NimbusExperiment.PublishStatus.REVIEW,
             is_rollout=True,
+            is_firefox_labs_opt_in=True,
+            firefox_labs_title="test-fx-labs-title",
+            firefox_labs_description="test-fx-labs-description",
+            firefox_labs_group="group",
         )
 
         response = self.client.post(
@@ -3387,6 +3397,10 @@ class TestAudienceUpdateView(AuthTestCase):
             NimbusExperimentFactory.Lifecycles.LIVE_APPROVE_APPROVE,
             application=NimbusExperiment.Application.DESKTOP,
             is_rollout=True,
+            is_firefox_labs_opt_in=True,
+            firefox_labs_title="test-fx-labs-title",
+            firefox_labs_description="test-fx-labs-description",
+            firefox_labs_group="group",
         )
         experiment.required_experiments.add(required)
         experiment.excluded_experiments.add(excluded)
@@ -3628,6 +3642,10 @@ class TestAudienceUpdateView(AuthTestCase):
             population_percent=5,
             application=NimbusExperiment.Application.DESKTOP,
             channels=[NimbusExperiment.Channel.BETA],
+            is_firefox_labs_opt_in=True,
+            firefox_labs_title="test-fx-labs-title",
+            firefox_labs_description="test-fx-labs-description",
+            firefox_labs_group="group",
         )
 
         response = self.client.post(
@@ -3683,10 +3701,6 @@ class TestAudienceUpdateView(AuthTestCase):
         )
 
     def test_post_updates_overview_risks(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             is_rollout=True,
@@ -3812,11 +3826,7 @@ class TestNewRolloutUIRedirectMixin(AuthTestCase):
     ]
 
     @parameterized.expand(GET_URL_NAMES)
-    def test_get_redirects_rollout_to_new_ui_when_flag_enabled(self, url_name):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_get_redirects_rollout_to_new_ui(self, url_name):
         rollout = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
@@ -3831,11 +3841,7 @@ class TestNewRolloutUIRedirectMixin(AuthTestCase):
         )
 
     @parameterized.expand(GET_URL_NAMES)
-    def test_htmx_get_redirects_rollout_to_new_ui_when_flag_enabled(self, url_name):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_htmx_get_redirects_rollout_to_new_ui(self, url_name):
         rollout = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
@@ -3854,11 +3860,7 @@ class TestNewRolloutUIRedirectMixin(AuthTestCase):
         )
 
     @parameterized.expand(POST_URL_NAMES)
-    def test_htmx_post_redirects_rollout_to_new_ui_when_flag_enabled(self, url_name):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_htmx_post_redirects_rollout_to_new_ui(self, url_name):
         rollout = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
@@ -3877,11 +3879,7 @@ class TestNewRolloutUIRedirectMixin(AuthTestCase):
             reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": rollout.slug}),
         )
 
-    def test_non_htmx_post_redirects_rollout_to_new_ui_when_flag_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_non_htmx_post_redirects_rollout_to_new_ui(self):
         rollout = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
@@ -3899,23 +3897,7 @@ class TestNewRolloutUIRedirectMixin(AuthTestCase):
         )
 
     @parameterized.expand(GET_URL_NAMES)
-    def test_get_does_not_redirect_rollout_when_flag_disabled(self, url_name):
-        rollout = NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.CREATED,
-            owner=self.user,
-            is_rollout=True,
-        )
-
-        response = self.client.get(reverse(url_name, kwargs={"slug": rollout.slug}))
-
-        self.assertEqual(response.status_code, 200)
-
-    @parameterized.expand(GET_URL_NAMES)
-    def test_get_does_not_redirect_experiment_when_flag_enabled(self, url_name):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_get_does_not_redirect_experiment(self, url_name):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
@@ -3927,11 +3909,7 @@ class TestNewRolloutUIRedirectMixin(AuthTestCase):
         self.assertEqual(response.status_code, 200)
 
     @parameterized.expand(GET_URL_NAMES)
-    def test_get_does_not_redirect_firefox_labs_rollout_when_flag_enabled(self, url_name):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_get_does_not_redirect_firefox_labs_rollout(self, url_name):
         labs = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
@@ -5873,11 +5851,7 @@ class TestNimbusExperimentsHomeView(AuthTestCase):
         self.assertIn(owned_exp, draft_or_preview_page)
         self.assertIn(subscribed_exp, draft_or_preview_page)
 
-    def test_rollout_links_use_new_detail_url_when_flag_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_rollout_links_use_new_detail_url(self):
         rollout = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
@@ -5893,30 +5867,7 @@ class TestNimbusExperimentsHomeView(AuthTestCase):
             f'href="{reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug})}"',
         )
 
-    def test_rollout_links_use_legacy_detail_url_when_flag_is_disabled(self):
-        rollout = NimbusExperimentFactory.create_with_lifecycle(
-            NimbusExperimentFactory.Lifecycles.CREATED,
-            owner=self.user,
-            slug="home-rollout",
-            is_rollout=True,
-        )
-
-        response = self.client.get(reverse("nimbus-ui-home"))
-
-        self.assertContains(
-            response,
-            f'href="{reverse("nimbus-ui-detail", kwargs={"slug": rollout.slug})}"',
-        )
-        self.assertNotContains(
-            response,
-            reverse("new-nimbus-ui-rollout-detail", kwargs={"slug": rollout.slug}),
-        )
-
-    def test_labs_links_use_legacy_detail_url_when_flag_is_enabled(self):
-        SiteFlag.objects.create(
-            name=SiteFlagNameChoices.NEW_DELIVERY_MENU.name,
-            value=True,
-        )
+    def test_labs_links_use_legacy_detail_url(self):
         labs = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
             owner=self.user,
