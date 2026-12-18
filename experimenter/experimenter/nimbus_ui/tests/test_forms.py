@@ -3345,6 +3345,32 @@ class TestAudienceForm(RequestFormTestCase):
             ),
         )
 
+    @parameterized.expand(
+        [(application,) for application in NimbusExperiment.Application]
+    )
+    def test_targeting_config_choices_pin_no_targeting_then_sort(self, application):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED, application=application
+        )
+
+        form = AudienceForm(instance=experiment, request=self.request)
+
+        actual_choices = form.fields["targeting_config_slug"].choices
+        expected_remaining_choices = sorted(
+            [
+                (targeting.slug, f"{targeting.name} - {targeting.description}")
+                for targeting in NimbusTargetingConfig.targeting_configs
+                if application.name in targeting.application_choice_names
+                and targeting.slug != NimbusExperiment.TargetingConfig.NO_TARGETING
+            ],
+            key=lambda choice: choice[1].lower(),
+        )
+
+        self.assertEqual(
+            actual_choices[0][0], NimbusExperiment.TargetingConfig.NO_TARGETING
+        )
+        self.assertEqual(actual_choices[1:], expected_remaining_choices)
+
     def test_channels_choices_filtered_by_application(self):
         experiment = NimbusExperimentFactory.create_with_lifecycle(
             NimbusExperimentFactory.Lifecycles.CREATED,
