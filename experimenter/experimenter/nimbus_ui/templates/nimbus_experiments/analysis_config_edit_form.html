@@ -17,13 +17,23 @@
       <div class="col-md-6">
         <label for="id_analysis_start_date" class="form-label">Analysed from</label>
         {{ form.analysis_start_date }}
-        <p class="form-text">Leave empty to analyse from the experiment's own start.</p>
+        {% if experiment.start_date %}
+          <p class="form-text">
+            Leave empty to analyse from the experiment's own start, {{ experiment.start_date|date:"N j, Y" }}.
+          </p>
+        {% else %}
+          <p class="form-text">Leave empty to analyse from the experiment's own start.</p>
+        {% endif %}
         {% for error in form.analysis_start_date.errors %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
       </div>
       <div class="col-md-6">
         <label for="id_analysis_end_date" class="form-label">Analysed to</label>
         {{ form.analysis_end_date }}
-        <p class="form-text">Leave empty to analyse to the experiment's own end.</p>
+        {% if experiment.end_date %}
+          <p class="form-text">Leave empty to analyse to the experiment's own end, {{ experiment.end_date|date:"N j, Y" }}.</p>
+        {% else %}
+          <p class="form-text">Leave empty to analyse to the experiment's own end.</p>
+        {% endif %}
         {% for error in form.analysis_end_date.errors %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
       </div>
     </div>

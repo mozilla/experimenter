@@ -1126,6 +1126,18 @@ class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
                 metric_choices.setdefault(slug, slug)
         self.fields["metrics"].choices = sorted(metric_choices.items())
 
+        # Choosing an outcome checks its metrics, so the list opens that way too.
+        # Otherwise a save that touched nothing reads them as unchecked and drops
+        # the outcome.
+        implied = {
+            metric
+            for outcome in self.instance.outcomes
+            for metric in self.outcome_metrics.get(outcome, [])
+        }
+        self.initial["metrics"] = sorted(
+            (set(self.instance.metrics) | implied) & set(metric_choices)
+        )
+
         application_segments = sorted(
             [
                 (s.slug, s.friendly_name)
@@ -1170,10 +1182,12 @@ class AnalysisConfigForm(MetricsForm):
     # after launch: Highwind reruns on each pass, so a change costs a rerun rather
     # than a relaunch, and none of it reaches the recipe.
     analysis_start_date = forms.DateField(
-        required=False, widget=forms.DateInput(attrs={"type": "date"})
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
     )
     analysis_end_date = forms.DateField(
-        required=False, widget=forms.DateInput(attrs={"type": "date"})
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
     )
 
     class Meta:
@@ -1185,17 +1199,6 @@ class AnalysisConfigForm(MetricsForm):
             "analysis_start_date",
             "analysis_end_date",
         ]
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Empty means the experiment's own dates, so the recorded ones are shown as
-        # the placeholder rather than filled in and saved back as an override.
-        for field, recorded in (
-            ("analysis_start_date", self.instance.start_date),
-            ("analysis_end_date", self.instance.end_date),
-        ):
-            if recorded:
-                self.fields[field].widget.attrs["placeholder"] = recorded.isoformat()
 
     def clean(self):
         cleaned_data = super().clean()

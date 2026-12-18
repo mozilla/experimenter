@@ -9,6 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.html import escape
 from parameterized import parameterized
 from PIL import Image
@@ -7812,6 +7813,14 @@ class TestAnalysisConfigUpdateView(AuthTestCase):
         self.assertContains(response, "Analysed from")
         self.assertContains(response, "Guardrails")
         self.assertContains(response, "Search metrics")
+
+    def test_the_recorded_dates_are_named_until_overridden(self):
+        response = self.client.get(self.url())
+
+        self.assertContains(
+            response,
+            date_format(self.experiment.start_date, "N j, Y"),
+        )
 
     def test_a_save_on_a_live_experiment_needs_no_review(self):
         publish_status = self.experiment.publish_status

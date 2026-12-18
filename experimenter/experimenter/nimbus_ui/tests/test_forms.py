@@ -1037,6 +1037,31 @@ class TestMetricsForm(RequestFormTestCase):
         self.assertEqual(experiment.outcomes, ["search"])
         self.assertEqual(experiment.metrics, ["ad_clicks", "search_count"])
 
+    def test_an_outcomes_metrics_open_checked(self):
+        # Without this, a save that touched nothing reads them as unchecked.
+        experiment = self.experiment(outcomes=["search"], metrics=["uri_count"])
+
+        form = MetricsForm(instance=experiment, request=self.request)
+
+        self.assertEqual(
+            form.initial["metrics"], ["ad_clicks", "search_count", "uri_count"]
+        )
+
+    def test_an_untouched_save_keeps_the_outcome(self):
+        experiment = self.experiment(outcomes=["search"], metrics=[])
+
+        form = MetricsForm(instance=experiment, request=self.request)
+        form = self.form(
+            experiment,
+            outcomes=experiment.outcomes,
+            metrics=form.initial["metrics"],
+            segments=[],
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        self.assertEqual(experiment.outcomes, ["search"])
+
     def test_unchecking_every_metric_an_outcome_covers_drops_the_outcome(self):
         experiment = self.experiment(
             outcomes=["search"], metrics=["ad_clicks", "search_count"]
@@ -6224,16 +6249,6 @@ class TestAnalysisConfigForm(RequestFormTestCase):
 
         self.assertIsNone(experiment.analysis_start_date)
         self.assertEqual(experiment.effective_analysis_start_date, experiment.start_date)
-
-    def test_the_recorded_dates_are_shown_until_overridden(self):
-        experiment = self.experiment()
-
-        form = AnalysisConfigForm(instance=experiment, request=self.request)
-
-        self.assertEqual(
-            form.fields["analysis_start_date"].widget.attrs["placeholder"],
-            experiment.start_date.isoformat(),
-        )
 
     def test_an_analysis_cannot_end_before_it_starts(self):
         form = self.form(
