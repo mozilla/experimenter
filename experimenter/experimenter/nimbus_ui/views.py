@@ -5,7 +5,7 @@ from deepdiff import DeepDiff
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -297,6 +297,19 @@ class NimbusExperimentsListMixin(NimbusExperimentModelMixin):
     paginate_by = settings.EXPERIMENTS_PAGINATE_BY
     known_page_count = None
 
+    def get_queryset(self):
+        return (
+            super()
+            .get_queryset()
+            .annotate(
+                is_subscribed=Exists(
+                    NimbusExperiment.subscribers.through.objects.filter(
+                        nimbusexperiment_id=OuterRef("pk"), user_id=self.request.user.id
+                    )
+                )
+            )
+        )
+
     def get_filterset_kwargs(self, filterset_class):
         kwargs = super().get_filterset_kwargs(filterset_class)
 
@@ -342,12 +355,8 @@ class NimbusExperimentsListMixin(NimbusExperimentModelMixin):
             **{
                 s.value: Count("pk", filter=STATUS_FILTERS[s](self.request))
                 for s in StatusChoices
-                if s != StatusChoices.MY_EXPERIMENTS
             }
         )
-        status_counts[StatusChoices.MY_EXPERIMENTS.value] = queryset.filter(
-            STATUS_FILTERS[StatusChoices.MY_EXPERIMENTS](self.request)
-        ).count()
 
         self.known_page_count = status_counts.get(active_status)
 
