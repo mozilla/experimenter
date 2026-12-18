@@ -5,6 +5,7 @@ import pytest
 from nimbus.models.base_dataclass import BaseExperimentApplications
 from nimbus.pages.browser import AboutConfig
 from nimbus.pages.experimenter.summary import SummaryPage
+from nimbus.pages.rollouts.overview import OverviewSection
 from nimbus.utils import helpers
 
 
@@ -116,7 +117,7 @@ def test_check_telemetry_pref_flip(
     telemetry_event_check,
     trigger_experiment_loader,
     experiment_slug,
-    experiment_url,
+    rollout_url,
     application,
 ):
     about_config = AboutConfig(selenium)
@@ -135,16 +136,20 @@ def test_check_telemetry_pref_flip(
                 "feature_value": '{"value": "test_string_automation"}',
             },
             "is_rollout": True,
+            "firefox_min_version": helpers.ROLLOUT_REENABLE_MIN_VERSION,
         },
     )
+    helpers.create_rollout_phases(experiment_slug)
     about_config.wait_for_pref_flip(
         "nimbus.qa.pref-1", "default", action=trigger_experiment_loader
     )
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.launch_and_approve()
+    rollout = OverviewSection(selenium, rollout_url).open()
+    rollout.transition_to_preview()
+    rollout.request_enrollment()
+    rollout.approve_review()
     kinto_client().approve()
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.wait_for_live_status()
+    rollout.wait_for_live_status()
+    rollout.wait_for_rollout_phase(1)
 
     # Check there was a telemetry event for the enrollment
     control = False
@@ -157,12 +162,10 @@ def test_check_telemetry_pref_flip(
     about_config.wait_for_pref_flip(
         "nimbus.qa.pref-1", "test_string_automation", action=trigger_experiment_loader
     )
-    # unenroll
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.end_and_approve()
+    rollout.request_disable()
+    rollout.approve_review()
     kinto_client().approve()
-    summary = SummaryPage(selenium, experiment_url).open()
-    summary.wait_for_complete_status()
+    rollout.wait_for_disabled_status()
 
     control = False
     timeout = time.time() + 60 * 5

@@ -30,6 +30,13 @@ class RolloutBase(Base):
     _disable_button_locator = (By.ID, "rollout-disable-btn")
     _resume_button_locator = (By.ID, "rollout-resume-btn")
     _next_phase_button_locator = (By.ID, "rollout-next-phase-btn")
+    _rejection_notice_locator = (By.CSS_SELECTOR, '[data-testid="rejection-notice"]')
+    _review_reject_button_locator = (By.ID, "rollout-review-reject-btn")
+    _reject_message_locator = (By.ID, "rollout-reject-message")
+    _review_submit_reject_button_locator = (
+        By.ID,
+        "rollout-review-submit-reject-btn",
+    )
 
     def _click_and_wait_for_refresh(self, locator, action):
         page = self._wait_present(self._page_wait_locator)
@@ -116,6 +123,15 @@ class RolloutBase(Base):
             "review approval",
         )
 
+    def reject_review(self, message=""):
+        self.click_element(self._review_reject_button_locator)
+        if message:
+            self.set_input(self._reject_message_locator, message)
+        return self._click_transition_and_wait_for_refresh(
+            self._review_submit_reject_button_locator,
+            "review rejection",
+        )
+
     def wait_for_live_status(self):
         self.wait_with_refresh_and_assert(
             self._live_badge_locator,
@@ -146,6 +162,13 @@ class RolloutBase(Base):
         self.wait_with_refresh_until_enabled(
             self._resume_button_locator,
             f"{self.PAGE_TITLE}: rollout did not reach disabled status",
+        )
+        return self
+
+    def wait_for_rejected_alert(self):
+        self.wait_with_refresh(
+            self._rejection_notice_locator,
+            f"{self.PAGE_TITLE}: rollout rejection notice did not appear",
         )
         return self
 
