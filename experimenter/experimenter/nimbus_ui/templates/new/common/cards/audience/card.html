@@ -2,7 +2,7 @@
 
 {% block card %}
   <div id="rollout-audience-body"
-       hx-get="{{ experiment.get_new_ui_rollout_detail_url }}"
+       hx-get="{{ experiment.get_new_ui_detail_url }}"
        hx-trigger="rolloutSaved from:body"
        hx-select="#rollout-audience-body"
        hx-swap="outerHTML"

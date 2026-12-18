@@ -2,8 +2,10 @@
 
 {# ── Edit form ── #}
 <div id="rollout-overview-body">
-  {% include sidebar_refresh_template %}
+  {% if sidebar_refresh_template %}
+    {% include sidebar_refresh_template %}
 
+  {% endif %}
   <form id="overview-form"
         hx-post="{% url 'nimbus-ui-new-update-overview' experiment.slug %}"
         hx-target="#rollout-overview-body"
@@ -24,7 +26,9 @@
       </div>
       {# Observations & Problem space #}
       <div>
-        <label for="id_hypothesis" class="small text-body mb-1">Observations &amp; Problem space</label>
+        <label for="id_hypothesis" class="small text-body mb-1">
+          {% block hypothesis_label %}Observations &amp; Problem space{% endblock %}
+        </label>
         {{ form.hypothesis }}
         {% if form.hypothesis.errors %}
           <div class="text-danger small mt-1">{{ form.hypothesis.errors|join:", " }}</div>

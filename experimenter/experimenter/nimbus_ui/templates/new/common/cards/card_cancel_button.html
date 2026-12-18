@@ -2,7 +2,7 @@
         class="btn btn-sm btn-outline-secondary card-action-button{% if icon_only %} d-none{% endif %}"
         {% if icon_only %}data-card-action="cancel" aria-label="Cancel editing {{ card_id }}"{% endif %}
         data-toast-id="{{ NimbusUIConstants.TOAST_EDIT_CANCELLED }}"
-        hx-get="{{ experiment.get_new_ui_rollout_detail_url }}"
+        hx-get="{{ experiment.get_new_ui_detail_url }}"
         hx-select="#rollout-card-{{ card_id }}"
         hx-select-oob="#sidebar-preview-button"
         hx-target="#rollout-card-{{ card_id }}"
