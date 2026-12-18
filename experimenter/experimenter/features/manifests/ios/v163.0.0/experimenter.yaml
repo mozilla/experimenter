@@ -260,6 +260,16 @@ homepage-tracker-blocker-module-feature:
       type: boolean
       description: |
         Whether or not this feature is enabled
+homepage-web-widget-feature:
+  description: |
+    Controls the homepage web widget, a homepage section that renders  web widgets inside a native shell.
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    enabled:
+      type: boolean
+      description: |
+        Whether or not the homepage web widget is shown.
 hosted-summarizer-feature:
   description: |
     This feature enables the hosted summarizer feature.
