@@ -43,6 +43,7 @@ from experimenter.metrics import NimbusMetrics
 from experimenter.metrics.tests import mock_nimbus_metrics
 from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.nimbus_ui.forms import (
+    AnalysisConfigForm,
     ApproveEndEnrollmentForm,
     ApproveEndExperimentForm,
     ApproveUpdateRolloutForm,
@@ -1035,6 +1036,31 @@ class TestMetricsForm(RequestFormTestCase):
 
         self.assertEqual(experiment.outcomes, ["search"])
         self.assertEqual(experiment.metrics, ["ad_clicks", "search_count"])
+
+    def test_an_outcomes_metrics_open_checked(self):
+        # Without this, a save that touched nothing reads them as unchecked.
+        experiment = self.experiment(outcomes=["search"], metrics=["uri_count"])
+
+        form = MetricsForm(instance=experiment, request=self.request)
+
+        self.assertEqual(
+            form.initial["metrics"], ["ad_clicks", "search_count", "uri_count"]
+        )
+
+    def test_an_untouched_save_keeps_the_outcome(self):
+        experiment = self.experiment(outcomes=["search"], metrics=[])
+
+        form = MetricsForm(instance=experiment, request=self.request)
+        form = self.form(
+            experiment,
+            outcomes=experiment.outcomes,
+            metrics=form.initial["metrics"],
+            segments=[],
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        self.assertEqual(experiment.outcomes, ["search"])
 
     def test_unchecking_every_metric_an_outcome_covers_drops_the_outcome(self):
         experiment = self.experiment(
@@ -6157,3 +6183,82 @@ class ResultsEditBranchLeadingImageTests(RequestFormTestCase):
             ).description,
             "Updated control screenshot",
         )
+
+
+@mock_nimbus_metrics
+class TestAnalysisConfigForm(RequestFormTestCase):
+    def setUp(self):
+        super().setUp()
+        NimbusMetrics.clear_cache()
+        self.addCleanup(NimbusMetrics.clear_cache)
+        SiteFlag.objects.create(
+            name=SiteFlagNameChoices.HIGHWIND_ANALYSIS.name, value=True
+        )
+
+    def experiment(self, **kwargs):
+        return NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.LAUNCH_APPROVE_APPROVE,
+            application=NimbusExperiment.Application.DESKTOP,
+            **{"outcomes": [], "metrics": [], "segments": [], **kwargs},
+        )
+
+    def form(self, experiment, **data):
+        return AnalysisConfigForm(data=data, instance=experiment, request=self.request)
+
+    def test_it_saves_on_a_live_experiment_without_a_review(self):
+        experiment = self.experiment()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        publish_status = experiment.publish_status
+
+        form = self.form(
+            experiment,
+            outcomes=["search"],
+            metrics=["uri_count"],
+            segments=[],
+            analysis_start_date="2026-10-08",
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        self.assertEqual(experiment.publish_status, publish_status)
+        self.assertEqual(experiment.analysis_start_date, datetime.date(2026, 10, 8))
+
+    def test_each_save_appears_in_the_changelog(self):
+        experiment = self.experiment()
+        existing = list(experiment.changes.values_list("id", flat=True))
+
+        form = self.form(experiment, outcomes=[], metrics=["uri_count"], segments=[])
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        changelog = experiment.changes.exclude(id__in=existing).get()
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertEqual(
+            changelog.message, "dev@example.com updated the analysis configuration"
+        )
+
+    def test_an_empty_date_leaves_the_experiments_own(self):
+        experiment = self.experiment(
+            analysis_start_date=datetime.date(2026, 10, 8),
+            analysis_end_date=datetime.date(2026, 10, 29),
+        )
+
+        form = self.form(experiment, outcomes=[], metrics=[], segments=[])
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        self.assertIsNone(experiment.analysis_start_date)
+        self.assertEqual(experiment.effective_analysis_start_date, experiment.start_date)
+
+    def test_an_analysis_cannot_end_before_it_starts(self):
+        form = self.form(
+            self.experiment(),
+            outcomes=[],
+            metrics=[],
+            segments=[],
+            analysis_start_date="2026-10-29",
+            analysis_end_date="2026-10-08",
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("analysis_end_date", form.errors)

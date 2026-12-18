@@ -14,6 +14,7 @@ from django.views.generic import DetailView, TemplateView
 from django.views.generic.edit import UpdateView
 from django_filters.views import FilterView
 
+from experimenter.base.models import SiteFlag, SiteFlagNameChoices
 from experimenter.experiments.constants import EXTERNAL_URLS, RISK_QUESTIONS
 from experimenter.experiments.models import (
     NimbusExperiment,
@@ -39,6 +40,7 @@ from experimenter.nimbus_ui.filtersets import (
     StatusChoices,
 )
 from experimenter.nimbus_ui.forms import (
+    AnalysisConfigForm,
     ApproveEndEnrollmentForm,
     ApproveEndExperimentForm,
     ApproveUpdateRolloutForm,
@@ -414,6 +416,19 @@ class QAStatusUpdateView(
             self.request,
             "nimbus_experiments/qa_card.html",
             {"experiment": self.object, "container_only": True, "update_header": True},
+        )
+
+
+class AnalysisConfigUpdateView(NimbusExperimentViewMixin, RequestFormMixin, UpdateView):
+    form_class = AnalysisConfigForm
+    template_name = "nimbus_experiments/analysis_config_edit_form.html"
+
+    def form_valid(self, form):
+        super().form_valid(form)
+        return render(
+            self.request,
+            "nimbus_experiments/analysis_config_card.html",
+            {"experiment": self.object},
         )
 
 
@@ -1000,6 +1015,9 @@ class HighwindResultsView(
         ]
         context["metrics"] = results_manager.get_metrics()
         context["metric_groups"] = results_manager.get_metric_groups()
+        context["highwind_analysis"] = SiteFlag.objects.value(
+            SiteFlagNameChoices.HIGHWIND_ANALYSIS
+        )
         context["notable_metrics"] = results_manager.get_notable_metrics()
         context["branch_leading_screenshot_forms"] = {
             branch.slug: BranchLeadingScreenshotForm(instance=branch.screenshots.first())

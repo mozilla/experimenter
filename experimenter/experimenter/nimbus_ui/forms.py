@@ -1126,6 +1126,18 @@ class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
                 metric_choices.setdefault(slug, slug)
         self.fields["metrics"].choices = sorted(metric_choices.items())
 
+        # Choosing an outcome checks its metrics, so the list opens that way too.
+        # Otherwise a save that touched nothing reads them as unchecked and drops
+        # the outcome.
+        implied = {
+            metric
+            for outcome in self.instance.outcomes
+            for metric in self.outcome_metrics.get(outcome, [])
+        }
+        self.initial["metrics"] = sorted(
+            (set(self.instance.metrics) | implied) & set(metric_choices)
+        )
+
         application_segments = sorted(
             [
                 (s.slug, s.friendly_name)
@@ -1163,6 +1175,43 @@ class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
 
     def get_changelog_message(self):
         return f"{self.request.user} updated metrics"
+
+
+class AnalysisConfigForm(MetricsForm):
+    # The same choices the metrics page makes, plus the days to analyse, editable
+    # after launch: Highwind reruns on each pass, so a change costs a rerun rather
+    # than a relaunch, and none of it reaches the recipe.
+    analysis_start_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+    )
+    analysis_end_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+    )
+
+    class Meta:
+        model = NimbusExperiment
+        fields = [
+            "outcomes",
+            "metrics",
+            "segments",
+            "analysis_start_date",
+            "analysis_end_date",
+        ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start = cleaned_data.get("analysis_start_date")
+        end = cleaned_data.get("analysis_end_date")
+        if start and end and end < start:
+            raise forms.ValidationError(
+                {"analysis_end_date": "The analysis cannot end before it starts."}
+            )
+        return cleaned_data
+
+    def get_changelog_message(self):
+        return f"{self.request.user} updated the analysis configuration"
 
 
 class AudienceForm(NimbusChangeLogFormMixin, forms.ModelForm):

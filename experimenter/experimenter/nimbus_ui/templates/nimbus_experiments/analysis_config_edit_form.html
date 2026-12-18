@@ -1,0 +1,96 @@
+{% load nimbus_extras %}
+
+{% comment %} Editing the configuration, saved without a review {% endcomment %}
+<div id="analysis-config-card"
+     class="px-5 py-4 shadow-sm rounded-4 bg-body border border-1">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <i class="fa-solid fa-sliders text-secondary"></i>
+    <h4 class="mb-0 fs-5">Analysis configuration</h4>
+  </div>
+  <form method="post"
+        data-warn-unsaved
+        hx-post="{% url 'nimbus-ui-update-analysis-config' experiment.slug %}"
+        hx-target="#analysis-config-card"
+        hx-swap="outerHTML">
+    {% csrf_token %}
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label for="id_analysis_start_date" class="form-label">Analysed from</label>
+        {{ form.analysis_start_date }}
+        {% if experiment.start_date %}
+          <p class="form-text">
+            Leave empty to analyse from the experiment's own start, {{ experiment.start_date|date:"N j, Y" }}.
+          </p>
+        {% else %}
+          <p class="form-text">Leave empty to analyse from the experiment's own start.</p>
+        {% endif %}
+        {% for error in form.analysis_start_date.errors %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        <label for="id_analysis_end_date" class="form-label">Analysed to</label>
+        {{ form.analysis_end_date }}
+        {% if experiment.end_date %}
+          <p class="form-text">Leave empty to analyse to the experiment's own end, {{ experiment.end_date|date:"N j, Y" }}.</p>
+        {% else %}
+          <p class="form-text">Leave empty to analyse to the experiment's own end.</p>
+        {% endif %}
+        {% for error in form.analysis_end_date.errors %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+      </div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label for="id_outcomes" class="form-label">Outcomes</label>
+        {{ form.outcomes }}
+      </div>
+      <div class="col-md-6">
+        <label for="id_segments" class="form-label">Segments</label>
+        {{ form.segments }}
+      </div>
+    </div>
+    <hr>
+    <label class="form-label">Guardrails</label>
+    <p class="form-text mb-2">Analysed either way, so they cannot be turned off.</p>
+    <div class="rounded border border-1 p-3 mb-3">
+      {% for metric in form.guardrails %}
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" checked disabled>
+          <label class="form-check-label">{{ metric.friendly_name }}</label>
+        </div>
+      {% empty %}
+        <p class="text-muted mb-0">This application declares no guardrails yet.</p>
+      {% endfor %}
+    </div>
+    <label for="metric-search" class="form-label">Metrics</label>
+    {{ form.outcome_metrics|json_script:"outcome-metrics" }}
+    <input type="search"
+           id="metric-search"
+           class="form-control mb-2"
+           placeholder="Search metrics"
+           autocomplete="off">
+    <div id="metric-list"
+         class="rounded border border-1 p-3 overflow-auto mb-3"
+         style="max-height: 20rem">
+      {% for checkbox in form.metrics %}
+        <div class="form-check"
+             data-metric-name="{{ checkbox.choice_label|lower }}">
+          {{ checkbox.tag }}
+          <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+          {% with outcomes=form.metric_outcomes|dict_get:checkbox.data.value %}
+            {% if outcomes %}<small class="text-muted ms-1">{{ outcomes|join:", " }}</small>{% endif %}
+          {% endwith %}
+        </div>
+      {% empty %}
+        <p class="text-muted mb-0">This application declares no metrics yet.</p>
+      {% endfor %}
+    </div>
+    <div class="d-flex justify-content-end gap-2">
+      <button class="btn btn-outline-secondary"
+              type="button"
+              hx-get="{% url 'nimbus-ui-highwind-results' experiment.slug %}"
+              hx-select="#analysis-config-card"
+              hx-target="#analysis-config-card"
+              hx-swap="outerHTML">Cancel</button>
+      <button class="btn btn-primary" type="submit">Save</button>
+    </div>
+  </form>
+</div>

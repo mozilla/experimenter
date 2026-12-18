@@ -9,6 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.html import escape
 from parameterized import parameterized
 from PIL import Image
@@ -7781,3 +7782,89 @@ class TestGrafanaProxyView(AuthTestCase):
     def test_proxy_returns_404_when_slug_invalid(self):
         response = self.client.get(self._dashboard_url("nonexistent-feature"))
         self.assertEqual(response.status_code, 404)
+
+
+@mock_nimbus_metrics
+class TestAnalysisConfigUpdateView(AuthTestCase):
+    def setUp(self):
+        super().setUp()
+        NimbusMetrics.clear_cache()
+        self.addCleanup(NimbusMetrics.clear_cache)
+        SiteFlag.objects.create(
+            name=SiteFlagNameChoices.HIGHWIND_ANALYSIS.name, value=True
+        )
+        self.experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.LAUNCH_APPROVE_APPROVE,
+            application=NimbusExperiment.Application.DESKTOP,
+            outcomes=[],
+            metrics=[],
+            segments=[],
+        )
+
+    def url(self):
+        return reverse(
+            "nimbus-ui-update-analysis-config", kwargs={"slug": self.experiment.slug}
+        )
+
+    def test_the_card_offers_the_dates_and_the_metrics(self):
+        response = self.client.get(self.url())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Analysed from")
+        self.assertContains(response, "Guardrails")
+        self.assertContains(response, "Search metrics")
+
+    def test_the_recorded_dates_are_named_until_overridden(self):
+        response = self.client.get(self.url())
+
+        self.assertContains(
+            response,
+            date_format(self.experiment.start_date, "N j, Y"),
+        )
+
+    def test_a_save_on_a_live_experiment_needs_no_review(self):
+        publish_status = self.experiment.publish_status
+        existing = list(self.experiment.changes.values_list("id", flat=True))
+
+        response = self.client.post(
+            self.url(),
+            {
+                "outcomes": ["search"],
+                "metrics": ["uri_count"],
+                "segments": [],
+                "analysis_end_date": "2026-11-29",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        experiment = NimbusExperiment.objects.get(slug=self.experiment.slug)
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.publish_status, publish_status)
+        self.assertEqual(experiment.analysis_end_date, datetime.date(2026, 11, 29))
+        self.assertEqual(experiment.outcomes, ["search"])
+        self.assertTrue(experiment.changes.exclude(id__in=existing).exists())
+
+    def test_saving_returns_the_card(self):
+        response = self.client.post(
+            self.url(), {"outcomes": [], "metrics": [], "segments": []}
+        )
+
+        self.assertTemplateUsed(response, "nimbus_experiments/analysis_config_card.html")
+
+    def test_the_results_page_carries_the_card(self):
+        response = self.client.get(
+            reverse("nimbus-ui-highwind-results", kwargs={"slug": self.experiment.slug})
+        )
+
+        self.assertContains(response, "Analysis configuration")
+
+    def test_the_results_page_leaves_it_out_until_the_switch(self):
+        SiteFlag.objects.filter(name=SiteFlagNameChoices.HIGHWIND_ANALYSIS.name).update(
+            value=False
+        )
+
+        response = self.client.get(
+            reverse("nimbus-ui-highwind-results", kwargs={"slug": self.experiment.slug})
+        )
+
+        self.assertNotContains(response, "Analysis configuration")
