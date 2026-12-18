@@ -3095,6 +3095,28 @@ class TestNewRolloutScreenshotDeleteView(AuthTestCase):
         self.assertTemplateUsed(response, "new/rollouts/rollout_features/edit_form.html")
         self.assertEqual(experiment.reference_branch.screenshots.count(), 0)
 
+    def test_post_without_formset_management_data_keeps_screenshot(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            feature_configs=[],
+        )
+        experiment.reference_branch.screenshots.all().delete()
+        screenshot = NimbusBranchScreenshotFactory.create(
+            branch=experiment.reference_branch
+        )
+
+        response = self.client.post(
+            reverse(self.url_name, kwargs={"slug": experiment.slug}),
+            {"screenshot_id": screenshot.id},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "new/rollouts/rollout_features/edit_form.html")
+        self.assertTrue(
+            experiment.reference_branch.screenshots.filter(id=screenshot.id).exists()
+        )
+        self.assertEqual(len(response.context["form"].rollout_screenshots.forms), 1)
+
 
 class TestNewQAUpdateView(NewViewTestMixin, AuthTestCase):
     url_name = "nimbus-ui-new-update-qa"
@@ -4216,6 +4238,21 @@ class TestNewRolloutPhaseCreateView(AuthTestCase):
         phase.refresh_from_db()
         self.assertEqual(phase.population_percent, 10)
 
+    def test_post_without_formset_management_data_adds_nothing(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=True,
+        )
+        NimbusRolloutPhaseFactory.create(experiment=experiment, population_percent=10)
+        response = self.client.post(
+            reverse(self.url_name, kwargs={"slug": experiment.slug}),
+            {},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "new/rollouts/schedule/edit_form.html")
+        self.assertEqual(response.context["form"].rollout_phases.total_form_count(), 1)
+        self.assertEqual(experiment.rollout_phases.count(), 1)
+
 
 class TestNewRolloutPhaseDeleteView(AuthTestCase):
     url_name = "nimbus-ui-new-delete-rollout-phase"
@@ -4367,6 +4404,25 @@ class TestNewRolloutPhaseDeleteView(AuthTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "new/rollouts/schedule/edit_form.html")
         self.assertEqual(response.context["form"].visible_phase_count, 1)
+        self.assertTrue(experiment.rollout_phases.filter(id=phase.id).exists())
+
+    def test_post_without_formset_management_data_keeps_saved_phases(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=True,
+        )
+        phase = NimbusRolloutPhaseFactory.create(
+            experiment=experiment, population_percent=10
+        )
+        response = self.client.post(
+            reverse(self.url_name, kwargs={"slug": experiment.slug}),
+            {"phase_index": "0"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "new/rollouts/schedule/edit_form.html")
+        form = response.context["form"]
+        self.assertFalse(form.rollout_phases.is_bound)
+        self.assertEqual(form.visible_phase_count, 1)
         self.assertTrue(experiment.rollout_phases.filter(id=phase.id).exists())
 
 

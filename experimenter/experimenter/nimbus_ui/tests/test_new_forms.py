@@ -1441,6 +1441,47 @@ class TestRolloutFeaturesForm(RequestFormTestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("rollout_screenshots", form.errors)
 
+    def test_form_without_formset_management_data_is_invalid(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+            feature_configs=[],
+        )
+
+        form = RolloutFeaturesForm(
+            instance=experiment,
+            data={"feature_configs": []},
+            request=self.request,
+        )
+
+        self.assertFalse(form.branch_feature_values.is_bound)
+        self.assertFalse(form.rollout_screenshots.is_bound)
+        self.assertFalse(form.is_valid())
+
+    @parameterized.expand([("",), ("not-a-number",)])
+    def test_form_with_invalid_feature_value_total_forms_is_invalid(self, total_forms):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+            feature_configs=[],
+        )
+
+        form = RolloutFeaturesForm(
+            instance=experiment,
+            data={
+                "feature_configs": [],
+                "branch-feature-value-TOTAL_FORMS": total_forms,
+                "branch-feature-value-INITIAL_FORMS": "0",
+                "rollout-screenshots-TOTAL_FORMS": "0",
+                "rollout-screenshots-INITIAL_FORMS": "0",
+            },
+            request=self.request,
+        )
+
+        self.assertFalse(form.branch_feature_values.is_bound)
+        self.assertTrue(form.rollout_screenshots.is_bound)
+        self.assertFalse(form.is_valid())
+
 
 class TestRolloutScreenshotCreateForm(RequestFormTestCase):
     def test_form_creates_empty_screenshot_and_logs_change(self):
@@ -1513,6 +1554,27 @@ class TestRolloutScreenshotDeleteForm(RequestFormTestCase):
         self.assertEqual(
             experiment.changes.latest("changed_on").message,
             f"{self.user} removed a rollout screenshot",
+        )
+
+    def test_form_without_formset_management_data_keeps_screenshot(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+        )
+        experiment.reference_branch.screenshots.all().delete()
+        screenshot = NimbusBranchScreenshotFactory.create(
+            branch=experiment.reference_branch
+        )
+
+        form = RolloutScreenshotDeleteForm(
+            instance=experiment,
+            data={"screenshot_id": screenshot.id},
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertTrue(
+            experiment.reference_branch.screenshots.filter(id=screenshot.id).exists()
         )
 
 

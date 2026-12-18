@@ -508,6 +508,16 @@ RolloutScreenshotFormSet = inlineformset_factory(
 )
 
 
+def get_formset_total_forms(data, prefix):
+    # A stale page or a double click can post a card without its formset
+    # management data. Return None in that case so callers fall back to an
+    # unbound formset (the saved state) instead of raising a 500.
+    try:
+        return int(data[f"{prefix}-TOTAL_FORMS"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 class OverviewCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
     name = forms.CharField(
         required=True, widget=forms.TextInput(attrs={"class": "form-control"})
@@ -960,12 +970,13 @@ class RolloutFeaturesForm(NimbusChangeLogFormMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         screenshot_formset_args = {
-            "data": self.data or None,
             "instance": self.reference_branch,
             "prefix": "rollout-screenshots",
         }
-        if self.files:
-            screenshot_formset_args["files"] = self.files
+        if get_formset_total_forms(self.data, "rollout-screenshots") is not None:
+            screenshot_formset_args["data"] = self.data
+            if self.files:
+                screenshot_formset_args["files"] = self.files
         self.rollout_screenshots = RolloutScreenshotFormSet(**screenshot_formset_args)
 
         for screenshot_form in self.rollout_screenshots.forms:
@@ -1013,7 +1024,9 @@ class RolloutFeaturesForm(NimbusChangeLogFormMixin, forms.ModelForm):
         data = self.data.copy()
         prefix = "branch-feature-value"
         total_forms_key = f"{prefix}-TOTAL_FORMS"
-        total_forms = int(data[total_forms_key])
+        total_forms = get_formset_total_forms(data, prefix)
+        if total_forms is None:
+            return None
         selected = self._get_selected_feature_config_ids(data)
 
         for index in range(total_forms):
@@ -1923,7 +1936,9 @@ class RolloutScheduleForm(NimbusChangeLogFormMixin, forms.ModelForm):
 
         data = self.data.copy()
         prefix = "rollout_phases"
-        total_forms = int(data[f"{prefix}-TOTAL_FORMS"])
+        total_forms = get_formset_total_forms(data, prefix)
+        if total_forms is None:
+            return None
 
         for index in range(total_forms):
             phase_id = data.get(f"{prefix}-{index}-id")
