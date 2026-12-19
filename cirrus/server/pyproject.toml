@@ -9,7 +9,7 @@ requires-python = ">=3.11,<4"
 dependencies = [
     "ruff>=0.17.0,<0.18",
     "coverage>=7.18.0,<8",
-    "fastapi>=0.165.0,<0.166",
+    "fastapi>=0.168.0,<0.169",
     "uvicorn>=0.55.0,<0.56",
     "pytest>=7.2.2,<8",
     "httpx>=0.29.0,<0.30",
