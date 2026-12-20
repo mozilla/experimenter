@@ -1,0 +1,90 @@
+{% extends "new/common/cards/card_base.html" %}
+
+{% block card %}
+  {% partialdef setting_row %}
+  <div class="col-12 col-md-6 d-flex flex-column">
+    <div class="bg-body-tertiary rounded-3 px-3 py-2 flex-grow-1 d-flex align-items-center justify-content-between gap-3">
+      <span class="small text-secondary">{{ label }}</span>
+      <span class="text-body text-nowrap">
+        {% if value %}
+          <i id="branches-{{ setting_id }}" class="fas fa-check text-success"></i> Yes
+        {% else %}
+          <i id="branches-{{ setting_id }}" class="fas fa-times text-danger"></i> No
+        {% endif %}
+      </span>
+    </div>
+  </div>
+{% endpartialdef %}
+<div class="row g-3"
+     id="rollout-branches-body"
+     hx-get="{% url 'new-nimbus-ui-experiment-detail' experiment.slug %}"
+     hx-trigger="rolloutSaved from:body"
+     hx-select="#rollout-branches-body"
+     hx-swap="outerHTML"
+     hx-sync="closest .rollout-card:abort">
+  {# Experiment settings #}
+  {% with setting_id="warn-schema" label="Warn only on feature schema validation failure" value=experiment.warn_feature_schema %}
+    {% partial setting_row %}
+  {% endwith %}
+  {% with setting_id="equal-ratio" label="Users should be split evenly between all branches" value=experiment.equal_branch_ratio %}
+    {% partial setting_row %}
+  {% endwith %}
+  {% with setting_id="prevent-conflicts" label="Prevent enrollment if users have changed any prefs set by this experiment" value=experiment.prevent_pref_conflicts %}
+    {% partial setting_row %}
+  {% endwith %}
+  {% with setting_id="holdback" label=NimbusUIConstants.HOLDBACK_LABEL value=experiment.is_holdback %}
+    {% partial setting_row %}
+  {% endwith %}
+  {# Features #}
+  <div class="col-12">
+    <div class="bg-body-tertiary rounded-3 px-3 py-2">
+      <div class="small text-secondary mb-1">Features</div>
+      {% for feature_config in experiment.feature_configs.all %}
+        <div id="branches-feature-{{ forloop.counter0 }}" class="text-body">{{ feature_config.name }}</div>
+      {% empty %}
+        <div class="text-body">— Not Set</div>
+      {% endfor %}
+    </div>
+  </div>
+  {# Branches #}
+  {% for branch in experiment.get_sorted_branches %}
+    <div class="col-12">
+      <div id="branches-branch-{{ forloop.counter0 }}"
+           class="bg-body-tertiary rounded-3 px-3 py-3">
+        <div class="d-flex align-items-start justify-content-between gap-3">
+          <div>
+            <span class="fw-semibold text-body">{{ branch.name }}</span>
+            <div class="small text-secondary mt-2 mb-1">Description</div>
+            <div class="text-body" style="overflow-wrap: anywhere">{{ branch.description|default:"— Not Set" }}</div>
+          </div>
+          <div class="small text-secondary text-nowrap">
+            Ratio:
+            <span class="text-body">
+              {% if experiment.equal_branch_ratio %}
+                Equal
+              {% else %}
+                {{ branch.ratio }}
+              {% endif %}
+            </span>
+          </div>
+        </div>
+        {% for feature_value in branch.feature_values.all %}
+          <div class="small text-secondary mt-3">{{ feature_value.feature_config.name }}</div>
+          <div class="bg-body border border-secondary-subtle rounded p-2 mt-1">
+            {% include "new/common/readonly_feature_value.html" with feature_id=feature_value.feature_config.slug json_content=feature_value.value %}
+
+          </div>
+        {% endfor %}
+        <div class="small text-secondary mt-3 mb-1">Screenshots</div>
+        {% include "new/experiments/branches/screenshot_gallery.html" with screenshots=branch.screenshots.all id_prefix="branches-branch-"|add:forloop.counter0 %}
+
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% if hx_swap_oob %}
+  {% include "new/common/audience_overlap_warnings.html" with oob=True %}
+  {% include "new/common/full_targeting_expression.html" with oob=True %}
+
+{% endif %}
+{% endblock %}

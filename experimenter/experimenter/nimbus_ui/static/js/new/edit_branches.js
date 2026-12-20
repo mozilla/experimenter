@@ -17,6 +17,8 @@ import $ from "jquery";
 const BRANCHES_FORM_ID = "branches-form";
 const CONTENT_WITH_SIDEBAR_ID = "content-with-sidebar";
 const ROLLOUT_FEATURES_BODY_ID = "rollout-rollout-features-body";
+const BRANCHES_BODY_ID = "rollout-branches-body";
+const BRANCHES_CONFIG_BODY_ID = "branches-config-body";
 const ROLLOUT_FEATURES_CONFIG_BODY_ID = "rollout-features-config-body";
 const ROLLOUT_AUDIENCE_BODY_ID = "rollout-audience-body";
 const EDIT_BRANCHES_INIT_FLAG = "__nimbusEditBranchesInitialized";
@@ -155,6 +157,8 @@ $(() => {
       if (
         event.detail.target.id === BRANCHES_FORM_ID ||
         event.detail.target.id === ROLLOUT_FEATURES_BODY_ID ||
+        event.detail.target.id === BRANCHES_BODY_ID ||
+        event.detail.target.id === BRANCHES_CONFIG_BODY_ID ||
         event.detail.target.id === ROLLOUT_FEATURES_CONFIG_BODY_ID ||
         event.detail.target.id === ROLLOUT_AUDIENCE_BODY_ID ||
         event.detail.target.id === CONTENT_WITH_SIDEBAR_ID
