@@ -19,6 +19,7 @@ from experimenter.experiments.constants import NimbusConstants
 from experimenter.experiments.models import (
     NimbusAlert,
     NimbusBranchFeatureValue,
+    NimbusBranchScreenshot,
     NimbusExperiment,
     NimbusExperimentBranchThroughExcluded,
     NimbusExperimentBranchThroughRequired,
@@ -49,6 +50,11 @@ from experimenter.nimbus_ui.new.forms import (
     DraftReviewRejectForm,
     DraftReviewRolloutForm,
     DraftToPreviewRolloutForm,
+    ExperimentBranchCreateForm,
+    ExperimentBranchDeleteForm,
+    ExperimentBranchesForm,
+    ExperimentBranchScreenshotCreateForm,
+    ExperimentBranchScreenshotDeleteForm,
     LiveToDisabledReviewApproveRolloutForm,
     LiveToDisabledReviewRejectRolloutForm,
     LiveToDisabledReviewRolloutForm,
@@ -2620,3 +2626,680 @@ class TestRolloutPhaseForm(TestCase):
         for value in ["150", "101", "-1"]:
             form = RolloutPhaseForm(data={"population_percent": value})
             self.assertTrue(form.is_valid(), value)
+
+
+class BranchesPostDataMixin:
+    def branches_post_data(self, experiment, **kwargs):
+        form = ExperimentBranchesForm(instance=experiment)
+        formsets = [form.branches]
+        for branch_form in form.branches:
+            formsets += [
+                branch_form.branch_feature_values,
+                branch_form.screenshot_formset,
+            ]
+
+        fields = list(form)
+        for formset in formsets:
+            fields += list(formset.management_form)
+            for formset_form in formset.forms:
+                fields += list(formset_form)
+
+        data = {}
+        for field in fields:
+            value = field.value()
+            if value is None or value is False or (not value and value != 0):
+                continue
+            data[field.html_name] = "on" if value is True else value
+        return data | kwargs
+
+
+class TestExperimentBranchesForm(BranchesPostDataMixin, RequestFormTestCase):
+    def create_experiment(self, **kwargs):
+        return NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+            is_rollout=False,
+            feature_configs=[],
+            **kwargs,
+        )
+
+    def test_saves_settings_and_logs_change(self):
+        experiment = self.create_experiment()
+
+        form = ExperimentBranchesForm(
+            instance=experiment,
+            data=self.branches_post_data(
+                experiment,
+                warn_feature_schema="on",
+                prevent_pref_conflicts="on",
+                is_holdback="on",
+            ),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+
+        experiment.refresh_from_db()
+        self.assertTrue(experiment.warn_feature_schema)
+        self.assertTrue(experiment.prevent_pref_conflicts)
+        self.assertTrue(experiment.is_holdback)
+        self.assertEqual(
+            experiment.changes.latest("changed_on").message,
+            f"{self.user} updated features and branches",
+        )
+
+    def test_new_branch_can_reuse_the_name_of_a_deleted_branch(self):
+        experiment = self.create_experiment()
+        deleted = experiment.branches.exclude(id=experiment.reference_branch_id).get()
+        deleted.name = "Treatment A"
+        deleted.slug = "treatment-a"
+        deleted.save()
+        data = self.branches_post_data(experiment) | {
+            "branches-1-DELETE": "on",
+            "branches-TOTAL_FORMS": "3",
+            "branches-2-name": "Treatment A",
+            "branches-2-description": "",
+            "branches-2-ratio": "1",
+            "branches-2-feature-value-TOTAL_FORMS": "0",
+            "branches-2-feature-value-INITIAL_FORMS": "0",
+            "branches-2-screenshots-TOTAL_FORMS": "0",
+            "branches-2-screenshots-INITIAL_FORMS": "0",
+        }
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=data, request=self.request
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        self.assertFalse(experiment.branches.filter(id=deleted.id).exists())
+        self.assertEqual(experiment.branches.filter(slug="treatment-a").count(), 1)
+
+    def test_branches_can_swap_names(self):
+        experiment = self.create_experiment()
+        reference = experiment.reference_branch
+        other = experiment.branches.exclude(id=reference.id).get()
+        reference.name, reference.slug = "Alpha", "alpha"
+        reference.save()
+        other.name, other.slug = "Beta", "beta"
+        other.save()
+        data = self.branches_post_data(experiment) | {
+            "branches-0-name": "Beta",
+            "branches-1-name": "Alpha",
+        }
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=data, request=self.request
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        reference.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual((reference.name, reference.slug), ("Beta", "beta"))
+        self.assertEqual((other.name, other.slug), ("Alpha", "alpha"))
+
+    def test_new_branch_cannot_reuse_the_name_of_a_kept_branch(self):
+        experiment = self.create_experiment()
+        kept = experiment.branches.exclude(id=experiment.reference_branch_id).get()
+        kept.name = "Treatment A"
+        kept.slug = "treatment-a"
+        kept.save()
+        data = self.branches_post_data(experiment) | {
+            "branches-TOTAL_FORMS": "3",
+            "branches-2-name": "Treatment A",
+            "branches-2-description": "",
+            "branches-2-ratio": "1",
+            "branches-2-feature-value-TOTAL_FORMS": "0",
+            "branches-2-feature-value-INITIAL_FORMS": "0",
+            "branches-2-screenshots-TOTAL_FORMS": "0",
+            "branches-2-screenshots-INITIAL_FORMS": "0",
+        }
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=data, request=self.request
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(
+            form.errors["branches"][2]["name"],
+            [NimbusUIConstants.ERROR_SLUG_DUPLICATE_BRANCH],
+        )
+
+    def test_selecting_multiple_features_adds_values_to_every_branch(self):
+        experiment = self.create_experiment()
+        feature_a = NimbusFeatureConfigFactory.create(
+            application=NimbusExperiment.Application.DESKTOP, slug="feature-a"
+        )
+        feature_b = NimbusFeatureConfigFactory.create(
+            application=NimbusExperiment.Application.DESKTOP, slug="feature-b"
+        )
+
+        form = ExperimentBranchesForm(
+            instance=experiment,
+            data=self.branches_post_data(
+                experiment, feature_configs=[feature_a.id, feature_b.id]
+            ),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+
+        self.assertEqual(experiment.branches.count(), 2)
+        for branch in experiment.branches.all():
+            self.assertEqual(
+                {fv.feature_config_id for fv in branch.feature_values.all()},
+                {feature_a.id, feature_b.id},
+            )
+
+    def test_removing_a_feature_removes_its_values_from_every_branch(self):
+        feature_a = NimbusFeatureConfigFactory.create(
+            application=NimbusExperiment.Application.DESKTOP, slug="feature-a"
+        )
+        feature_b = NimbusFeatureConfigFactory.create(
+            application=NimbusExperiment.Application.DESKTOP, slug="feature-b"
+        )
+        experiment = self.create_experiment()
+        experiment.feature_configs.set([feature_a, feature_b])
+        for branch in experiment.branches.all():
+            branch.feature_values.all().delete()
+            branch.feature_values.create(feature_config=feature_a, value="{}")
+            branch.feature_values.create(feature_config=feature_b, value="{}")
+
+        form = ExperimentBranchesForm(
+            instance=experiment,
+            data=self.branches_post_data(experiment, feature_configs=[feature_a.id]),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+
+        for branch in experiment.branches.all():
+            self.assertEqual(
+                [fv.feature_config_id for fv in branch.feature_values.all()],
+                [feature_a.id],
+            )
+
+    def test_equal_branch_ratio_resets_ratios(self):
+        experiment = self.create_experiment()
+        experiment.branches.all().update(ratio=5)
+
+        form = ExperimentBranchesForm(
+            instance=experiment,
+            data=self.branches_post_data(experiment, equal_branch_ratio="on"),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+
+        self.assertEqual(set(experiment.branches.values_list("ratio", flat=True)), {1})
+
+    def test_branch_ratio_must_be_a_non_negative_integer(self):
+        for bad_ratio in ("", "abc", "1.5", "-1"):
+            with self.subTest(ratio=bad_ratio):
+                experiment = self.create_experiment(equal_branch_ratio=False)
+                data = self.branches_post_data(experiment)
+                data["branches-1-ratio"] = bad_ratio
+
+                form = ExperimentBranchesForm(
+                    instance=experiment, data=data, request=self.request
+                )
+
+                self.assertFalse(form.is_valid())
+                self.assertIn("ratio", form.errors["branches"][1])
+
+    def test_branch_name_is_required_and_unique(self):
+        experiment = self.create_experiment()
+        data = self.branches_post_data(experiment)
+        data["branches-0-name"] = ""
+        data["branches-1-name"] = experiment.reference_branch.name
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=data, request=self.request
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("branches", form.errors)
+
+    def test_branch_fields_are_saved(self):
+        experiment = self.create_experiment(equal_branch_ratio=False)
+        data = self.branches_post_data(experiment)
+        data |= {
+            "branches-1-name": "Treatment B",
+            "branches-1-description": "new description",
+            "branches-1-ratio": "3",
+        }
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=data, request=self.request
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+
+        branch = experiment.branches.exclude(id=experiment.reference_branch_id).get()
+        self.assertEqual(branch.name, "Treatment B")
+        self.assertEqual(branch.slug, "treatment-b")
+        self.assertEqual(branch.description, "new description")
+        self.assertEqual(branch.ratio, 3)
+
+    def test_adding_feature_creates_feature_values_for_each_branch(self):
+        feature = NimbusFeatureConfigFactory.create(
+            application=NimbusExperiment.Application.DESKTOP
+        )
+        experiment = self.create_experiment()
+        for branch in experiment.branches.all():
+            branch.feature_values.all().delete()
+
+        form = ExperimentBranchesForm(
+            instance=experiment,
+            data=self.branches_post_data(experiment, feature_configs=[feature.id]),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        for branch in experiment.branches.all():
+            self.assertEqual(
+                [fv.feature_config_id for fv in branch.feature_values.all()],
+                [feature.id],
+            )
+
+    def test_adding_feature_creates_feature_values_when_no_branches_are_posted(self):
+        feature = NimbusFeatureConfigFactory.create(
+            application=NimbusExperiment.Application.DESKTOP
+        )
+        experiment = self.create_experiment()
+        for branch in experiment.branches.all():
+            branch.feature_values.all().delete()
+        data = self.branches_post_data(
+            experiment,
+            feature_configs=[feature.id],
+            **{"branches-TOTAL_FORMS": "0", "branches-INITIAL_FORMS": "0"},
+        )
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=data, request=self.request
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        for branch in experiment.branches.all():
+            self.assertEqual(
+                [fv.feature_config_id for fv in branch.feature_values.all()],
+                [feature.id],
+            )
+
+    def test_feature_value_errors_are_reported_per_branch(self):
+        experiment = self.create_experiment()
+        data = self.branches_post_data(experiment) | {
+            "branches-1-feature-value-TOTAL_FORMS": "1",
+            "branches-1-feature-value-INITIAL_FORMS": "1",
+            "branches-1-feature-value-0-id": "999999",
+            "branches-1-feature-value-0-value": "{}",
+        }
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=data, request=self.request
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertTrue(form.branches.forms[1].errors["branch_feature_values"][0])
+
+    def test_screenshot_errors_are_reported_per_branch(self):
+        experiment = self.create_experiment()
+        data = self.branches_post_data(experiment) | {
+            "branches-1-screenshots-TOTAL_FORMS": "1",
+            "branches-1-screenshots-INITIAL_FORMS": "1",
+            "branches-1-screenshots-0-id": "999999",
+        }
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=data, request=self.request
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertTrue(form.branches.forms[1].errors["screenshots"][0])
+
+    def test_preview_feature_values_skips_rows_without_a_feature_config(self):
+        data = {
+            "prefix-TOTAL_FORMS": "1",
+            "prefix-0-feature_config": "",
+            "prefix-0-value": "{}",
+        }
+
+        ExperimentBranchesForm.preview_feature_values(data, "prefix", [])
+
+        self.assertNotIn("prefix-0-DELETE", data)
+        self.assertEqual(data["prefix-TOTAL_FORMS"], "1")
+
+    def test_screenshot_file_inputs_are_preserved_across_previews(self):
+        experiment = self.create_experiment()
+        for branch in experiment.branches.all():
+            branch.screenshots.all().delete()
+            branch.screenshots.create()
+
+        form = ExperimentBranchesForm(instance=experiment)
+
+        for branch_form in form.branches.forms:
+            for screenshot_form in branch_form.screenshot_formset.forms:
+                widget_attrs = screenshot_form.fields["image"].widget.attrs
+                self.assertEqual(widget_attrs["hx-preserve"], "true")
+                self.assertNotIn("hx-post", widget_attrs)
+
+
+class TestExperimentBranchCreateForm(BranchesPostDataMixin, RequestFormTestCase):
+    def create_experiment(self):
+        return NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+            is_rollout=False,
+            feature_configs=[],
+        )
+
+    def test_previews_next_treatment_branch_with_feature_values(self):
+        feature = NimbusFeatureConfigFactory.create(
+            application=NimbusExperiment.Application.DESKTOP
+        )
+        experiment = self.create_experiment()
+        experiment.feature_configs.set([feature])
+        for branch in experiment.branches.all():
+            branch.feature_values.all().delete()
+            branch.feature_values.create(feature_config=feature, value="{}")
+        experiment.branches.exclude(id=experiment.reference_branch_id).update(
+            name="Treatment A", slug="treatment-a"
+        )
+
+        form = ExperimentBranchCreateForm(
+            instance=experiment,
+            data=self.branches_post_data(experiment),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.visible_branch_count, 3)
+        new_form = form.branches.forms[-1]
+        self.assertEqual(new_form["name"].value(), "Treatment B")
+        self.assertIsNone(new_form.instance.pk)
+        self.assertEqual(
+            [
+                fv.instance.feature_config_id
+                for fv in new_form.branch_feature_values.forms
+            ],
+            [feature.id],
+        )
+        self.assertEqual(experiment.branches.count(), 2)
+
+    def test_previewed_branch_is_saved_with_the_card(self):
+        feature = NimbusFeatureConfigFactory.create(
+            application=NimbusExperiment.Application.DESKTOP
+        )
+        experiment = self.create_experiment()
+        experiment.feature_configs.set([feature])
+        for branch in experiment.branches.all():
+            branch.feature_values.all().delete()
+            branch.feature_values.create(feature_config=feature, value="{}")
+        preview = ExperimentBranchCreateForm(
+            instance=experiment,
+            data=self.branches_post_data(experiment),
+            request=self.request,
+        )
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=preview.branches.data, request=self.request
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        new_branch = experiment.branches.get(name="Treatment A")
+        self.assertEqual(
+            [fv.feature_config_id for fv in new_branch.feature_values.all()],
+            [feature.id],
+        )
+
+    def test_first_branch_is_named_control_and_becomes_reference(self):
+        experiment = self.create_experiment()
+        experiment.reference_branch = None
+        experiment.save()
+        experiment.branches.all().delete()
+        preview = ExperimentBranchCreateForm(
+            instance=experiment,
+            data=self.branches_post_data(experiment),
+            request=self.request,
+        )
+        self.assertEqual(preview.branches.forms[0]["name"].value(), "Control")
+
+        form = ExperimentBranchesForm(
+            instance=experiment, data=preview.branches.data, request=self.request
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.reference_branch.name, "Control")
+
+    def test_new_branch_does_not_reuse_the_name_of_a_branch_pending_deletion(self):
+        experiment = self.create_experiment()
+        experiment.branches.exclude(id=experiment.reference_branch_id).update(
+            name="Treatment A", slug="treatment-a"
+        )
+        data = self.branches_post_data(experiment) | {
+            "branches-1-DELETE": "on",
+            "branches-1-name": "",
+        }
+
+        form = ExperimentBranchCreateForm(
+            instance=experiment, data=data, request=self.request
+        )
+
+        self.assertEqual(form.branches.forms[-1]["name"].value(), "Treatment B")
+
+    def test_rejects_more_than_max_branches(self):
+        experiment = self.create_experiment()
+        for i in range(ExperimentBranchCreateForm.MAX_BRANCHES - 2):
+            experiment.branches.create(name=f"Extra {i}", slug=f"extra-{i}")
+
+        form = ExperimentBranchCreateForm(
+            instance=experiment,
+            data=self.branches_post_data(experiment),
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("no more than", form.non_field_errors()[0])
+        self.assertEqual(
+            form.visible_branch_count, ExperimentBranchCreateForm.MAX_BRANCHES
+        )
+
+
+class TestExperimentBranchDeleteForm(BranchesPostDataMixin, RequestFormTestCase):
+    def setUp(self):
+        super().setUp()
+        self.experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+            is_rollout=False,
+            feature_configs=[],
+        )
+
+    def test_previews_branch_deletion_without_saving(self):
+        branch = self.experiment.branches.exclude(
+            id=self.experiment.reference_branch_id
+        ).first()
+
+        form = ExperimentBranchDeleteForm(
+            instance=self.experiment,
+            data=self.branches_post_data(self.experiment, branch_index=1),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.visible_branch_count, 1)
+        self.assertTrue(form.branches.forms[1].is_deleted)
+        self.assertTrue(self.experiment.branches.filter(id=branch.id).exists())
+
+    def test_deleted_branch_is_removed_when_the_card_is_saved(self):
+        branch = self.experiment.branches.exclude(
+            id=self.experiment.reference_branch_id
+        ).first()
+        preview = ExperimentBranchDeleteForm(
+            instance=self.experiment,
+            data=self.branches_post_data(self.experiment, branch_index=1),
+            request=self.request,
+        )
+
+        form = ExperimentBranchesForm(
+            instance=self.experiment,
+            data=preview.branches.data,
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        self.assertFalse(self.experiment.branches.filter(id=branch.id).exists())
+
+    def test_cannot_delete_reference_branch(self):
+        form = ExperimentBranchDeleteForm(
+            instance=self.experiment,
+            data=self.branches_post_data(self.experiment, branch_index=0),
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("branch_index", form.errors)
+
+    def test_cannot_delete_branch_that_does_not_exist(self):
+        form = ExperimentBranchDeleteForm(
+            instance=self.experiment,
+            data=self.branches_post_data(self.experiment, branch_index=5),
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("branch_index", form.errors)
+
+    def test_ignores_invalid_branch_index(self):
+        data = self.branches_post_data(self.experiment, branch_index="invalid")
+
+        form = ExperimentBranchDeleteForm(
+            instance=self.experiment, data=data, request=self.request
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("branch_index", form.errors)
+        self.assertEqual(form.visible_branch_count, 2)
+
+
+class TestExperimentBranchScreenshotForms(BranchesPostDataMixin, RequestFormTestCase):
+    def setUp(self):
+        super().setUp()
+        self.experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+            is_rollout=False,
+            feature_configs=[],
+        )
+        for branch in self.experiment.branches.all():
+            branch.screenshots.all().delete()
+
+    def test_create_previews_extra_screenshot_row_without_saving(self):
+        form = ExperimentBranchScreenshotCreateForm(
+            instance=self.experiment,
+            data=self.branches_post_data(self.experiment, branch_index=1),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(len(form.branches.forms[1].screenshot_formset.forms), 1)
+        self.assertEqual(len(form.branches.forms[0].screenshot_formset.forms), 0)
+        self.assertEqual(
+            NimbusBranchScreenshot.objects.filter(
+                branch__experiment=self.experiment
+            ).count(),
+            0,
+        )
+
+    def test_empty_screenshot_row_is_saved_with_the_card(self):
+        form = ExperimentBranchesForm(
+            instance=self.experiment,
+            data=self.branches_post_data(
+                self.experiment,
+                **{"branches-1-screenshots-TOTAL_FORMS": "1"},
+            ),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+
+        branch = form.branches.forms[1].instance
+        self.assertEqual(branch.screenshots.count(), 1)
+        screenshot = branch.screenshots.get()
+        self.assertFalse(screenshot.image)
+        self.assertEqual(screenshot.description, "")
+
+    def test_create_rejects_unknown_branch_index(self):
+        form = ExperimentBranchScreenshotCreateForm(
+            instance=self.experiment,
+            data=self.branches_post_data(self.experiment, branch_index=99),
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("branch_index", form.errors)
+
+    def test_delete_previews_removal_without_deleting(self):
+        screenshot = NimbusBranchScreenshotFactory.create(
+            branch=self.experiment.reference_branch
+        )
+
+        form = ExperimentBranchScreenshotDeleteForm(
+            instance=self.experiment,
+            data=self.branches_post_data(
+                self.experiment, branch_index=0, screenshot_index=0
+            ),
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertTrue(form.branches.forms[0].screenshot_formset.forms[0].is_deleted)
+        self.assertTrue(
+            self.experiment.reference_branch.screenshots.filter(id=screenshot.id).exists()
+        )
+
+    def test_delete_rejects_unknown_screenshot_index(self):
+        form = ExperimentBranchScreenshotDeleteForm(
+            instance=self.experiment,
+            data=self.branches_post_data(
+                self.experiment, branch_index=0, screenshot_index=5
+            ),
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+
+    def test_create_ignores_invalid_branch_index(self):
+        form = ExperimentBranchScreenshotCreateForm(
+            instance=self.experiment,
+            data=self.branches_post_data(self.experiment, branch_index="invalid"),
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("branch_index", form.errors)
+
+    def test_delete_ignores_invalid_indexes(self):
+        form = ExperimentBranchScreenshotDeleteForm(
+            instance=self.experiment,
+            data=self.branches_post_data(
+                self.experiment, branch_index="invalid", screenshot_index="invalid"
+            ),
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("branch_index", form.errors)

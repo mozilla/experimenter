@@ -743,6 +743,7 @@ Optional - We expect this to <describe impact> on <core metric>.
         "audience": "fa-regular fa-circle-user",
         "analysis": "fa-solid fa-chart-line",
         "rollout-features": "fa-regular fa-lightbulb",
+        "branches": "fa-solid fa-code-branch",
         "qa": "fa-regular fa-clipboard",
     }
 

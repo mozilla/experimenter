@@ -24,6 +24,8 @@ from experimenter.experiments.constants import (
     NimbusConstants,
 )
 from experimenter.experiments.models import (
+    NimbusBranchFeatureValue,
+    NimbusBranchScreenshot,
     NimbusExperiment,
     NimbusRolloutPlanTemplate,
 )
@@ -49,6 +51,7 @@ from experimenter.nimbus_ui.new.forms import (
     SignoffCardForm,
 )
 from experimenter.nimbus_ui.new.views import RolloutSetupProgressMixin
+from experimenter.nimbus_ui.tests.test_new_forms import BranchesPostDataMixin
 from experimenter.openidc.tests.factories import UserFactory
 from experimenter.outcomes import Outcomes
 from experimenter.segments import Segments
@@ -3190,6 +3193,174 @@ class TestNewRolloutScreenshotDeleteView(AuthTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "new/rollouts/rollout_features/edit_form.html")
         self.assertEqual(experiment.reference_branch.screenshots.count(), 0)
+
+
+class BranchesViewTestMixin(BranchesPostDataMixin):
+    def create_experiment(self, **kwargs):
+        return NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+            is_rollout=False,
+            feature_configs=[],
+            **kwargs,
+        )
+
+    def post(self, experiment, data, url_name=None):
+        return self.client.post(
+            reverse(url_name or self.url_name, kwargs={"slug": experiment.slug}), data
+        )
+
+
+class TestNewBranchesUpdateView(BranchesViewTestMixin, AuthTestCase):
+    url_name = "nimbus-ui-new-update-branches"
+
+    def test_get_lists_reference_branch_first(self):
+        experiment = self.create_experiment()
+        reference = experiment.reference_branch
+        treatment = experiment.branches.exclude(id=reference.id).get()
+
+        response = self.client.get(
+            reverse(self.url_name, kwargs={"slug": experiment.slug})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [form.instance for form in response.context["form"].branches],
+            [reference, treatment],
+        )
+
+    def test_post_with_save_persists(self):
+        experiment = self.create_experiment(equal_branch_ratio=False)
+
+        response = self.post(
+            experiment,
+            self.branches_post_data(experiment, warn_feature_schema="on", save="True")
+            | {"branches-1-name": "Treatment Z", "branches-1-ratio": "4"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        experiment.refresh_from_db()
+        self.assertTrue(experiment.warn_feature_schema)
+        branch = experiment.branches.exclude(id=experiment.reference_branch_id).get()
+        self.assertEqual((branch.name, branch.ratio), ("Treatment Z", 4))
+
+    def test_post_without_save_previews_without_persisting(self):
+        feature = NimbusFeatureConfigFactory.create(
+            application=NimbusExperiment.Application.DESKTOP
+        )
+        experiment = self.create_experiment()
+
+        response = self.post(
+            experiment, self.branches_post_data(experiment, feature_configs=[feature.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(experiment.feature_configs.count(), 0)
+        self.assertFalse(
+            NimbusBranchFeatureValue.objects.filter(branch__experiment=experiment)
+        )
+        for branch_form in response.context["form"].branches:
+            self.assertEqual(len(branch_form.branch_feature_values.forms), 1)
+
+    def test_invalid_post_returns_errors_without_persisting(self):
+        experiment = self.create_experiment()
+        original_name = experiment.reference_branch.name
+
+        response = self.post(
+            experiment, self.branches_post_data(experiment, **{"branches-0-name": ""})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["form"].errors["branches"][0]["name"],
+            [NimbusUIConstants.ERROR_NAME_INVALID],
+        )
+        experiment.reference_branch.refresh_from_db()
+        self.assertEqual(experiment.reference_branch.name, original_name)
+
+
+class TestNewBranchCreateView(BranchesViewTestMixin, AuthTestCase):
+    url_name = "nimbus-ui-new-create-branch"
+
+    def test_post_previews_new_branch_without_saving(self):
+        experiment = self.create_experiment()
+
+        response = self.post(experiment, self.branches_post_data(experiment))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(experiment.branches.count(), 2)
+        branch_forms = response.context["form"].branches.forms
+        self.assertEqual(len(branch_forms), 3)
+        self.assertEqual(branch_forms[2]["name"].value(), "Treatment A")
+
+
+class TestNewBranchDeleteView(BranchesViewTestMixin, AuthTestCase):
+    url_name = "nimbus-ui-new-delete-branch"
+
+    def test_post_previews_removal_without_deleting(self):
+        experiment = self.create_experiment()
+
+        response = self.post(
+            experiment, self.branches_post_data(experiment, branch_index=1)
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(experiment.branches.count(), 2)
+        self.assertEqual(response.context["form"].visible_branch_count, 1)
+
+
+class TestNewBranchScreenshotViews(BranchesViewTestMixin, AuthTestCase):
+    def test_create_previews_screenshot_without_saving(self):
+        experiment = self.create_experiment()
+        branch = experiment.branches.exclude(id=experiment.reference_branch_id).get()
+        branch.screenshots.all().delete()
+
+        response = self.post(
+            experiment,
+            self.branches_post_data(experiment, branch_index=1),
+            "nimbus-ui-new-create-branch-screenshot",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        branch_form = response.context["form"].branches.forms[1]
+        self.assertEqual(len(branch_form.screenshot_formset.forms), 1)
+        self.assertEqual(branch.screenshots.count(), 0)
+
+    def test_delete_previews_removal_without_deleting(self):
+        experiment = self.create_experiment()
+        screenshot = NimbusBranchScreenshotFactory.create(
+            branch=experiment.reference_branch
+        )
+
+        response = self.post(
+            experiment,
+            self.branches_post_data(experiment, branch_index=0, screenshot_index=0),
+            "nimbus-ui-new-delete-branch-screenshot",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        branch_form = response.context["form"].branches.forms[0]
+        self.assertTrue(branch_form.screenshot_formset.forms[0].is_deleted)
+        self.assertTrue(NimbusBranchScreenshot.objects.filter(id=screenshot.id).exists())
+
+    def test_save_persists_uploaded_and_deleted_screenshots(self):
+        experiment = self.create_experiment()
+        for branch in experiment.branches.all():
+            branch.screenshots.all().delete()
+        removed = NimbusBranchScreenshotFactory.create(branch=experiment.reference_branch)
+        treatment = experiment.branches.exclude(id=experiment.reference_branch_id).get()
+        treatment.screenshots.create()
+        data = self.branches_post_data(experiment, save="1")
+        data["branches-0-screenshots-0-DELETE"] = "on"
+        data["branches-1-screenshots-0-image"] = SimpleUploadedFile(
+            name="screenshot.png", content=TINY_PNG, content_type="image/png"
+        )
+
+        response = self.post(experiment, data, "nimbus-ui-new-update-branches")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(NimbusBranchScreenshot.objects.filter(id=removed.id).exists())
+        self.assertTrue(treatment.screenshots.get().image)
 
 
 class TestNewQAUpdateView(NewViewTestMixin, AuthTestCase):

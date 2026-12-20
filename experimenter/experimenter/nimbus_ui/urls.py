@@ -20,6 +20,11 @@ from experimenter.nimbus_ui.new.views import (
     NewAddTagView,
     NewAnalysisUpdateView,
     NewAudienceUpdateView,
+    NewBranchCreateView,
+    NewBranchDeleteView,
+    NewBranchesUpdateView,
+    NewBranchScreenshotCreateView,
+    NewBranchScreenshotDeleteView,
     NewCloneView,
     NewDocumentationLinkCreateView,
     NewDocumentationLinkDeleteView,
@@ -483,6 +488,31 @@ urlpatterns = [
         r"^new/(?P<slug>[\w-]+)/update_risks/$",
         NewRisksUpdateView.as_view(),
         name="nimbus-ui-new-update-risks",
+    ),
+    re_path(
+        r"^new/(?P<slug>[\w-]+)/update_branches/$",
+        NewBranchesUpdateView.as_view(),
+        name="nimbus-ui-new-update-branches",
+    ),
+    re_path(
+        r"^new/(?P<slug>[\w-]+)/create_branch/$",
+        NewBranchCreateView.as_view(),
+        name="nimbus-ui-new-create-branch",
+    ),
+    re_path(
+        r"^new/(?P<slug>[\w-]+)/delete_branch/$",
+        NewBranchDeleteView.as_view(),
+        name="nimbus-ui-new-delete-branch",
+    ),
+    re_path(
+        r"^new/(?P<slug>[\w-]+)/create_branch_screenshot/$",
+        NewBranchScreenshotCreateView.as_view(),
+        name="nimbus-ui-new-create-branch-screenshot",
+    ),
+    re_path(
+        r"^new/(?P<slug>[\w-]+)/delete_branch_screenshot/$",
+        NewBranchScreenshotDeleteView.as_view(),
+        name="nimbus-ui-new-delete-branch-screenshot",
     ),
     re_path(
         r"^new/(?P<slug>[\w-]+)/update_rollout_features/$",

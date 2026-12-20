@@ -7,7 +7,8 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.forms import inlineformset_factory
+from django.db.models import Case, When
+from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.http import HttpRequest
 from django.urls import reverse
 from django.utils import timezone
@@ -492,6 +493,11 @@ class NimbusBranchScreenshotForm(forms.ModelForm):
     class Meta:
         model = NimbusBranchScreenshot
         fields = ("image", "description")
+
+
+class ExperimentBranchScreenshotForm(NimbusBranchScreenshotForm):
+    def has_changed(self):
+        return self.instance.pk is None or super().has_changed()
 
 
 RolloutBranchFeatureValueFormSet = inlineformset_factory(
@@ -1167,6 +1173,448 @@ class RolloutScreenshotDeleteForm(RolloutFeaturesForm):
 
     def get_changelog_message(self):
         return f"{self.request.user} removed a rollout screenshot"
+
+
+class OrderedBranchFormSet(BaseInlineFormSet):
+    """
+    Branch FormSet with reference branch first and remaining branches ordered
+    by slug, matching NimbusExperiment.get_sorted_branches
+    """
+
+    def get_queryset(self):
+        return (
+            super()
+            .get_queryset()
+            .order_by(
+                Case(When(id=self.instance.reference_branch_id, then=0), default=1),
+                "slug",
+                "id",
+            )
+        )
+
+    def validate_unique(self):
+        pass
+
+    def clean(self):
+        super().clean()
+        seen = set()
+        for form in self.forms:
+            if self._should_delete_form(form):
+                continue
+            slug = slugify(form.cleaned_data.get("name", ""))
+            if slug and slug in seen:
+                form.add_error("name", NimbusUIConstants.ERROR_SLUG_DUPLICATE_BRANCH)
+            seen.add(slug)
+
+    def save(self, *args, **kwargs):
+        for form in self.initial_forms:
+            if self._should_delete_form(form) or (
+                form.initial.get("slug") != form.instance.slug
+            ):
+                self.model.objects.filter(pk=form.instance.pk).update(
+                    slug=f"tmp-{form.instance.pk}"
+                )
+        return super().save(*args, **kwargs)
+
+
+class ExperimentBranchForm(forms.ModelForm):
+    name = forms.CharField(
+        required=False, widget=forms.TextInput(attrs={"class": "form-control"})
+    )
+    slug = forms.CharField(
+        required=False,
+        widget=forms.widgets.HiddenInput(),
+    )
+    description = forms.CharField(
+        required=False, widget=forms.TextInput(attrs={"class": "form-control"})
+    )
+    ratio = forms.IntegerField(
+        required=False,
+        min_value=0,
+        widget=forms.NumberInput(attrs={"class": "form-control", "min": 0, "step": 1}),
+    )
+
+    class Meta:
+        model = NimbusBranch
+        fields = ("name", "description", "ratio", "slug")
+
+    def clean_ratio(self):
+        ratio = self.cleaned_data["ratio"]
+        if ratio is None and self.add_prefix("ratio") in self.data:
+            raise forms.ValidationError("This field is required.")
+        return ratio
+
+    def __init__(self, *args, prefix=None, **kwargs):
+        super().__init__(*args, prefix=prefix, **kwargs)
+
+        self.NimbusBranchFeatureValueFormSet = inlineformset_factory(
+            NimbusBranch,
+            NimbusBranchFeatureValue,
+            form=RolloutBranchFeatureValueForm,
+            extra=0,
+        )
+        self.branch_feature_values = self.NimbusBranchFeatureValueFormSet(
+            data=self.data or None,
+            instance=self.instance,
+            prefix=f"{prefix}-feature-value",
+        )
+        for feature_value_form in self.branch_feature_values.forms:
+            feature_value_form.is_deleted = bool(feature_value_form["DELETE"].value())
+
+        self.NimbusBranchScreenshotFormSet = inlineformset_factory(
+            NimbusBranch,
+            NimbusBranchScreenshot,
+            form=ExperimentBranchScreenshotForm,
+            extra=0,
+        )
+        self.screenshot_formset = self.NimbusBranchScreenshotFormSet(
+            data=self.data or None,
+            files=self.files or None,
+            instance=self.instance,
+            prefix=f"{prefix}-screenshots",
+        )
+        for screenshot_form in self.screenshot_formset.forms:
+            screenshot_form.is_deleted = bool(screenshot_form["DELETE"].value())
+
+    def has_changed(self):
+        return (
+            super().has_changed()
+            or self.branch_feature_values.has_changed()
+            or self.screenshot_formset.has_changed()
+        )
+
+    @property
+    def errors(self):
+        errors = super().errors
+        feature_value_errors = [
+            feature_value_form.errors
+            for feature_value_form in self.branch_feature_values.forms
+            if not feature_value_form.is_deleted
+        ]
+        if any(feature_value_errors):
+            errors["branch_feature_values"] = feature_value_errors
+        if any(self.screenshot_formset.errors):
+            errors["screenshots"] = self.screenshot_formset.errors
+        return errors
+
+    def is_valid(self):
+        return (
+            super().is_valid()
+            and self.branch_feature_values.is_valid()
+            and self.screenshot_formset.is_valid()
+        )
+
+    def clean_name(self):
+        name = self.cleaned_data["name"]
+        slug = slugify(name)
+        if not slug:
+            raise forms.ValidationError(NimbusUIConstants.ERROR_NAME_INVALID)
+        return name
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if "name" in cleaned_data:
+            cleaned_data["slug"] = slugify(cleaned_data["name"])
+        return cleaned_data
+
+    def validate_unique(self):
+        pass
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        branch = super().save(*args, **kwargs)
+        self.branch_feature_values.save()
+        self.screenshot_formset.save()
+        return branch
+
+
+class ExperimentBranchesForm(NimbusChangeLogFormMixin, forms.ModelForm):
+    MAX_BRANCHES = 20
+
+    feature_configs = FeatureConfigModelChoiceField(
+        required=False,
+        queryset=NimbusFeatureConfig.objects.all(),
+        widget=FeatureConfigMultiSelectWidget(attrs={}),
+    )
+
+    update_on_change_fields = ("feature_configs", "equal_branch_ratio")
+    branch_limit_reached = False
+
+    class Meta:
+        model = NimbusExperiment
+        fields = (
+            "feature_configs",
+            "warn_feature_schema",
+            "equal_branch_ratio",
+            "prevent_pref_conflicts",
+            "is_holdback",
+        )
+        widgets = {
+            field: forms.CheckboxInput(attrs={"class": "form-check-input"})
+            for field in (
+                "warn_feature_schema",
+                "equal_branch_ratio",
+                "prevent_pref_conflicts",
+                "is_holdback",
+            )
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.NimbusBranchFormSet = inlineformset_factory(
+            NimbusExperiment,
+            NimbusBranch,
+            form=ExperimentBranchForm,
+            formset=OrderedBranchFormSet,
+            extra=0,
+        )
+        self.branches = self.NimbusBranchFormSet(
+            data=self.get_branches_data(),
+            files=self.files or None,
+            instance=self.instance,
+        )
+
+        self.visible_branch_count = 0
+        for branch_form in self.branches.forms:
+            branch_form.is_deleted = bool(branch_form["DELETE"].value())
+            if not branch_form.is_deleted:
+                self.visible_branch_count += 1
+
+        self.fields["feature_configs"].queryset = NimbusFeatureConfig.objects.filter(
+            application=self.instance.application
+        ).order_by("slug")
+
+        update_url = reverse(
+            "nimbus-ui-new-update-branches", kwargs={"slug": self.instance.slug}
+        )
+        update_on_change_attrs = {
+            "hx-post": update_url,
+            "hx-trigger": "change",
+            "hx-select": "#branches-config-body",
+            "hx-target": "#branches-config-body",
+            "hx-swap": "outerHTML",
+        }
+        for field in self.update_on_change_fields:
+            self.fields[field].widget.attrs.update(update_on_change_attrs)
+
+        for branch_form in self.branches.forms:
+            for screenshot_form in branch_form.screenshot_formset.forms:
+                screenshot_form.fields["image"].widget.attrs["hx-preserve"] = "true"
+
+    def get_branches_data(self):
+        if not self.is_bound:
+            return None
+
+        data = self.preview_branches(self.data.copy())
+        selected = self.get_selected_feature_config_ids(data)
+        for index in range(int(data.get("branches-TOTAL_FORMS", 0))):
+            self.preview_feature_values(data, f"branches-{index}-feature-value", selected)
+        return data
+
+    def preview_branches(self, data):
+        return data
+
+    @staticmethod
+    def get_index(data, key):
+        try:
+            return int(data.get(key))
+        except (TypeError, ValueError):
+            return None
+
+    def get_selected_feature_config_ids(self, data):
+        selected_values = self.fields["feature_configs"].widget.value_from_datadict(
+            data, self.files, "feature_configs"
+        )
+        return [int(value) for value in selected_values or [] if value]
+
+    @staticmethod
+    def preview_feature_values(data, prefix, selected):
+        total_forms = int(data.get(f"{prefix}-TOTAL_FORMS", 0))
+        present = set()
+        for index in range(total_forms):
+            feature_config_id = data.get(f"{prefix}-{index}-feature_config")
+            if not feature_config_id:
+                continue
+            if int(feature_config_id) in selected:
+                present.add(int(feature_config_id))
+                data.pop(f"{prefix}-{index}-DELETE", None)
+            else:
+                data[f"{prefix}-{index}-DELETE"] = "on"
+
+        for feature_config_id in selected:
+            if feature_config_id not in present:
+                data[f"{prefix}-{total_forms}-feature_config"] = feature_config_id
+                data[f"{prefix}-{total_forms}-value"] = "{}"
+                total_forms += 1
+        data[f"{prefix}-TOTAL_FORMS"] = str(total_forms)
+
+    @property
+    def errors(self):
+        errors = super().errors
+        branch_errors = [
+            branch_form.errors
+            for branch_form in self.branches.forms
+            if not branch_form.is_deleted
+        ]
+        if any(branch_errors):
+            errors["branches"] = branch_errors
+        return errors
+
+    def is_valid(self):
+        return super().is_valid() and self.branches.is_valid()
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        self.branches.save()
+        experiment = super().save(*args, **kwargs)
+
+        if not experiment.reference_branch_id and (
+            first_branch := experiment.branches.order_by("id").first()
+        ):
+            experiment.reference_branch = first_branch
+            experiment.save()
+
+        saved_experiment_feature_configs = set(experiment.feature_configs.all())
+        saved_branch_feature_configs = {
+            feature_value.feature_config
+            for feature_value in NimbusBranchFeatureValue.objects.filter(
+                branch__experiment=experiment
+            )
+        }
+        new_feature_configs = (
+            saved_experiment_feature_configs - saved_branch_feature_configs
+        )
+        deleted_feature_configs = (
+            saved_branch_feature_configs - saved_experiment_feature_configs
+        )
+
+        for branch in experiment.branches.all():
+            branch.feature_values.filter(
+                feature_config__in=deleted_feature_configs
+            ).delete()
+            for feature_config in new_feature_configs:
+                branch.feature_values.create(feature_config=feature_config, value="{}")
+
+        if experiment.equal_branch_ratio:
+            experiment.branches.all().update(ratio=1)
+
+        return experiment
+
+    def get_changelog_message(self):
+        return f"{self.request.user} updated features and branches"
+
+
+class ExperimentBranchCreateForm(ExperimentBranchesForm):
+    def preview_branches(self, data):
+        prefix = "branches"
+        total_forms = int(data.get(f"{prefix}-TOTAL_FORMS", 0))
+        visible = [
+            index
+            for index in range(total_forms)
+            if not data.get(f"{prefix}-{index}-DELETE")
+        ]
+        if len(visible) >= self.MAX_BRANCHES:
+            self.branch_limit_reached = True
+            return data
+
+        if visible:
+            names_used = {data.get(f"{prefix}-{index}-name") for index in visible} | set(
+                self.instance.branches.values_list("name", flat=True)
+            )
+            names_all = [f"Treatment {chr(i)}" for i in range(65, 91)]
+            name = sorted(set(names_all) - names_used)[0]
+        else:
+            name = "Control"
+
+        new_prefix = f"{prefix}-{total_forms}"
+        data[f"{new_prefix}-name"] = name
+        data[f"{new_prefix}-description"] = ""
+        data[f"{new_prefix}-ratio"] = "1"
+        data[f"{new_prefix}-feature-value-TOTAL_FORMS"] = "0"
+        data[f"{new_prefix}-feature-value-INITIAL_FORMS"] = "0"
+        data[f"{new_prefix}-screenshots-TOTAL_FORMS"] = "0"
+        data[f"{new_prefix}-screenshots-INITIAL_FORMS"] = "0"
+        data[f"{prefix}-TOTAL_FORMS"] = str(total_forms + 1)
+        return data
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.branch_limit_reached:
+            raise forms.ValidationError(
+                f"An experiment may have no more than {self.MAX_BRANCHES} branches."
+            )
+        return cleaned_data
+
+
+class ExperimentBranchDeleteForm(ExperimentBranchesForm):
+    branch_index = forms.IntegerField(min_value=0)
+
+    def preview_branches(self, data):
+        index = self.get_index(data, "branch_index")
+        if index is None:
+            return data
+
+        branch_id = data.get(f"branches-{index}-id")
+        if branch_id and int(branch_id) == self.instance.reference_branch_id:
+            return data
+
+        data[f"branches-{index}-DELETE"] = "on"
+        return data
+
+    def clean_branch_index(self):
+        index = self.cleaned_data["branch_index"]
+        if index >= len(self.branches.forms):
+            raise forms.ValidationError("Branch does not exist.")
+        branch = self.branches.forms[index].instance
+        if branch.pk is not None and branch.pk == self.instance.reference_branch_id:
+            raise forms.ValidationError("You cannot delete the reference branch.")
+        return index
+
+
+class ExperimentBranchScreenshotCreateForm(ExperimentBranchesForm):
+    branch_index = forms.IntegerField(min_value=0)
+
+    def preview_branches(self, data):
+        index = self.get_index(data, "branch_index")
+        if index is None:
+            return data
+
+        total_key = f"branches-{index}-screenshots-TOTAL_FORMS"
+        if total_key in data:
+            data[total_key] = str(int(data[total_key]) + 1)
+        return data
+
+    def clean_branch_index(self):
+        index = self.cleaned_data["branch_index"]
+        if index >= len(self.branches.forms) or self.branches.forms[index].is_deleted:
+            raise forms.ValidationError("Branch does not exist.")
+        return index
+
+
+class ExperimentBranchScreenshotDeleteForm(ExperimentBranchesForm):
+    branch_index = forms.IntegerField(min_value=0)
+    screenshot_index = forms.IntegerField(min_value=0)
+
+    def preview_branches(self, data):
+        branch_index = self.get_index(data, "branch_index")
+        screenshot_index = self.get_index(data, "screenshot_index")
+        if branch_index is None or screenshot_index is None:
+            return data
+
+        data[f"branches-{branch_index}-screenshots-{screenshot_index}-DELETE"] = "on"
+        return data
+
+    def clean(self):
+        cleaned_data = super().clean()
+        branch_index = cleaned_data.get("branch_index")
+        screenshot_index = cleaned_data.get("screenshot_index")
+        if branch_index is not None and screenshot_index is not None:
+            if branch_index >= len(self.branches.forms) or screenshot_index >= len(
+                self.branches.forms[branch_index].screenshot_formset.forms
+            ):
+                raise forms.ValidationError("Screenshot does not exist.")
+        return cleaned_data
 
 
 class QAStatusCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
