@@ -349,6 +349,7 @@ KNOWN_UNTRANSLATABLE = {
     "defaultPDFHandler",  # parent blocked; boolean sub-fields mapped above
     "isDefaultHandler",  # parent blocked; boolean sub-fields mapped above
     "localeLanguageCode",  # derived from locale, not recorded separately
+    "sync",  # synced device counts, not recorded in nimbus_targeting_context
     "homePageSettings",  # parent blocked; simple sub-fields mapped above
     # Mobile-only attributes. Those mapped in JEXL_TO_BQ_COLUMN_FENIX /
     # JEXL_TO_BQ_COLUMN_IOS are listed here too so the Desktop validation

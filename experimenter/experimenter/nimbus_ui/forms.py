@@ -16,7 +16,13 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from experimenter.addons import NEWTAB_ADDON, Addons
-from experimenter.base.models import Country, Language, Locale
+from experimenter.base.models import (
+    Country,
+    Language,
+    Locale,
+    SiteFlag,
+    SiteFlagNameChoices,
+)
 from experimenter.experiments.changelog_utils import generate_nimbus_changelog
 from experimenter.experiments.constants import NimbusConstants
 from experimenter.experiments.models import (
@@ -35,6 +41,7 @@ from experimenter.kinto.tasks import (
     nimbus_check_kinto_push_queue_by_collection,
     nimbus_synchronize_preview_experiments_in_kinto,
 )
+from experimenter.metrics import NimbusMetrics
 from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.outcomes import Outcomes
 from experimenter.segments import Segments
@@ -1033,24 +1040,91 @@ class BranchScreenshotDeleteForm(NimbusBranchesForm):
 
 class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
     outcomes = forms.MultipleChoiceField(required=False, widget=MultiSelectWidget())
+    metrics = forms.MultipleChoiceField(
+        required=False, widget=forms.CheckboxSelectMultiple()
+    )
     segments = forms.MultipleChoiceField(required=False, widget=MultiSelectWidget())
 
     class Meta:
         model = NimbusExperiment
         fields = [
             "outcomes",
+            "metrics",
             "segments",
         ]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        application_outcomes = sorted(
-            [
-                (o.slug, o.friendly_name)
-                for o in Outcomes.by_application(self.instance.application)
-            ]
+        # Until the switch to Highwind, the page is Jetstream's: its outcomes, and
+        # nothing about metrics or guardrails.
+        self.highwind_analysis = SiteFlag.objects.value(
+            SiteFlagNameChoices.HIGHWIND_ANALYSIS
         )
-        self.fields["outcomes"].choices = application_outcomes
+        if not self.highwind_analysis:
+            self.guardrails = []
+            self.outcome_metrics = {}
+            self.metric_outcomes = {}
+            del self.fields["metrics"]
+            self.fields["outcomes"].choices = sorted(
+                (outcome.slug, outcome.friendly_name)
+                for outcome in Outcomes.by_application(self.instance.application)
+            )
+            self.fields["segments"].choices = sorted(
+                (segment.slug, segment.friendly_name)
+                for segment in Segments.by_application(self.instance.application)
+            )
+            return
+
+        catalog = NimbusMetrics.by_application(self.instance.application)
+
+        # Always analysed, so they are shown rather than chosen.
+        self.guardrails = [
+            metric for metric in catalog.metrics if metric.slug in set(catalog.guardrails)
+        ]
+        self.outcome_metrics = {
+            outcome.slug: outcome.metrics for outcome in catalog.outcomes
+        }
+        # Which outcomes bring a metric, so the list can say where each came from.
+        self.metric_outcomes = {
+            metric.slug: sorted(
+                outcome
+                for outcome, metrics in self.outcome_metrics.items()
+                if metric.slug in metrics
+            )
+            for metric in catalog.metrics
+        }
+
+        # A nimbus outcome file carries no title of its own, only metrics, so the
+        # name comes from Jetstream's outcome of the same name where there is one.
+        titles = {
+            outcome.slug.lower(): outcome.friendly_name
+            for outcome in Outcomes.by_application(self.instance.application)
+        }
+
+        def outcome_title(slug):
+            return titles.get(slug.lower()) or slug.replace("_", " ").title()
+
+        # An experiment chosen before nimbus/ held its outcome keeps it, rather than
+        # the form rejecting what is already saved.
+        outcome_choices = {
+            outcome.slug: outcome_title(outcome.slug) for outcome in catalog.outcomes
+        }
+        for slug in self.instance.outcomes:
+            outcome_choices.setdefault(slug, outcome_title(slug))
+        self.fields["outcomes"].choices = sorted(outcome_choices.items())
+
+        guardrails = set(catalog.guardrails)
+        metric_choices = {
+            metric.slug: metric.friendly_name
+            for metric in catalog.metrics
+            if metric.slug not in guardrails
+        }
+        # A metric the catalog has since dropped stays checked, rather than being
+        # quietly lost the next time the page is saved.
+        for slug in self.instance.metrics:
+            if slug not in guardrails:
+                metric_choices.setdefault(slug, slug)
+        self.fields["metrics"].choices = sorted(metric_choices.items())
 
         application_segments = sorted(
             [
@@ -1059,6 +1133,33 @@ class MetricsForm(NimbusChangeLogFormMixin, forms.ModelForm):
             ]
         )
         self.fields["segments"].choices = application_segments
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if not self.highwind_analysis:
+            return cleaned_data
+
+        outcomes = cleaned_data.get("outcomes") or []
+        metrics = set(cleaned_data.get("metrics") or [])
+
+        kept = []
+        for outcome in outcomes:
+            brought = [
+                metric
+                for metric in self.outcome_metrics.get(outcome, [])
+                if metric in dict(self.fields["metrics"].choices)
+            ]
+            if outcome not in self.instance.outcomes:
+                # Newly chosen, so it brings its metrics with it.
+                metrics.update(brought)
+                kept.append(outcome)
+            elif not brought or metrics.intersection(brought):
+                kept.append(outcome)
+            # An outcome whose every metric was unchecked is dropped.
+
+        cleaned_data["outcomes"] = kept
+        cleaned_data["metrics"] = sorted(metrics)
+        return cleaned_data
 
     def get_changelog_message(self):
         return f"{self.request.user} updated metrics"

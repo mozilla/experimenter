@@ -48,7 +48,7 @@ jobs:
 
       - name: Install uv
         if: steps.check-paths.outputs.should-run == 'true'
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - uses: ./.github/actions/retry
         if: steps.check-paths.outputs.should-run == 'true'
@@ -84,12 +84,12 @@ jobs:
     name: "iOS Enrollment"
     needs: create-recipe
     if: needs.create-recipe.outputs.should-run == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     env:
       IOS_CHANNEL: developer
-      XCODE_VERSION: "26.5"
-      IOS_VERSION: "26.5"
+      XCODE_VERSION: "27.1"
+      IOS_VERSION: "27.0"
       IOS_SIMULATOR: "iPhone 17"
       IOS_RECIPE_PATH: ${{ github.workspace }}/ios_recipe.json
     steps:
@@ -202,10 +202,7 @@ jobs:
           codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP_PATH"
           echo "IOS_APP_PATH=${APP_PATH}" >> "$GITHUB_ENV"
 
-      - name: Install nimbus-cli
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/mozilla/application-services/main/install-nimbus-cli.sh -o /tmp/install-nimbus-cli.sh
-          sudo bash /tmp/install-nimbus-cli.sh --directory /usr/local/bin
+      - uses: ./.github/actions/install-nimbus-cli
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -213,7 +210,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install test deps
         run: uv sync --project experimenter/tests --no-install-project
@@ -228,11 +225,6 @@ jobs:
         run: |
           xcrun simctl boot "${IOS_SIMULATOR}"
           xcrun simctl bootstatus "${IOS_SIMULATOR}" -b
-          # Launch Simulator.app so there's a real SpringBoard to foreground
-          # the app — without it, simctl-launched apps can be stuck in a
-          # background-ish state where AppDelegate never finishes launching.
-          open -ga Simulator
-          sleep 15
 
       - name: Run iOS enrollment test
         run: make integration_test_nimbus_ios

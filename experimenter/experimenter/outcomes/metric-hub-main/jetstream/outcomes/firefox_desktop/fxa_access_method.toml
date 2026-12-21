@@ -1,6 +1,21 @@
 friendly_name = "FxA Access Method"
 description = "Did they use the Account Icon or Menu to open FxA"
 
+weekly = [
+  "fxa_toolbar_menu_button_users_clicks",
+  "fxa_avatar_menu_clicks",
+]
+
+overall = [
+  "fxa_toolbar_menu_button_users_clicks",
+  "fxa_avatar_menu_clicks",
+]
+
+preenrollment_weekly = [
+  "fxa_toolbar_menu_button_users_clicks",
+  "fxa_avatar_menu_clicks",
+]
+
 [metrics.fxa_toolbar_menu_button_users_clicks]
 select_expression = """(
   SUM(
@@ -14,6 +29,8 @@ description = """
 """
 
 [metrics.fxa_toolbar_menu_button_users_clicks.statistics.linear_model_mean]
+[metrics.fxa_toolbar_menu_button_users_clicks.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 
 [metrics.fxa_avatar_menu_clicks]
@@ -27,7 +44,7 @@ select_expression = """
       ),0)
 """
 data_source = "fxa_avatar_menu_events"
-statistics = { linear_model_mean = {} }
+statistics = { linear_model_mean = { covariate_adjustment = { period = "preenrollment_week" } } }
 
 [data_sources]
 

@@ -1,0 +1,38 @@
+name: "Install nimbus-cli"
+description: "Install nimbus-cli from the application-services build pinned in application-services/application-services.env"
+
+runs:
+  using: composite
+  steps:
+    - name: Install nimbus-cli
+      shell: bash
+      env:
+        RUNNER_OS: ${{ runner.os }}
+        RUNNER_ARCH: ${{ runner.arch }}
+      run: |
+        set -euo pipefail
+
+        . application-services/application-services.env
+
+        case "${RUNNER_OS}-${RUNNER_ARCH}" in
+          Linux-X64) TARGET="x86_64-unknown-linux-musl" ;;
+          macOS-ARM64) TARGET="aarch64-apple-darwin" ;;
+          *)
+            echo "::error::No pinned nimbus-cli artifact for ${RUNNER_OS}-${RUNNER_ARCH}"
+            exit 1
+            ;;
+        esac
+
+        NIMBUS_CLI_DIRECTORY="$(mktemp -d)"
+        NIMBUS_CLI_ZIP="${NIMBUS_CLI_DIRECTORY}/nimbus-cli.zip"
+        NIMBUS_CLI_INDEX="project.application-services.v2.nimbus-cli.${APPLICATION_SERVICES_BUILD_ID}"
+
+        curl --proto '=https' --tlsv1.2 -fsSL \
+          -o "${NIMBUS_CLI_ZIP}" \
+          "https://firefox-ci-tc.services.mozilla.com/api/index/v1/task/${NIMBUS_CLI_INDEX}/artifacts/public/build/nimbus-cli-${TARGET}.zip"
+
+        unzip -o -j "${NIMBUS_CLI_ZIP}" "${TARGET}/release/nimbus-cli" -d "${NIMBUS_CLI_DIRECTORY}"
+        chmod +x "${NIMBUS_CLI_DIRECTORY}/nimbus-cli"
+        rm -- "${NIMBUS_CLI_ZIP}"
+
+        echo "${NIMBUS_CLI_DIRECTORY}" >> "${GITHUB_PATH}"

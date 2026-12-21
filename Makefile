@@ -57,7 +57,6 @@ ENABLE_NEW_DELIVERY_MENU_FLAG = [[ -z $$ENABLE_NEW_DELIVERY_MENU ]] || python ma
 JETSTREAM_CONFIG_URL = https://github.com/mozilla/metric-hub/archive/main.zip
 
 CLI_DIR = experimenter/experimenter/features/manifests/application-services
-CLI_INSTALLER = $(CLI_DIR)/install-nimbus-cli.sh
 NIMBUS_CLI = $(CLI_DIR)/nimbus-cli
 
 help:
@@ -103,8 +102,22 @@ firefox_versions: build_dev
 
 install_nimbus_cli:  ## Install Nimbus client
 	mkdir -p $(CLI_DIR)
-	curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/mozilla/application-services/main/install-nimbus-cli.sh > "$(CLI_INSTALLER)"
-	$(SHELL) $(CLI_INSTALLER) --directory "$(CLI_DIR)"
+	. ./application-services/application-services.env; \
+	ARCH=$$(uname -m); \
+	OS=$$(uname | tr '[:upper:]' '[:lower:]'); \
+	case "$$ARCH-$$OS" in \
+		x86_64-darwin) TARGET=x86_64-apple-darwin ;; \
+		arm64-darwin|aarch64-darwin) TARGET=aarch64-apple-darwin ;; \
+		x86_64-linux) TARGET=x86_64-unknown-linux-gnu ;; \
+		aarch64-linux) TARGET=aarch64-unknown-linux-gnu ;; \
+		*) echo "Unsupported platform: $$ARCH-$$OS" >&2; exit 1 ;; \
+	esac; \
+	curl --proto '=https' --tlsv1.2 -fsSL \
+		-o "$(CLI_DIR)/nimbus-cli.zip" \
+		"https://firefox-ci-tc.services.mozilla.com/api/index/v1/task/project.application-services.v2.nimbus-cli.$${APPLICATION_SERVICES_BUILD_ID}/artifacts/public/build/nimbus-cli-$${TARGET}.zip"; \
+	unzip -qjo "$(CLI_DIR)/nimbus-cli.zip" "$${TARGET}/release/nimbus-cli" -d $(CLI_DIR); \
+	chmod +x $(NIMBUS_CLI); \
+	rm -f "$(CLI_DIR)/nimbus-cli.zip"
 
 addon_versions: build_dev
 	$(COMPOSE_RUN) --no-deps experimenter python manage.py fetch_addon_versions

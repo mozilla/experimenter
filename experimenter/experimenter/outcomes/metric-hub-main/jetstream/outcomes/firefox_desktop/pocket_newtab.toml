@@ -1,13 +1,51 @@
 friendly_name = "Content (formerly known as Pocket) in New Tab"
 description = "Usage and engagement metrics for content in New Tab."
 
+weekly = [
+  "organic_content_clicks",
+  "sponsored_content_clicks",
+  "newtab_searches",
+  "newtab_content_enabled",
+  "newtab_sponsored_content_stories_enabled",
+  "any_organic_content_clicks",
+  "sponsored_content_impressions",
+  "organic_content_impressions",
+  "sponsored_content_ctr",
+]
+
+overall = [
+  "organic_content_clicks",
+  "sponsored_content_clicks",
+  "newtab_searches",
+  "newtab_content_enabled",
+  "newtab_sponsored_content_stories_enabled",
+  "any_organic_content_clicks",
+  "sponsored_content_impressions",
+  "organic_content_impressions",
+  "sponsored_content_ctr",
+]
+
+preenrollment_weekly = [
+  "organic_content_clicks",
+  "sponsored_content_clicks",
+  "newtab_searches",
+  "sponsored_content_impressions",
+  "organic_content_impressions",
+]
+
 [metrics.organic_content_clicks.statistics.linear_model_mean]
+[metrics.organic_content_clicks.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.organic_content_clicks.statistics.deciles]
 
 [metrics.sponsored_content_clicks.statistics.linear_model_mean]
+[metrics.sponsored_content_clicks.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.sponsored_content_clicks.statistics.deciles]
 
 [metrics.newtab_searches.statistics.linear_model_mean]
+[metrics.newtab_searches.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 [metrics.newtab_searches.statistics.deciles]
 
 [metrics.newtab_content_enabled.statistics.binomial]
@@ -17,9 +55,13 @@ description = "Usage and engagement metrics for content in New Tab."
 
 [metrics.sponsored_content_impressions.statistics.sum]
 [metrics.sponsored_content_impressions.statistics.linear_model_mean]
+[metrics.sponsored_content_impressions.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.organic_content_impressions.statistics.sum]
 [metrics.organic_content_impressions.statistics.linear_model_mean]
+[metrics.organic_content_impressions.statistics.linear_model_mean.covariate_adjustment]
+period = "preenrollment_week"
 
 [metrics.sponsored_content_ctr.statistics.population_ratio]
 numerator='sponsored_content_clicks'
