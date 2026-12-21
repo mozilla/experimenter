@@ -343,6 +343,7 @@ KNOWN_UNTRANSLATABLE = {
     "searchEngines",
     "addonsInfo",  # parent blocked; specific sub-fields mapped above
     "isBackgroundTaskMode",
+    "installedWebAppsCount",  # not recorded in nimbus_targeting_context
     "newtabAddonVersion",  # addon version not stored in nimbus_targeting_context
     "defaultProfile",  # background task context only
     "defaultPDFHandler",  # parent blocked; boolean sub-fields mapped above
