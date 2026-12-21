@@ -1,7 +1,9 @@
 {# ── Edit form ── #}
 <div id="rollout-risks-body">
-  {% include sidebar_refresh_template %}
+  {% if sidebar_refresh_template %}
+    {% include sidebar_refresh_template %}
 
+  {% endif %}
   <form id="risks-form"
         hx-post="{% url 'nimbus-ui-new-update-risks' experiment.slug %}"
         hx-target="#rollout-risks-body"

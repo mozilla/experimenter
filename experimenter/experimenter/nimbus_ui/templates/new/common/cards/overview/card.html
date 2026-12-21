@@ -5,7 +5,7 @@
 {% block card %}
   <div class="row g-3"
        id="rollout-overview-body"
-       hx-get="{{ experiment.get_new_ui_rollout_detail_url }}"
+       hx-get="{{ experiment.get_new_ui_detail_url }}"
        hx-trigger="rolloutSaved from:body"
        hx-select="#rollout-overview-body"
        hx-swap="outerHTML"
@@ -22,7 +22,9 @@
     {# Observations & Problem space #}
     <div class="col-12 col-xl-6 order-3">
       <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
-        <div class="small text-secondary mb-1">Observations &amp; Problem space</div>
+        <div class="small text-secondary mb-1">
+          {% block hypothesis_label %}Observations &amp; Problem space{% endblock %}
+        </div>
         <div id="rollout-overview-hypothesis"
              class="text-body"
              style="white-space: pre-wrap">{{ experiment.hypothesis|default:"— Not Set" }}</div>
