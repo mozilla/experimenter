@@ -51,7 +51,6 @@ PRESERVED_TARGETING_KEYS_BY_APPLICATION = {
         "isFxASignedInMozilla",
         "installedWebAppsCount",
         "sync",
-
     },
     Application.FENIX: {
         "current_date",
