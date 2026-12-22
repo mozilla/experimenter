@@ -1575,6 +1575,54 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
         }
         return transitions.get((self.status, self.status_next))
 
+    def experiment_plan_phases(self):
+        status = NimbusUIConstants.RolloutPhaseStatus
+        enrollment_days = self.proposed_enrollment
+        observation_days = max(self.proposed_duration - enrollment_days, 0)
+
+        if self.is_complete or self.is_observation:
+            enrollment_status = status.COMPLETE
+        elif self.is_enrolling:
+            enrollment_status = status.IN_PROGRESS
+        else:
+            enrollment_status = status.NOT_STARTED
+
+        if self.is_complete:
+            observation_status = status.COMPLETE
+        elif self.is_observation:
+            observation_status = status.IN_PROGRESS
+        else:
+            observation_status = status.NOT_STARTED
+
+        enrollment_end_date = (
+            self.actual_enrollment_end_date or self.proposed_enrollment_end_date
+        )
+        if self.end_date:
+            observation_end_date = self.end_date
+        elif enrollment_end_date:
+            observation_end_date = enrollment_end_date + datetime.timedelta(
+                days=observation_days
+            )
+        else:
+            observation_end_date = None
+
+        return [
+            NimbusExperimentPlanPhase(
+                name="Enrollment",
+                planned_days=enrollment_days,
+                card_status=enrollment_status,
+                effective_start_date=self.enrollment_start_date,
+                end_date=enrollment_end_date,
+            ),
+            NimbusExperimentPlanPhase(
+                name="Observation",
+                planned_days=observation_days,
+                card_status=observation_status,
+                effective_start_date=enrollment_end_date,
+                end_date=observation_end_date,
+            ),
+        ]
+
     def annotated_rollout_phases(self):
         phases = list(self.rollout_phases.all())
         current_index = None
@@ -3456,6 +3504,44 @@ class NimbusDocumentationLink(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.link})"
+
+
+@dataclass
+class NimbusExperimentPlanPhase:
+    name: str
+    planned_days: int
+    card_status: str
+    effective_start_date: datetime.date | None
+    end_date: datetime.date | None
+
+    @property
+    def card_status_display(self):
+        return NimbusUIConstants.ROLLOUT_PHASE_STATUS_DISPLAY[self.card_status]
+
+    @property
+    def is_current(self):
+        return self.card_status in NimbusUIConstants.RolloutPhaseStatus.CURRENT
+
+    @property
+    def duration_days(self):
+        if self.effective_start_date and self.end_date:
+            return max(0, (self.end_date - self.effective_start_date).days)
+        return self.planned_days
+
+    @property
+    def duration_display(self):
+        days = self.duration_days
+        return f"{days} day{'' if days == 1 else 's'}"
+
+    @property
+    def days_elapsed(self):
+        if not self.effective_start_date:
+            return 0
+        return max(0, (timezone.now().date() - self.effective_start_date).days)
+
+    @property
+    def days_elapsed_capped(self):
+        return min(self.days_elapsed, self.duration_days)
 
 
 class NimbusRolloutPhase(models.Model):

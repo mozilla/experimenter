@@ -684,6 +684,39 @@ class AnalysisCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
         return f"{self.request.user} updated analysis"
 
 
+class ExperimentPlanCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
+    population_percent = forms.DecimalField(
+        min_value=0,
+        max_value=100,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    total_enrolled_clients = forms.IntegerField(
+        min_value=0,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    proposed_enrollment = forms.IntegerField(
+        min_value=0,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    proposed_duration = forms.IntegerField(
+        min_value=0,
+        max_value=NimbusConstants.MAX_DURATION,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+
+    class Meta:
+        model = NimbusExperiment
+        fields = [
+            "population_percent",
+            "total_enrolled_clients",
+            "proposed_enrollment",
+            "proposed_duration",
+        ]
+
+    def get_changelog_message(self):
+        return f"{self.request.user} updated experiment plan"
+
+
 class AudienceCardForm(NimbusChangeLogFormMixin, forms.ModelForm):
     def get_version_choices():
         return [

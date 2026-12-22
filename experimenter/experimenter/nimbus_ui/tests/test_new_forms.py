@@ -1,5 +1,6 @@
 import datetime
 import json
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -55,6 +56,7 @@ from experimenter.nimbus_ui.new.forms import (
     ExperimentBranchesForm,
     ExperimentBranchScreenshotCreateForm,
     ExperimentBranchScreenshotDeleteForm,
+    ExperimentPlanCardForm,
     LiveToDisabledReviewApproveRolloutForm,
     LiveToDisabledReviewRejectRolloutForm,
     LiveToDisabledReviewRolloutForm,
@@ -640,6 +642,87 @@ class TestRolloutRisksForm(RequestFormTestCase):
         self.assertEqual(
             form.get_changelog_message(), f"{self.request.user} updated rollout risks"
         )
+
+
+class TestExperimentPlanCardForm(RequestFormTestCase):
+    def create_experiment(self, **experiment_kwargs):
+        return NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=False,
+            **experiment_kwargs,
+        )
+
+    def test_saves_enrollment_length_and_clients(self):
+        experiment = self.create_experiment()
+        form = ExperimentPlanCardForm(
+            instance=experiment,
+            data={
+                "proposed_enrollment": "10",
+                "proposed_duration": "30",
+                "population_percent": "12.5",
+                "total_enrolled_clients": "5000",
+            },
+            request=self.request,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        experiment = form.save()
+
+        self.assertEqual(experiment.proposed_enrollment, 10)
+        self.assertEqual(experiment.proposed_duration, 30)
+        self.assertEqual(experiment.population_percent, Decimal("12.5"))
+        self.assertEqual(experiment.total_enrolled_clients, 5000)
+        self.assertEqual(
+            form.get_changelog_message(), f"{self.request.user} updated experiment plan"
+        )
+
+    def test_blank_fields_are_required(self):
+        experiment = self.create_experiment()
+        form = ExperimentPlanCardForm(instance=experiment, data={}, request=self.request)
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(
+            set(form.errors),
+            {
+                "proposed_enrollment",
+                "proposed_duration",
+                "population_percent",
+                "total_enrolled_clients",
+            },
+        )
+
+    def test_negative_days_are_invalid(self):
+        experiment = self.create_experiment()
+        form = ExperimentPlanCardForm(
+            instance=experiment,
+            data={
+                "proposed_enrollment": "-1",
+                "proposed_duration": "-1",
+                "population_percent": "0",
+                "total_enrolled_clients": "0",
+            },
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("proposed_enrollment", form.errors)
+        self.assertIn("proposed_duration", form.errors)
+
+    def test_length_above_max_is_invalid(self):
+        experiment = self.create_experiment()
+        form = ExperimentPlanCardForm(
+            instance=experiment,
+            data={
+                "proposed_enrollment": "7",
+                "proposed_duration": str(NimbusConstants.MAX_DURATION + 1),
+                "population_percent": "0",
+                "total_enrolled_clients": "0",
+            },
+            request=self.request,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("proposed_duration", form.errors)
 
 
 class TestRolloutAudienceForm(RequestFormTestCase):

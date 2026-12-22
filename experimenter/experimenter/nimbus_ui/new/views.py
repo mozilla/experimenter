@@ -41,6 +41,7 @@ from experimenter.nimbus_ui.new.forms import (
     ExperimentBranchesForm,
     ExperimentBranchScreenshotCreateForm,
     ExperimentBranchScreenshotDeleteForm,
+    ExperimentPlanCardForm,
     LiveToDisabledReviewApproveRolloutForm,
     LiveToDisabledReviewRejectRolloutForm,
     LiveToDisabledReviewRolloutForm,
@@ -623,6 +624,12 @@ class NewAnalysisUpdateView(CardMixin, NewCardUpdateView):
         context = super().get_context_data(**kwargs)
         context.update(build_experiment_context(self.object))
         return context
+
+
+class NewExperimentPlanUpdateView(CardMixin, NewCardUpdateView):
+    form_class = ExperimentPlanCardForm
+    display_template = "new/experiments/plan/card.html"
+    template_name = "new/experiments/plan/edit_form.html"
 
 
 class NewAudienceUpdateView(CardMixin, NewCardUpdateView):

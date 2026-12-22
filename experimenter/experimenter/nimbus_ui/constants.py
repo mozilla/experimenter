@@ -736,6 +736,7 @@ Optional - We expect this to <describe impact> on <core metric>.
         "monitoring": "fa-regular fa-chart-bar",
         "population_sizing": "fa-solid fa-user-group",
         "schedule": "fa-regular fa-calendar-days",
+        "plan": "fa-regular fa-calendar-days",
         "preview": "fa-regular fa-eye",
         "overview": "fa-regular fa-file-lines",
         "risks": "fa-regular fa-flag",
