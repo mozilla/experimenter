@@ -9494,3 +9494,103 @@ class TestNimbusExperimentAnalysisConfiguration(TestCase):
 
         self.assertIsNone(experiment.effective_analysis_start_date)
         self.assertIsNone(experiment.effective_analysis_end_date)
+
+
+class TestNimbusExperimentPlanPhases(TestCase):
+    @parameterized.expand(
+        [
+            (
+                NimbusExperimentFactory.Lifecycles.CREATED,
+                NimbusUIConstants.RolloutPhaseStatus.NOT_STARTED,
+                NimbusUIConstants.RolloutPhaseStatus.NOT_STARTED,
+            ),
+            (
+                NimbusExperimentFactory.Lifecycles.LIVE_ENROLLING,
+                NimbusUIConstants.RolloutPhaseStatus.IN_PROGRESS,
+                NimbusUIConstants.RolloutPhaseStatus.NOT_STARTED,
+            ),
+            (
+                NimbusExperimentFactory.Lifecycles.LIVE_PAUSED,
+                NimbusUIConstants.RolloutPhaseStatus.COMPLETE,
+                NimbusUIConstants.RolloutPhaseStatus.IN_PROGRESS,
+            ),
+            (
+                NimbusExperimentFactory.Lifecycles.ENDING_APPROVE_APPROVE,
+                NimbusUIConstants.RolloutPhaseStatus.COMPLETE,
+                NimbusUIConstants.RolloutPhaseStatus.COMPLETE,
+            ),
+        ]
+    )
+    def test_phase_statuses(self, lifecycle, enrollment_status, observation_status):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            lifecycle, is_rollout=False
+        )
+
+        enrollment, observation = experiment.experiment_plan_phases()
+
+        self.assertEqual(enrollment.card_status, enrollment_status)
+        self.assertEqual(observation.card_status, observation_status)
+        self.assertEqual(
+            enrollment.card_status_display,
+            NimbusUIConstants.ROLLOUT_PHASE_STATUS_DISPLAY[enrollment_status],
+        )
+        self.assertEqual(
+            enrollment.is_current,
+            enrollment_status == NimbusUIConstants.RolloutPhaseStatus.IN_PROGRESS,
+        )
+
+    def test_not_started_phases_use_planned_days(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=False,
+            proposed_enrollment=7,
+            proposed_duration=28,
+        )
+
+        enrollment, observation = experiment.experiment_plan_phases()
+
+        self.assertIsNone(enrollment.effective_start_date)
+        self.assertIsNone(enrollment.end_date)
+        self.assertEqual(enrollment.duration_days, 7)
+        self.assertEqual(enrollment.duration_display, "7 days")
+        self.assertEqual(enrollment.days_elapsed, 0)
+        self.assertEqual(observation.duration_days, 21)
+        self.assertEqual(observation.duration_display, "21 days")
+
+    def test_in_progress_phase_elapsed_days_like_rollout_phases(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.LIVE_ENROLLING,
+            is_rollout=False,
+            is_first_run=False,
+            proposed_enrollment=7,
+            proposed_duration=28,
+        )
+        start_date = datetime.date.today() - datetime.timedelta(days=9)
+        experiment._start_date = start_date
+        experiment.save()
+
+        enrollment, observation = experiment.experiment_plan_phases()
+
+        self.assertEqual(enrollment.effective_start_date, start_date)
+        self.assertEqual(enrollment.end_date, start_date + datetime.timedelta(days=7))
+        self.assertEqual(enrollment.duration_days, 7)
+        self.assertEqual(enrollment.days_elapsed, 9)
+        self.assertEqual(enrollment.days_elapsed_capped, 7)
+        self.assertEqual(
+            observation.effective_start_date, start_date + datetime.timedelta(days=7)
+        )
+        self.assertEqual(observation.end_date, start_date + datetime.timedelta(days=28))
+
+    def test_length_shorter_than_enrollment_has_zero_observation_days(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=False,
+            proposed_enrollment=14,
+            proposed_duration=7,
+        )
+
+        enrollment, observation = experiment.experiment_plan_phases()
+
+        self.assertEqual(enrollment.duration_days, 14)
+        self.assertEqual(observation.duration_days, 0)
+        self.assertEqual(observation.duration_display, "0 days")

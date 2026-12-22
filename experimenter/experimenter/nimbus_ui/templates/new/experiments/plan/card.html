@@ -1,0 +1,147 @@
+{% extends "new/common/cards/card_base.html" %}
+
+{% block card %}
+  <div class="d-flex flex-column gap-3"
+       id="rollout-plan-body"
+       hx-get="{{ experiment.get_new_ui_detail_url }}"
+       hx-trigger="rolloutSaved from:body"
+       hx-select="#rollout-plan-body"
+       hx-swap="outerHTML"
+       hx-sync="closest .rollout-card:abort">
+    <table class="table table-borderless align-middle mb-0"
+           style="table-layout: fixed">
+      <thead>
+        <tr class="small">
+          <th class="border-0 text-secondary fw-normal ps-3" style="width: 18%">Phase</th>
+          <th class="border-0 text-secondary fw-normal" style="width: 16%">Status</th>
+          <th class="border-0 text-secondary fw-normal" style="width: 66%">Estimated Duration</th>
+        </tr>
+      </thead>
+      <tbody id="experiment-plan-phases">
+        {% for phase in experiment.experiment_plan_phases %}
+          {% with display=phase.card_status_display %}
+            <tr id="experiment-plan-phase-{{ forloop.counter0 }}"
+                {% if phase.is_current %}style="--bs-table-bg: rgba(var(--bs-{{ display.color }}-rgb), 0.07)"{% endif %}>
+              {# Phase #}
+              <td class="text-body py-3 ps-3 {% if phase.is_current %}fw-bold rounded-start{% else %}fw-semibold{% endif %}">
+                {{ phase.name }}
+              </td>
+              {# Status #}
+              <td class="py-3" id="experiment-plan-phase-{{ forloop.counter0 }}-status">
+                {% include "new/rollouts/schedule/phase_status_badge.html" %}
+
+              </td>
+              {# Progress #}
+              <td class="small py-3 pe-3{% if phase.is_current %} rounded-end{% endif %}">
+                {% if phase.is_current %}
+                  {% if phase.effective_start_date and phase.end_date %}
+                    <div class="d-flex align-items-center gap-1 text-secondary mb-1">
+                      <span>{{ phase.days_elapsed }}/{{ phase.duration_days }} days complete</span>
+                      <span class="mx-1" style="color: var(--bs-border-color);">•</span>
+                      <span>End on {{ phase.end_date|date:"M j, Y" }}</span>
+                    </div>
+                    <div class="progress w-100"
+                         style="height: 6px"
+                         role="progressbar"
+                         aria-label="{{ phase.name }} duration progress">
+                      <div class="progress-bar bg-{{ display.color }}"
+                           style="width: {% widthratio phase.days_elapsed_capped phase.duration_days 100 %}%"></div>
+                    </div>
+                  {% else %}
+                    <div class="d-flex align-items-center gap-1 text-secondary mb-1">
+                      {% if phase.effective_start_date %}
+                        <span>{{ phase.days_elapsed }} day{{ phase.days_elapsed|pluralize }} complete</span>
+                        <span class="mx-1" style="color: var(--bs-border-color);">•</span>
+                        <span>Started on {{ phase.effective_start_date|date:"M j, Y" }}</span>
+                      {% else %}
+                        <span>In progress</span>
+                      {% endif %}
+                    </div>
+                    <div class="progress w-100"
+                         style="height: 6px"
+                         role="progressbar"
+                         aria-label="{{ phase.name }} duration progress">
+                      <div class="progress-bar bg-{{ display.color }}" style="width: 0%"></div>
+                    </div>
+                  {% endif %}
+                {% elif phase.card_status == "complete" %}
+                  <div class="d-flex align-items-center gap-1 text-secondary mb-1">
+                    <span>Completed</span>
+                    {% if phase.effective_start_date and phase.end_date %}
+                      <span class="mx-1" style="color: var(--bs-border-color);">•</span>
+                      <span>{{ phase.effective_start_date|date:"M j" }} - {{ phase.end_date|date:"M j, Y" }}</span>
+                      <span class="mx-1" style="color: var(--bs-border-color);">•</span>
+                      <span>{{ phase.duration_display }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="progress w-100"
+                       style="height: 6px"
+                       role="progressbar"
+                       aria-label="{{ phase.name }} duration progress">
+                    <div class="progress-bar bg-{{ display.color }}" style="width: 100%"></div>
+                  </div>
+                {% else %}
+                  <div class="d-flex align-items-center gap-1 text-secondary mb-1">
+                    <span>Not started</span>
+                    <span class="mx-1" style="color: var(--bs-border-color);">•</span>
+                    <span>{{ phase.duration_display }}</span>
+                  </div>
+                  <div class="progress w-100"
+                       style="height: 6px"
+                       role="progressbar"
+                       aria-label="{{ phase.name }} duration progress">
+                    <div class="progress-bar bg-secondary opacity-25" style="width: 0%"></div>
+                  </div>
+                {% endif %}
+              </td>
+            </tr>
+          {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="row g-3">
+      {# Enrollment period #}
+      <div class="col-12 col-lg-6">
+        <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+          <div class="small text-secondary mb-1">Enrollment period</div>
+          <div id="experiment-plan-enrollment-days" class="text-body">
+            {{ experiment.proposed_enrollment }} day{{ experiment.proposed_enrollment|pluralize }}
+          </div>
+          {% include "new/common/validation_errors.html" with errors=validation_errors.proposed_enrollment %}
+
+        </div>
+      </div>
+      {# Experiment length #}
+      <div class="col-12 col-lg-6">
+        <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+          <div class="small text-secondary mb-1">Experiment length</div>
+          <div id="experiment-plan-duration-days" class="text-body">
+            {{ experiment.proposed_duration }} day{{ experiment.proposed_duration|pluralize }}
+          </div>
+          {% include "new/common/validation_errors.html" with errors=validation_errors.proposed_duration %}
+
+        </div>
+      </div>
+      {# Percent of clients #}
+      <div class="col-12 col-lg-6">
+        <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+          <div class="small text-secondary mb-1">Percent of clients</div>
+          <div id="experiment-plan-population-percent" class="text-body">
+            {{ experiment.population_percent|floatformat:"-2" }}%
+          </div>
+          {% include "new/common/validation_errors.html" with errors=validation_errors.population_percent %}
+
+        </div>
+      </div>
+      {# Expected number of clients #}
+      <div class="col-12 col-lg-6">
+        <div class="bg-body-tertiary rounded-3 px-3 py-2 h-100">
+          <div class="small text-secondary mb-1">Expected number of clients</div>
+          <div id="experiment-plan-total-enrolled-clients" class="text-body">{{ experiment.total_enrolled_clients }}</div>
+          {% include "new/common/validation_errors.html" with errors=validation_errors.total_enrolled_clients %}
+
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

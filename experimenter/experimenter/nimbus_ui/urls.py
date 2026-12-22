@@ -28,6 +28,7 @@ from experimenter.nimbus_ui.new.views import (
     NewCloneView,
     NewDocumentationLinkCreateView,
     NewDocumentationLinkDeleteView,
+    NewExperimentPlanUpdateView,
     NewOverviewUpdateView,
     NewPromoteToExperimentView,
     NewQAUpdateView,
@@ -543,6 +544,11 @@ urlpatterns = [
         r"^new/(?P<slug>[\w-]+)/update_analysis/$",
         NewAnalysisUpdateView.as_view(),
         name="nimbus-ui-new-update-analysis",
+    ),
+    re_path(
+        r"^new/(?P<slug>[\w-]+)/update_plan/$",
+        NewExperimentPlanUpdateView.as_view(),
+        name="nimbus-ui-new-update-plan",
     ),
     re_path(
         r"^new/(?P<slug>[\w-]+)/update_qa/$",

@@ -17,6 +17,7 @@
   <div id="ExperimentSummary" class="d-flex flex-column gap-4">
     {% include "new/common/audience_overlap_warnings.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="overview" title="Overview" show_edit_btn=experiment.is_draft body_template="new/experiments/overview/card.html" %}
+    {% include "new/common/cards/detail_card.html" with card_id="plan" title="Experiment plan" show_edit_btn=experiment.is_draft body_template="new/experiments/plan/card.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="audience" title="Audience" show_edit_btn=experiment.is_draft named_save=True body_template="new/common/cards/audience/card.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="branches" title="Features & Branches" show_edit_btn=experiment.is_draft save_form_id="branches-form" named_save=True body_template="new/experiments/branches/card.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="analysis" title="Analysis" show_edit_btn=experiment.is_draft body_template="new/experiments/analysis/card.html" %}
