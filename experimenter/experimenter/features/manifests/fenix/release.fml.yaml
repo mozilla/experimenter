@@ -31,6 +31,11 @@ features:
         description: If true, this device uses the new semantics. Once set to true this should never be set back to false.
         type: Boolean
         default: false
+      per-device-notice-enabled:
+        description: |
+          If true, the notice explaining per-device Sync choices is shown in Sync settings. Only has an effect when `enabled` is true as well.
+        type: Boolean
+        default: false
   addressbar-focus-mode:
     description: |
       When starting to edit the current URL show the website details in the awesomebar instead of the addressbar.
@@ -357,6 +362,7 @@ features:
         type: GleanServerKnobsConfiguration
         default:
           event_threshold: null
+          flows_enabled: {}
           metrics_enabled: {}
           pings_enabled: {}
       ping-lifetime-max-time:
@@ -1003,8 +1009,7 @@ features:
             trigger-if-all:
             - VPN_READY
             - VPN_AUTH_PROVIDER_GPI
-            exclude-if-any:
-            - ALWAYS
+            enabled: false
           vpn-gpi-usage-reset-upsell:
             title: ip_protection_settings_message_gpi_reset_upsell_title
             text: ip_protection_settings_message_gpi_reset_upsell_message
@@ -1022,8 +1027,7 @@ features:
             - VPN_READY
             - VPN_AUTH_PROVIDER_GPI
             - VPN_RESET_PROMPT_PENDING
-            exclude-if-any:
-            - ALWAYS
+            enabled: false
         string-alias: MessageKey
       notification-config:
         description: Configuration of the notification worker for all notification messages.
@@ -1096,6 +1100,8 @@ features:
           MORE_THAN_24H_SINCE_INSTALLED_OR_UPDATED: days_since_update >= 1
           I_AM_DEFAULT_BROWSER: is_default_browser
           I_AM_NOT_DEFAULT_BROWSER: is_default_browser == false
+          HAS_FIREFOX_DEFAULT_BROWSER: has_firefox_default_browser
+          HAS_NO_FIREFOX_DEFAULT_BROWSER: has_firefox_default_browser == false
           NOTIFICATIONS_ARE_ENABLED: are_notifications_enabled == true
           NOTIFICATIONS_ARE_DISABLED: are_notifications_enabled == false
           MARKETING_NOTIFICATIONS_ARE_ENABLED: are_marketing_notifications_enabled == true
@@ -1109,6 +1115,8 @@ features:
           INACTIVE_5_DAYS: '''app_opened''|eventLastSeen(''Days'', 0) >= 5'
           RECENTLY_PRINTED: '''print_tapped''|eventLastSeen(''Hours'') <= 24'
           SECOND_HOMEPAGE_VIEW: '''home_screen_displayed''|eventSum(''Years'', 4, 0) >= 2'
+          HAS_SEEN_VPN_ONBOARDING: '''vpn.onboarding_shown''|eventSum(''Years'', 4, 0) >= 1'
+          HAS_USED_VPN: '''vpn.enabled_by_user''|eventSum(''Years'', 4, 0) >= 1'
           PERFORMED_A_SEARCH_AGAIN_RECENTLY: '''performed_search''|eventSum(''Years'', 4, 0) >= 2 && ''performed_search''|eventLastSeen(''Minutes'') < 1'
           FXA_CURRENTLY_SIGNED_IN: is_fxa_signed_in == true
           FXA_MORE_THAN_1_DEVICE: fxa_connected_devices > 1
@@ -1123,6 +1131,8 @@ features:
           USER_REGULAR: '''app_opened''|eventCountNonZero(''Days'', 28) >= 14 && ''app_opened''|eventCountNonZero(''Days'', 28) < 21'
           USER_CORE_ACTIVE: '''app_opened''|eventCountNonZero(''Days'', 28) >= 21'
           LAUNCHED_ONCE_THIS_WEEK: '''app_opened''|eventSum(''Days'', 7) == 1'
+          IS_PIN_SEARCH_WIDGET_SUPPORTED: is_pin_search_widget_supported == true
+          SEARCH_WIDGET_IS_INSTALLED: search_widget_is_installed == true
         string-alias: TriggerName
     allow-coenrollment: true
   microsurveys:
@@ -2037,6 +2047,10 @@ objects:
         description: The threshold of events that will be buffered before an events ping is collected and submitted.
         type: Option<Int>
         default: null
+      flows_enabled:
+        description: A map of flow names to booleans representing the state of the 'enabled' flag for that flow.
+        type: Map<String, Boolean>
+        default: {}
       metrics_enabled:
         description: A map of metric base-identifiers to booleans representing the state of the 'enabled' flag for that metric.
         type: Map<String, Boolean>
@@ -2102,6 +2116,11 @@ objects:
           The text on the button. If no text is present, the whole message is clickable.
         type: Option<Text>
         default: null
+      enabled:
+        description: |
+          Indicates if this message is eligible to be shown. Set to `false` to remotely disable a message without having to override its targeting expressions.
+        type: Boolean
+        default: true
       exclude-if-any:
         description: |
           A list of strings corresponding to targeting expressions. The message will not be shown if any of the expressions are `true`.
