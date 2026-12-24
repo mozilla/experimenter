@@ -1,5 +1,7 @@
 {% extends "new/common/cards/card_base.html" %}
 
+{% load nimbus_extras error_helpers %}
+
 {% block card %}
   {% partialdef setting_row %}
   <div class="col-12 col-md-6 d-flex flex-column">
@@ -44,18 +46,25 @@
       {% empty %}
         <div class="text-body">— Not Set</div>
       {% endfor %}
+      {% include "new/common/validation_errors.html" with errors=validation_errors.feature_configs %}
+
     </div>
   </div>
   {# Branches #}
   {% for branch in experiment.get_sorted_branches %}
+    {% get_branch_review_errors validation_errors experiment branch as errors %}
     <div class="col-12">
       <div id="branches-branch-{{ forloop.counter0 }}"
            class="bg-body-tertiary rounded-3 px-3 py-3">
         <div class="d-flex align-items-start justify-content-between gap-3">
           <div>
             <span class="fw-semibold text-body">{{ branch.name }}</span>
+            {% include "new/common/validation_errors.html" with errors=errors.name %}
+
             <div class="small text-secondary mt-2 mb-1">Description</div>
             <div class="text-body" style="overflow-wrap: anywhere">{{ branch.description|default:"— Not Set" }}</div>
+            {% include "new/common/validation_errors.html" with errors=errors.description %}
+
           </div>
           <div class="small text-secondary text-nowrap">
             Ratio:
@@ -66,6 +75,8 @@
                 {{ branch.ratio }}
               {% endif %}
             </span>
+            {% include "new/common/validation_errors.html" with errors=errors.ratio %}
+
           </div>
         </div>
         {% for feature_value in branch.feature_values.all %}
@@ -75,8 +86,11 @@
 
           </div>
         {% endfor %}
+        {% include "new/common/validation_errors.html" with errors=errors.feature_values|flatten_errors %}
+
         <div class="small text-secondary mt-3 mb-1">Screenshots</div>
         {% include "new/experiments/branches/screenshot_gallery.html" with screenshots=branch.screenshots.all id_prefix="branches-branch-"|add:forloop.counter0 %}
+        {% include "new/common/validation_errors.html" with errors=errors.screenshots|flatten_errors %}
 
       </div>
     </div>
