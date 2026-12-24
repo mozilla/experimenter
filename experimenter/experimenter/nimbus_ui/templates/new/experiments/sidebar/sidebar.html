@@ -37,8 +37,12 @@
          id="sidebar-setup"
          data-bs-parent="#accordion-setup">
       <div class="accordion-body pt-0 px-3 pb-3">
-        {% include "new/experiments/sidebar/setup_nav.html" %}
+        {% include "new/common/sidebar/setup_progress.html" %}
 
+        <div class="d-flex flex-column gap-1">
+          {% include "new/experiments/sidebar/setup_nav.html" %}
+
+        </div>
       </div>
     </div>
   </div>

@@ -1,4 +1,6 @@
 {% if hx_swap_oob %}
+  {% include "new/common/sidebar/setup_progress.html" with oob=True %}
   {% include "new/experiments/sidebar/setup_nav.html" with oob=True %}
+  {% include "new/common/setup_issues_modal.html" with oob=True %}
 
 {% endif %}
