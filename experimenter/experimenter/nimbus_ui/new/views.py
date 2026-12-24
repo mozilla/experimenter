@@ -6,7 +6,10 @@ from django.urls import reverse
 from django.views.generic import CreateView, DetailView
 from django.views.generic.edit import UpdateView
 
-from experimenter.experiments.api.v5.serializers import NimbusRolloutReviewSerializer
+from experimenter.experiments.api.v5.serializers import (
+    NimbusReviewSerializer,
+    NimbusRolloutReviewSerializer,
+)
 from experimenter.experiments.constants import (
     EXTERNAL_URLS,
     RISK_QUESTIONS,
@@ -308,19 +311,11 @@ class UpdateRedirectViewMixin:
         return super().post(request, *args, **kwargs)
 
 
-class ExperimentSetupProgressMixin:
-    experiment_sidebar_refresh_template = "new/experiments/sidebar/setup_refresh.html"
-
-    def add_setup_context(self, context):
-        context["sidebar_refresh_template"] = self.experiment_sidebar_refresh_template
-        return context
-
-    def get_context_data(self, **kwargs):
-        return self.add_setup_context(super().get_context_data(**kwargs))
-
-
-class RolloutSetupProgressMixin:
-    sidebar_refresh_template = "new/rollouts/sidebar/setup_refresh.html"
+class SetupProgressMixin:
+    sidebar_refresh_template = None
+    review_serializer_class = NimbusReviewSerializer
+    card_fields = None
+    raw_error_fields = ("documentation_links",)
 
     def drop_documentation_link_title_errors(self, field_errors):
         # The title select has no blank option so a just-added link always errors
@@ -342,24 +337,8 @@ class RolloutSetupProgressMixin:
             field_errors.pop("documentation_links")
         return field_errors
 
-    def split_branch_screenshot_errors(self, field_errors):
-        branch_errors = field_errors.get("reference_branch")
-        if not isinstance(branch_errors, dict) or "screenshots" not in branch_errors:
-            return field_errors
-
-        branch_errors = dict(branch_errors)
-        screenshots = branch_errors.pop("screenshots")
-        if isinstance(screenshots, dict):
-            has_screenshot_errors = any(screenshots.values())
-        else:
-            has_screenshot_errors = any(screenshots)
-        if has_screenshot_errors:
-            field_errors["reference_branch_screenshots"] = screenshots
-        if branch_errors:
-            field_errors["reference_branch"] = branch_errors
-        else:
-            field_errors.pop("reference_branch")
-        return field_errors
+    def clean_field_errors(self, review_errors):
+        return self.drop_documentation_link_title_errors(review_errors)
 
     def get_context_data(self, **kwargs):
         return self.add_setup_context(super().get_context_data(**kwargs))
@@ -367,15 +346,12 @@ class RolloutSetupProgressMixin:
     def add_setup_context(self, context):
         context["sidebar_refresh_template"] = self.sidebar_refresh_template
         review_errors = self.object.get_invalid_fields_errors(
-            serializer_class=NimbusRolloutReviewSerializer
+            serializer_class=self.review_serializer_class
         )
-        context["has_rollout_review_errors"] = self.object.is_rollout and bool(
-            review_errors
-        )
-        field_errors = self.split_branch_screenshot_errors(
-            self.drop_documentation_link_title_errors(review_errors)
-        )
-        cards = NimbusUIConstants.ROLLOUT_CARD_FIELDS
+        has_review_errors = bool(review_errors)
+        field_errors = self.clean_field_errors(review_errors)
+        cards = self.card_fields
+        flatten_messages = self.review_serializer_class.flatten_messages
 
         routing = {
             key: (card_id, card["section"], label)
@@ -395,9 +371,7 @@ class RolloutSetupProgressMixin:
             group = groups.setdefault(
                 card_id, {"card_id": card_id, "section": section, "fields": {}}
             )
-            group["fields"].setdefault(label, []).extend(
-                NimbusRolloutReviewSerializer.flatten_messages(messages)
-            )
+            group["fields"].setdefault(label, []).extend(flatten_messages(messages))
         for group in groups.values():
             group["fields"] = [
                 {"label": label, "messages": messages}
@@ -407,16 +381,9 @@ class RolloutSetupProgressMixin:
         if None in groups:
             issues.append(groups[None])
 
-        raw_error_fields = (
-            "reference_branch",
-            "reference_branch_screenshots",
-            "documentation_links",
-        )
         context["validation_errors"] = {
             field: (
-                messages
-                if field in raw_error_fields
-                else NimbusRolloutReviewSerializer.flatten_messages(messages)
+                messages if field in self.raw_error_fields else flatten_messages(messages)
             )
             for field, messages in field_errors.items()
         }
@@ -437,15 +404,10 @@ class RolloutSetupProgressMixin:
             ]
             for card_id, card in cards.items()
         }
-        phase_errors_by_id, unplaced_phase_errors = self.split_row_errors(
-            field_errors.get("rollout_phases"), self.object.rollout_phases.all()
-        )
-        context["rollout_phase_errors"] = phase_errors_by_id
-        if unplaced_phase_errors:
-            context["validation_errors"]["rollout_phases"] = unplaced_phase_errors
-        else:
-            context["validation_errors"].pop("rollout_phases", None)
         context.update(self.readonly_card_errors(field_errors))
+        return self.add_delivery_setup_context(context, field_errors, has_review_errors)
+
+    def add_delivery_setup_context(self, context, field_errors, has_review_errors):
         return context
 
     def split_row_errors(self, errors, rows):
@@ -455,7 +417,7 @@ class RolloutSetupProgressMixin:
         errors_by_id = {}
         unplaced = []
         for index, row_errors in items:
-            messages = NimbusRolloutReviewSerializer.flatten_messages(row_errors)
+            messages = self.review_serializer_class.flatten_messages(row_errors)
             if isinstance(index, int) and 0 <= index < len(rows):
                 errors_by_id[rows[index].id] = messages
             else:
@@ -468,14 +430,79 @@ class RolloutSetupProgressMixin:
             self.object.documentation_links.all(),
         )
         return {
-            "feature_value_errors": NimbusRolloutReviewSerializer.flatten_messages(
-                field_errors.get("reference_branch") or []
-            ),
-            "screenshot_errors": NimbusRolloutReviewSerializer.flatten_messages(
-                field_errors.get("reference_branch_screenshots") or []
-            ),
             "documentation_link_errors": unplaced_link_errors,
             "documentation_link_errors_by_id": link_errors_by_id,
+        }
+
+
+class ExperimentSetupProgressMixin(SetupProgressMixin):
+    sidebar_refresh_template = "new/experiments/sidebar/setup_refresh.html"
+    card_fields = NimbusUIConstants.EXPERIMENT_CARD_FIELDS
+    raw_error_fields = (
+        "documentation_links",
+        "reference_branch",
+        "treatment_branches",
+    )
+
+
+class RolloutSetupProgressMixin(SetupProgressMixin):
+    sidebar_refresh_template = "new/rollouts/sidebar/setup_refresh.html"
+    review_serializer_class = NimbusRolloutReviewSerializer
+    card_fields = NimbusUIConstants.ROLLOUT_CARD_FIELDS
+    raw_error_fields = (
+        "reference_branch",
+        "reference_branch_screenshots",
+        "documentation_links",
+    )
+
+    def split_branch_screenshot_errors(self, field_errors):
+        branch_errors = field_errors.get("reference_branch")
+        if not isinstance(branch_errors, dict) or "screenshots" not in branch_errors:
+            return field_errors
+
+        branch_errors = dict(branch_errors)
+        screenshots = branch_errors.pop("screenshots")
+        if isinstance(screenshots, dict):
+            has_screenshot_errors = any(screenshots.values())
+        else:
+            has_screenshot_errors = any(screenshots)
+        if has_screenshot_errors:
+            field_errors["reference_branch_screenshots"] = screenshots
+        if branch_errors:
+            field_errors["reference_branch"] = branch_errors
+        else:
+            field_errors.pop("reference_branch")
+        return field_errors
+
+    def clean_field_errors(self, review_errors):
+        return self.split_branch_screenshot_errors(
+            super().clean_field_errors(review_errors)
+        )
+
+    def add_delivery_setup_context(self, context, field_errors, has_review_errors):
+        context["has_rollout_review_errors"] = (
+            self.object.is_rollout and has_review_errors
+        )
+        phase_errors_by_id, unplaced_phase_errors = self.split_row_errors(
+            field_errors.get("rollout_phases"), self.object.rollout_phases.all()
+        )
+        context["rollout_phase_errors"] = phase_errors_by_id
+        if unplaced_phase_errors:
+            context["validation_errors"]["rollout_phases"] = unplaced_phase_errors
+        else:
+            context["validation_errors"].pop("rollout_phases", None)
+        return context
+
+    def readonly_card_errors(self, field_errors):
+        flatten_messages = self.review_serializer_class.flatten_messages
+        return {
+            **super().readonly_card_errors(field_errors),
+            "feature_value_errors": flatten_messages(
+                field_errors.get("reference_branch") or []
+            ),
+            "screenshot_errors": flatten_messages(
+                field_errors.get("reference_branch_screenshots") or []
+            ),
         }
 
 
@@ -581,11 +608,29 @@ class CardUpdateMixin:
 
 
 class DeliverySetupProgressMixin(RolloutSetupProgressMixin, ExperimentSetupProgressMixin):
-    def add_setup_context(self, context):
+    def get_setup_progress_mixin(self):
         if self.object.is_rollout:
-            return RolloutSetupProgressMixin.add_setup_context(self, context)
+            return RolloutSetupProgressMixin
+        return ExperimentSetupProgressMixin
 
-        return ExperimentSetupProgressMixin.add_setup_context(self, context)
+    def add_setup_context(self, context):
+        mixin = self.get_setup_progress_mixin()
+        self.sidebar_refresh_template = mixin.sidebar_refresh_template
+        self.review_serializer_class = mixin.review_serializer_class
+        self.card_fields = mixin.card_fields
+        self.raw_error_fields = mixin.raw_error_fields
+        return super().add_setup_context(context)
+
+    def clean_field_errors(self, review_errors):
+        return self.get_setup_progress_mixin().clean_field_errors(self, review_errors)
+
+    def add_delivery_setup_context(self, context, field_errors, has_review_errors):
+        return self.get_setup_progress_mixin().add_delivery_setup_context(
+            self, context, field_errors, has_review_errors
+        )
+
+    def readonly_card_errors(self, field_errors):
+        return self.get_setup_progress_mixin().readonly_card_errors(self, field_errors)
 
 
 class NewCardUpdateView(

@@ -732,6 +732,70 @@ Optional - We expect this to <describe impact> on <core metric>.
         },
     }
 
+    EXPERIMENT_CARD_FIELDS = {
+        "overview": {
+            "section": "Overview",
+            "rows": (
+                ("Name", ("name",)),
+                ("Hypothesis", ("hypothesis",)),
+                ("Public Description", ("public_description",)),
+                ("Important Links", ("documentation_links",)),
+                ("Subscribers", ()),
+            ),
+        },
+        "plan": {
+            "section": "Experiment plan",
+            "rows": (
+                ("Population Percent", ("population_percent",)),
+                ("Expected Enrolled Clients", ("total_enrolled_clients",)),
+                ("Enrollment Period", ("proposed_enrollment",)),
+                ("Experiment Duration", ("proposed_duration",)),
+            ),
+        },
+        "audience": {
+            "section": "Audience",
+            "rows": (
+                ("Channel", ("channel", "channels")),
+                ("Min Version", ("firefox_min_version",)),
+                ("Max Version", ("firefox_max_version",)),
+                ("New Tab Addon Minimum Version", ("newtab_addon_min_version",)),
+                (
+                    "Locales & Languages",
+                    ("locales", "exclude_locales", "languages", "exclude_languages"),
+                ),
+                ("Countries", ("countries", "exclude_countries")),
+                ("Advanced Targeting", ("targeting_config_slug",)),
+                ("Targeting Expression", ("targeting",)),
+                ("Required Experiments", ("required_experiments_branches",)),
+                ("Excluded Experiments", ("excluded_experiments_branches",)),
+                ("Sticky Enrollment", ("is_sticky",)),
+                ("Localized Experiment", ("is_localized", "localizations")),
+            ),
+        },
+        "branches": {
+            "section": "Features & Branches",
+            "rows": (
+                ("Features", ("feature_configs",)),
+                ("Control Branch", ("reference_branch",)),
+                ("Treatment Branches", ("treatment_branches",)),
+                ("Warn On Schema Failure", ("warn_feature_schema",)),
+                ("Equal Branch Ratio", ("equal_branch_ratio",)),
+                ("Prevent Pref Conflicts", ("prevent_pref_conflicts",)),
+                ("Holdback", ("is_holdback",)),
+            ),
+        },
+        "analysis": {
+            "section": "Analysis",
+            "rows": (
+                ("Outcomes", ("outcomes",)),
+                ("Segments", ("segments",)),
+            ),
+        },
+        "signoff": ROLLOUT_CARD_FIELDS["signoff"],
+        "risks": ROLLOUT_CARD_FIELDS["risks"],
+        "qa": ROLLOUT_CARD_FIELDS["qa"],
+    }
+
     CARD_ICONS = {
         "monitoring": "fa-regular fa-chart-bar",
         "population_sizing": "fa-solid fa-user-group",
