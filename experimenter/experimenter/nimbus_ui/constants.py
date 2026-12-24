@@ -608,6 +608,17 @@ Optional - We expect this to <describe impact> on <core metric>.
         "This rollout uses features that prevent it from being launched to preview. "
         "We highly recommend QAing this rollout on stage first."
     )
+    EXPERIMENT_PREVIEW_MESSAGE = (
+        "This experiment is in Preview mode and is live for testing now. It can "
+        "take up to an hour before clients receive the preview."
+    )
+    EXPERIMENT_ARCHIVED_TOOLTIP = (
+        "This experiment is archived. Unarchive it before previewing."
+    )
+    EXPERIMENT_PREVIEW_UNSUPPORTED_TOOLTIP = (
+        "This experiment uses features that prevent it from being launched to "
+        "preview. We highly recommend QAing this experiment on stage first."
+    )
     ROLLOUT_LIVE_MESSAGE = (
         "This rollout is live. You can advance to the next phase to adjust its "
         "population sizing, or disable it."
