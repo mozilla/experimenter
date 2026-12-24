@@ -36,6 +36,11 @@ from experimenter.nimbus_ui.new.forms import (
     DraftReviewRejectForm,
     DraftReviewRolloutForm,
     DraftToPreviewRolloutForm,
+    ExperimentBranchCreateForm,
+    ExperimentBranchDeleteForm,
+    ExperimentBranchesForm,
+    ExperimentBranchScreenshotCreateForm,
+    ExperimentBranchScreenshotDeleteForm,
     LiveToDisabledReviewApproveRolloutForm,
     LiveToDisabledReviewRejectRolloutForm,
     LiveToDisabledReviewRolloutForm,
@@ -693,6 +698,34 @@ class NewRolloutScreenshotDeleteView(
 ):
     form_class = RolloutScreenshotDeleteForm
     save_without_explicit_submit = True
+
+
+class NewBranchesUpdateView(CardMixin, NewCardUpdateView):
+    form_class = ExperimentBranchesForm
+    display_template = "new/experiments/branches/card.html"
+    template_name = "new/experiments/branches/edit_form.html"
+
+    def form_valid(self, form):
+        if "save" in self.request.POST:
+            return super().form_valid(form)
+
+        return self.render_to_response(self.get_context_data(form=form))
+
+
+class NewBranchCreateView(NewBranchesUpdateView):
+    form_class = ExperimentBranchCreateForm
+
+
+class NewBranchDeleteView(NewBranchesUpdateView):
+    form_class = ExperimentBranchDeleteForm
+
+
+class NewBranchScreenshotCreateView(NewBranchesUpdateView):
+    form_class = ExperimentBranchScreenshotCreateForm
+
+
+class NewBranchScreenshotDeleteView(NewBranchesUpdateView):
+    form_class = ExperimentBranchScreenshotDeleteForm
 
 
 class NewQAUpdateView(CardMixin, NewCardUpdateView):
