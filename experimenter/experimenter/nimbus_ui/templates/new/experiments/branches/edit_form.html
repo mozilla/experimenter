@@ -1,5 +1,5 @@
 {% load static %}
-{% load nimbus_extras %}
+{% load nimbus_extras error_helpers %}
 {% load widget_tweaks %}
 
 <div id="rollout-branches-body">
@@ -53,6 +53,8 @@
       <label for="id_feature_configs" class="small text-body mb-2">Features</label>
       {{ form.feature_configs }}
       {% for error in form.feature_configs.errors %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+      {% include "new/common/validation_errors.html" with errors=validation_errors.feature_configs %}
+
     </div>
     {# ── Branches ── #}
     <div id="branches-config-body" class="d-flex flex-column gap-3">
@@ -64,6 +66,7 @@
               {{ branch_form.id }}
               {{ branch_form.DELETE.as_hidden }}
             {% else %}
+              {% get_branch_review_errors validation_errors experiment branch_form.instance as review_errors %}
               <div class="bg-body-tertiary rounded-3 p-3 {% if branch_form.errors %}border border-danger{% endif %}">
                 {{ branch_form.id }}
                 <div class="row g-3">
@@ -71,11 +74,15 @@
                     <label class="small text-secondary mb-1">Branch name</label>
                     {{ branch_form.name|add_error_class:"is-invalid" }}
                     {% for error in branch_form.name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    {% include "new/common/validation_errors.html" with errors=review_errors.name %}
+
                   </div>
                   <div class="col-12 col-md-7">
                     <label class="small text-secondary mb-1">Description</label>
                     {{ branch_form.description|add_error_class:"is-invalid" }}
                     {% for error in branch_form.description.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    {% include "new/common/validation_errors.html" with errors=review_errors.description %}
+
                   </div>
                   <div class="col-12 col-md-2">
                     <label class="small text-secondary mb-1">Ratio</label>
@@ -101,6 +108,8 @@
                       {% endif %}
                     </div>
                     {% for error in branch_form.ratio.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    {% include "new/common/validation_errors.html" with errors=review_errors.ratio %}
+
                   </div>
                 </div>
                 {# Feature values #}
@@ -159,6 +168,8 @@
                     {% endif %}
                   {% endwith %}
                 {% endfor %}
+                {% include "new/common/validation_errors.html" with errors=review_errors.feature_values|flatten_errors %}
+
                 {# Screenshots #}
                 <div class="mt-3">
                   <label class="small text-secondary mb-1">Screenshots</label>
@@ -168,11 +179,15 @@
                     {% if screenshot_form.is_deleted %}
                       {{ screenshot_form.DELETE.as_hidden }}
                     {% else %}
-                      <div class="row g-3 align-items-end mb-2">
+                      <div class="row g-3 align-items-start mb-2">
                         <div class="col-12 col-md-3">
                           <label class="small text-secondary mb-1"
                                  for="{{ screenshot_form.image.id_for_label }}">Image</label>
                           {{ screenshot_form.image|add_error_class:"is-invalid" }}
+                          {% with screenshot_errors=review_errors.screenshots|get_item:forloop.counter0 %}
+                            {% include "new/common/validation_errors.html" with errors=screenshot_errors.image %}
+
+                          {% endwith %}
                         </div>
                         <div class="col-12 col-md-9">
                           <label class="small text-secondary mb-1"
@@ -192,6 +207,10 @@
                               <i class="fa-solid fa-trash-can"></i>
                             </button>
                           </div>
+                          {% with screenshot_errors=review_errors.screenshots|get_item:forloop.counter0 %}
+                            {% include "new/common/validation_errors.html" with errors=screenshot_errors.description %}
+
+                          {% endwith %}
                         </div>
                       </div>
                       {% for error in screenshot_form.image.errors %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
