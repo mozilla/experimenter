@@ -28,8 +28,10 @@ from experimenter.nimbus_ui.new.views import (
     NewCloneView,
     NewDocumentationLinkCreateView,
     NewDocumentationLinkDeleteView,
+    NewDraftToPreviewView,
     NewExperimentPlanUpdateView,
     NewOverviewUpdateView,
+    NewPreviewToDraftView,
     NewPromoteToExperimentView,
     NewQAUpdateView,
     NewRemoveSubscriberView,
@@ -353,6 +355,16 @@ urlpatterns = [
         r"^(?P<slug>[\w-]+)/approve-update-rollout/$",
         ApproveUpdateRolloutView.as_view(),
         name="nimbus-ui-approve-update-rollout",
+    ),
+    re_path(
+        r"^new/(?P<slug>[\w-]+)/draft-to-preview/$",
+        NewDraftToPreviewView.as_view(),
+        name="nimbus-ui-new-draft-to-preview",
+    ),
+    re_path(
+        r"^new/(?P<slug>[\w-]+)/preview-to-draft/$",
+        NewPreviewToDraftView.as_view(),
+        name="nimbus-ui-new-preview-to-draft",
     ),
     re_path(
         r"^new/(?P<slug>[\w-]+)/draft-to-preview-rollout/$",
