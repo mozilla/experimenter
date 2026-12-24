@@ -43,6 +43,7 @@ from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.nimbus_ui.new.forms import (
     AnalysisCardForm,
     AudienceCardForm,
+    ExperimentPlanCardForm,
     NimbusDeliveryCreateForm,
     NimbusDeliverySidebarCloneForm,
     OverviewCardForm,
@@ -2457,6 +2458,44 @@ class TestNewAnalysisUpdateView(NewViewTestMixin, AuthTestCase):
         experiment.refresh_from_db()
         self.assertEqual(experiment.outcomes, [outcome])
         self.assertEqual(experiment.segments, [segment])
+
+
+class TestNewExperimentPlanUpdateView(NewViewTestMixin, AuthTestCase):
+    url_name = "nimbus-ui-new-update-plan"
+
+    def test_get_returns_edit_form_for_draft_experiment(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED, is_rollout=False
+        )
+
+        response = self.client.get(
+            reverse(self.url_name, kwargs={"slug": experiment.slug})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "new/experiments/plan/edit_form.html")
+        self.assertIsInstance(response.context["form"], ExperimentPlanCardForm)
+
+    def test_post_valid_saves_and_returns_display_card(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED, is_rollout=False
+        )
+
+        response = self.client.post(
+            reverse(self.url_name, kwargs={"slug": experiment.slug}),
+            {
+                "proposed_enrollment": "7",
+                "proposed_duration": "28",
+                "population_percent": "50",
+                "total_enrolled_clients": "1000",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "new/experiments/plan/card.html")
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.proposed_enrollment, 7)
+        self.assertEqual(experiment.proposed_duration, 28)
 
 
 class TestNewAudienceUpdateView(NewViewTestMixin, AuthTestCase):

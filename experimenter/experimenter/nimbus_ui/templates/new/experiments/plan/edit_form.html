@@ -1,0 +1,73 @@
+{% load widget_tweaks %}
+
+<div id="rollout-plan-body">
+  {% if sidebar_refresh_template %}
+    {% include sidebar_refresh_template %}
+
+  {% endif %}
+  <form id="plan-form"
+        hx-post="{% url 'nimbus-ui-new-update-plan' experiment.slug %}"
+        hx-target="#rollout-plan-body"
+        hx-swap="outerHTML"
+        hx-disabled-elt="#rollout-plan-save"
+        class="card-edit-form d-flex flex-column gap-4">
+    {% csrf_token %}
+    <div class="small text-secondary">
+      Please ask a data scientist to help you determine these values.
+      <a target="_blank"
+         rel="noopener noreferrer"
+         href="{{ NimbusUIConstants.AUDIENCE_PAGE_LINKS.experimentation_office_hours_url }}">Learn more</a>
+    </div>
+    <div class="row g-3 mb-2">
+      {# Enrollment period #}
+      <div class="col-12 col-lg-6">
+        <label for="id_proposed_enrollment" class="small text-body mb-1">Enrollment period</label>
+        <div class="input-group">
+          {{ form.proposed_enrollment|add_error_class:"is-invalid" }}
+          <span class="input-group-text">days</span>
+        </div>
+        {% if form.proposed_enrollment.errors %}
+          <div class="text-danger small mt-1">{{ form.proposed_enrollment.errors|join:", " }}</div>
+        {% endif %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.proposed_enrollment %}
+
+      </div>
+      {# Experiment length #}
+      <div class="col-12 col-lg-6">
+        <label for="id_proposed_duration" class="small text-body mb-1">Experiment length</label>
+        <div class="input-group">
+          {{ form.proposed_duration|add_error_class:"is-invalid" }}
+          <span class="input-group-text">days</span>
+        </div>
+        {% if form.proposed_duration.errors %}
+          <div class="text-danger small mt-1">{{ form.proposed_duration.errors|join:", " }}</div>
+        {% endif %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.proposed_duration %}
+
+      </div>
+      {# Percent of clients #}
+      <div class="col-12 col-lg-6">
+        <label for="id_population_percent" class="small text-body mb-1">Percent of clients</label>
+        <div class="input-group">
+          {{ form.population_percent|add_error_class:"is-invalid" }}
+          <span class="input-group-text">%</span>
+        </div>
+        {% if form.population_percent.errors %}
+          <div class="text-danger small mt-1">{{ form.population_percent.errors|join:", " }}</div>
+        {% endif %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.population_percent %}
+
+      </div>
+      {# Expected number of clients #}
+      <div class="col-12 col-lg-6">
+        <label for="id_total_enrolled_clients" class="small text-body mb-1">Expected number of clients</label>
+        {{ form.total_enrolled_clients|add_error_class:"is-invalid" }}
+        {% if form.total_enrolled_clients.errors %}
+          <div class="text-danger small mt-1">{{ form.total_enrolled_clients.errors|join:", " }}</div>
+        {% endif %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.total_enrolled_clients %}
+
+      </div>
+    </div>
+  </form>
+</div>
