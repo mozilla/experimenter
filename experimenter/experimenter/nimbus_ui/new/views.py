@@ -21,7 +21,6 @@ from experimenter.nimbus_ui.filtersets import (
     TagSearchFilterSet,
     UserSearchFilterSet,
 )
-from experimenter.nimbus_ui.forms import ToggleArchiveForm
 from experimenter.nimbus_ui.new.forms import (
     AdvancePhaseReviewApproveRolloutForm,
     AdvancePhaseReviewRejectRolloutForm,
@@ -38,6 +37,7 @@ from experimenter.nimbus_ui.new.forms import (
     DraftReviewApproveRolloutForm,
     DraftReviewRejectForm,
     DraftReviewRolloutForm,
+    DraftToPreviewForm,
     DraftToPreviewRolloutForm,
     ExperimentBranchCreateForm,
     ExperimentBranchDeleteForm,
@@ -55,6 +55,7 @@ from experimenter.nimbus_ui.new.forms import (
     NimbusRolloutPromoteToExperimentForm,
     OverviewCardForm,
     PreviewReviewRolloutForm,
+    PreviewToDraftForm,
     PreviewToDraftRolloutForm,
     QAStatusCardForm,
     RisksCardForm,
@@ -69,6 +70,7 @@ from experimenter.nimbus_ui.new.forms import (
     SignoffCardForm,
     SubscribeForm,
     TagAssignForm,
+    ToggleArchiveForm,
     ToggleReviewSlackNotificationsForm,
     UnsubscribeForm,
 )
@@ -573,7 +575,6 @@ class CardUpdateMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["hx_swap_oob"] = self.request.method not in ("GET", "HEAD")
-        context["editing_card"] = True
         return context
 
     def get_display_template(self):
@@ -595,7 +596,6 @@ class CardUpdateMixin:
 
     def render_valid_response(self):
         context = self.get_context_data()
-        context["editing_card"] = False
         return trigger_toast(
             self.response_class(
                 request=self.request,
@@ -1024,6 +1024,18 @@ class PreviewReviewRolloutView(StatusUpdateView):
 
 class PreviewToDraftRolloutView(StatusUpdateView):
     form_class = PreviewToDraftRolloutForm
+
+
+class ExperimentStatusUpdateView(ExperimentSetupProgressMixin, StatusUpdateView):
+    sidebar_template = "new/experiments/sidebar/sidebar.html"
+
+
+class NewDraftToPreviewView(ExperimentStatusUpdateView):
+    form_class = DraftToPreviewForm
+
+
+class NewPreviewToDraftView(ExperimentStatusUpdateView):
+    form_class = PreviewToDraftForm
 
 
 class AdvancePhaseReviewRolloutView(StatusUpdateView):
