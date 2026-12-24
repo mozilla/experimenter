@@ -5614,3 +5614,44 @@ class TestToastTriggers(AuthTestCase):
 
         for toast_id in NimbusUIConstants.TOASTS:
             self.assertContains(response, f'<div id="{toast_id}"')
+
+
+class TestExperimentPreviewTransitions(AuthTestCase):
+    @parameterized.expand(
+        [
+            (
+                "nimbus-ui-new-draft-to-preview",
+                NimbusExperimentFactory.Lifecycles.CREATED,
+                NimbusExperiment.Status.PREVIEW,
+            ),
+            (
+                "nimbus-ui-new-preview-to-draft",
+                NimbusExperimentFactory.Lifecycles.PREVIEW,
+                NimbusExperiment.Status.DRAFT,
+            ),
+        ]
+    )
+    def test_post_transitions_experiment(self, url_name, lifecycle, expected_status):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(lifecycle)
+
+        self.client.post(
+            reverse(url_name, kwargs={"slug": experiment.slug}),
+            HTTP_HX_REQUEST="true",
+        )
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.status, expected_status)
+
+    def test_post_with_invalid_state_renders_experiment_sidebar(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.PREVIEW
+        )
+
+        response = self.client.post(
+            reverse("nimbus-ui-new-draft-to-preview", kwargs={"slug": experiment.slug}),
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertTemplateUsed(response, "new/experiments/sidebar/sidebar.html")
+        self.assertIn(
+            NimbusUIConstants.TOAST_STATUS_CHANGED, response.headers["HX-Trigger"]
+        )
