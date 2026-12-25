@@ -1138,6 +1138,8 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
             return NimbusUIConstants.ReviewRequestMessages.END_EXPERIMENT.value
         elif self.is_paused:
             return NimbusUIConstants.ReviewRequestMessages.END_ENROLLMENT.value
+        elif self.is_rollout and self.status_next == self.Status.DISABLED:
+            return NimbusUIConstants.ReviewRequestMessages.DISABLE_ROLLOUT.value
         elif self.is_rollout and self.is_rollout_dirty:
             return NimbusUIConstants.ReviewRequestMessages.UPDATE_ROLLOUT.value
         elif self.is_rollout:

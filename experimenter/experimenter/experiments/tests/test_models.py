@@ -6722,6 +6722,19 @@ class TestNimbusExperiment(TestCase):
         )
         self.assertEqual(experiment.review_messages(), expected_message)
 
+    def test_disable_rollout_review_message(self):
+        experiment = NimbusExperimentFactory.build(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=NimbusExperiment.Status.DISABLED,
+            is_rollout=True,
+            is_rollout_dirty=False,
+        )
+
+        self.assertEqual(
+            experiment.review_messages(),
+            NimbusUIConstants.ReviewRequestMessages.DISABLE_ROLLOUT.value,
+        )
+
     @parameterized.expand(
         [
             (
