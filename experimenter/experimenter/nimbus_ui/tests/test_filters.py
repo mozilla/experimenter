@@ -8,6 +8,7 @@ from parameterized import parameterized
 from experimenter.experiments.constants import NimbusConstants
 from experimenter.experiments.models import NimbusExperiment, Tag
 from experimenter.experiments.tests.factories import (
+    NimbusBranchScreenshotFactory,
     NimbusExperimentFactory,
     NimbusFeatureConfigFactory,
     UserFactory,
@@ -49,6 +50,7 @@ from experimenter.nimbus_ui.templatetags.nimbus_extras import (
     short_number,
     status_icon_info,
     to_percentage,
+    with_images,
 )
 from experimenter.nimbus_ui.templatetags.nimbus_extras import (
     should_show_remote_settings_pending as filter_should_show_remote_settings_pending,
@@ -154,6 +156,12 @@ class FilterTests(TestCase):
     def test_format_string_with_no_placeholder(self):
         result = format_string("Subscribe for updates", "Picture-in-Picture")
         self.assertEqual(result, "Subscribe for updates")
+
+    def test_with_images_excludes_screenshots_without_image(self):
+        with_image = NimbusBranchScreenshotFactory.create()
+        without_image = NimbusBranchScreenshotFactory.create(image=None)
+
+        self.assertEqual(with_images([with_image, without_image]), [with_image])
 
     def test_to_percentage_precision_specified(self):
         self.assertEqual(to_percentage(0.123456, 4), "12.3456%")

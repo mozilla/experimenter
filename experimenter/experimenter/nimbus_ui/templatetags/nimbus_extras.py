@@ -357,6 +357,11 @@ def to_percentage(value, precision=None):
 
 
 @register.filter
+def with_images(screenshots):
+    return [screenshot for screenshot in screenshots if screenshot.image]
+
+
+@register.filter
 def dict_get(d, key):
     if isinstance(d, dict):
         return d.get(key)
