@@ -9094,6 +9094,26 @@ class TestRolloutReviewControls(TestCase):
         self.assertEqual(controls["reject_url"], reject_url)
 
 
+class TestExperimentReviewControls(TestCase):
+    def test_experiment_review_controls_for_launch_review(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=NimbusExperiment.Status.LIVE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+        )
+        controls = experiment.sidebar_review_controls
+        self.assertEqual(controls["approve_url"], "nimbus-ui-new-review-to-approve")
+        self.assertEqual(controls["reject_url"], "nimbus-ui-new-review-to-draft")
+
+    def test_experiment_review_controls_none_when_not_in_review(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+        )
+        self.assertIsNone(experiment.sidebar_review_controls)
+
+
 class TestRolloutSidebarStateHelpers(TestCase):
     def live_rollout(self):
         return NimbusExperimentFactory.create_with_lifecycle(

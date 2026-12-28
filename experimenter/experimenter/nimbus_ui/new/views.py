@@ -39,6 +39,7 @@ from experimenter.nimbus_ui.new.forms import (
     DraftReviewRolloutForm,
     DraftToPreviewForm,
     DraftToPreviewRolloutForm,
+    DraftToReviewForm,
     ExperimentBranchCreateForm,
     ExperimentBranchDeleteForm,
     ExperimentBranchesForm,
@@ -57,7 +58,10 @@ from experimenter.nimbus_ui.new.forms import (
     PreviewReviewRolloutForm,
     PreviewToDraftForm,
     PreviewToDraftRolloutForm,
+    PreviewToReviewForm,
     QAStatusCardForm,
+    ReviewToApproveForm,
+    ReviewToDraftForm,
     RisksCardForm,
     RolloutFeaturesForm,
     RolloutPhaseCreateForm,
@@ -1036,6 +1040,22 @@ class NewDraftToPreviewView(ExperimentStatusUpdateView):
 
 class NewPreviewToDraftView(ExperimentStatusUpdateView):
     form_class = PreviewToDraftForm
+
+
+class NewDraftToReviewView(ExperimentStatusUpdateView):
+    form_class = DraftToReviewForm
+
+
+class NewPreviewToReviewView(ExperimentStatusUpdateView):
+    form_class = PreviewToReviewForm
+
+
+class NewReviewToDraftView(ExperimentStatusUpdateView):
+    form_class = ReviewToDraftForm
+
+
+class NewReviewToApproveView(ExperimentStatusUpdateView):
+    form_class = ReviewToApproveForm
 
 
 class AdvancePhaseReviewRolloutView(StatusUpdateView):

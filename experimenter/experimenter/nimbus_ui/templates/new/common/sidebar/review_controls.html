@@ -1,6 +1,6 @@
 {% load nimbus_extras %}
 
-{% with controls=experiment.rollout_review_controls timed_out=experiment.should_show_timeout_message rejection=experiment.rejection_block rs_pending=experiment.remote_settings_pending_message %}
+{% with controls=experiment.sidebar_review_controls timed_out=experiment.should_show_timeout_message rejection=experiment.rejection_block rs_pending=experiment.remote_settings_pending_message %}
   {% if controls or rs_pending or timed_out or rejection %}
     <div class="accordion accordion-flush rounded-4 bg-body-secondary sidebar-review-controls"
          style="--bs-accordion-btn-active-color: var(--bs-body-color);
