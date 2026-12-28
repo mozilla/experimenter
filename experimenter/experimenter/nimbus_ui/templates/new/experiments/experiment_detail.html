@@ -13,9 +13,16 @@
 {% block promote_modal %}
 {% endblock promote_modal %}
 {% block main_content %}
-  {% devtools_integration experiment "experiment" %}
+  {% devtools_integration experiment "rollout" %}
   <div id="ExperimentSummary" class="d-flex flex-column gap-4">
     {% include "new/common/audience_overlap_warnings.html" %}
+
+    {% if experiment.is_preview and experiment.is_desktop %}
+      <div class="d-flex flex-column gap-2" id="experiment-preview-section">
+        {% include "new/common/cards/detail_card.html" with card_id="preview" title="Preview links & testing details" subtitle="Branch experiences" show_edit_btn=False body_template="new/experiments/preview/card.html" %}
+
+      </div>
+    {% endif %}
     {% include "new/common/cards/detail_card.html" with card_id="overview" title="Overview" show_edit_btn=experiment.is_draft body_template="new/experiments/overview/card.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="plan" title="Experiment plan" show_edit_btn=experiment.is_draft body_template="new/experiments/plan/card.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="audience" title="Audience" show_edit_btn=experiment.is_draft named_save=True body_template="new/common/cards/audience/card.html" %}
