@@ -611,7 +611,7 @@ Optional - We expect this to <describe impact> on <core metric>.
         "take up to an hour before clients receive the preview."
     )
     EXPERIMENT_ARCHIVED_TOOLTIP = (
-        "This experiment is archived. Unarchive it before previewing."
+        "This experiment is archived. Unarchive it before previewing or launching."
     )
     EXPERIMENT_PREVIEW_UNSUPPORTED_TOOLTIP = (
         "This experiment uses features that prevent it from being launched to "

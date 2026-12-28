@@ -32,6 +32,9 @@
             </button>
           </span>
         {% endif %}
+        {# Draft to Review #}
+        {% include "new/experiments/sidebar/launch_button.html" with id_prefix="setup" url_name="nimbus-ui-new-draft-to-review" %}
+
       </div>
     {% else %}
       <div class="d-flex flex-column gap-2 mt-2">
@@ -45,6 +48,18 @@
                   aria-disabled="true">
             <i class="fa-regular fa-eye"></i>
             Preview
+          </button>
+        </span>
+        <span class="d-inline-block w-100"
+              data-bs-toggle="tooltip"
+              data-bs-title="{% if experiment.is_archived %}{{ NimbusUIConstants.EXPERIMENT_ARCHIVED_TOOLTIP }}{% elif not experiment.is_draft %}{{ NimbusUIConstants.ROLLOUT_REVIEW_PENDING_TOOLTIP }}{% else %}{{ NimbusUIConstants.ROLLOUT_PREVIEW_BLOCKED_TOOLTIP }}{% endif %}">
+          <button type="button"
+                  id="setup-launch-btn"
+                  class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-2 opacity-50"
+                  disabled
+                  aria-disabled="true">
+            <i class="fa-regular fa-paper-plane"></i>
+            Request Launch
           </button>
         </span>
       </div>

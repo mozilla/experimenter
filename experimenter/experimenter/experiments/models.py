@@ -1575,6 +1575,23 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
         }
         return transitions.get((self.status, self.status_next))
 
+    @property
+    def experiment_review_controls(self):
+        if self.is_review and self.status_next == self.Status.LIVE:
+            return {
+                "action_label": "Launch Experiment",
+                "approve_url": "nimbus-ui-new-review-to-approve",
+                "reject_url": "nimbus-ui-new-review-to-draft",
+                "approval_blocked_by_setup_issues": True,
+            }
+        return None
+
+    @property
+    def sidebar_review_controls(self):
+        if self.is_rollout:
+            return self.rollout_review_controls
+        return self.experiment_review_controls
+
     def experiment_plan_phases(self):
         status = NimbusUIConstants.RolloutPhaseStatus
         enrollment_days = self.proposed_enrollment
