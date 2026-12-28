@@ -259,9 +259,9 @@ Experimenter uses [docker](https://www.docker.com/) for all development, testing
 
 ### Building
 
-#### make build
+#### make build_dev
 
-Build the application container by executing the [build script](https://github.com/mozilla/experimenter/blob/main/scripts/build.sh)
+Run `make build_dev` to build the development application image. The [Makefile](Makefile) defines the Docker target and its prerequisites.
 
 #### make compose_build
 
