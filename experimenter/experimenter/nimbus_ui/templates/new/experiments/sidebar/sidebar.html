@@ -1,5 +1,7 @@
 {% load nimbus_extras %}
 
+{% include "new/common/sidebar/review_controls.html" %}
+
 {# Set up card #}
 <div class="accordion accordion-flush rounded-4 {% if experiment.is_draft %}bg-primary-subtle{% else %}bg-body-secondary{% endif %}"
      style="--bs-accordion-btn-active-color: var(--bs-body-color);
@@ -104,6 +106,9 @@
                 <i class="fa-solid fa-arrow-left-long"></i>
                 Back to Set Up
               </button>
+              {# Preview to Review #}
+              {% include "new/experiments/sidebar/launch_button.html" with id_prefix="preview" url_name="nimbus-ui-new-preview-to-review" blocked=experiment.is_archived blocked_message=NimbusUIConstants.EXPERIMENT_ARCHIVED_TOOLTIP %}
+
             </div>
           </div>
         {% endif %}

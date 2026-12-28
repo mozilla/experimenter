@@ -16,6 +16,7 @@ from experimenter.base.tests.factories import (
     LanguageFactory,
     LocaleFactory,
 )
+from experimenter.experiments.api.v6.serializers import NimbusExperimentSerializer
 from experimenter.experiments.constants import NimbusConstants
 from experimenter.experiments.models import (
     NimbusAlert,
@@ -51,6 +52,7 @@ from experimenter.nimbus_ui.new.forms import (
     DraftReviewRejectForm,
     DraftReviewRolloutForm,
     DraftToPreviewRolloutForm,
+    DraftToReviewForm,
     ExperimentBranchCreateForm,
     ExperimentBranchDeleteForm,
     ExperimentBranchesForm,
@@ -69,7 +71,10 @@ from experimenter.nimbus_ui.new.forms import (
     OverviewCardForm,
     PreviewReviewRolloutForm,
     PreviewToDraftRolloutForm,
+    PreviewToReviewForm,
     QAStatusCardForm,
+    ReviewToApproveForm,
+    ReviewToDraftForm,
     RisksCardForm,
     RolloutFeaturesForm,
     RolloutPhaseForm,
@@ -112,6 +117,31 @@ class SlackEmojiMockMixin:
         ).start()
         self.addCleanup(self.mock_emoji_task.stop)
         self.addCleanup(self.mock_remove_emoji_task.stop)
+
+
+class KintoPushQueueMockMixin:
+    def setUp(self):
+        super().setUp()
+        self.mock_push_task = patch(
+            "experimenter.kinto.tasks.nimbus_check_kinto_push_queue_by_collection.apply_async"
+        ).start()
+        self.addCleanup(self.mock_push_task.stop)
+
+
+class AllocateBucketRangeMockMixin:
+    def setUp(self):
+        super().setUp()
+        self.mock_allocate_bucket_range = patch(
+            "experimenter.experiments.models.NimbusExperiment.allocate_bucket_range"
+        ).start()
+        self.addCleanup(self.mock_allocate_bucket_range.stop)
+
+
+class MetricsMockMixin:
+    def setUp(self):
+        super().setUp()
+        self.mock_metrics = patch("experimenter.nimbus_ui.new.forms.metrics").start()
+        self.addCleanup(self.mock_metrics.stop)
 
 
 class TestNimbusDeliveryCreateForm(RequestFormTestCase):
@@ -3386,3 +3416,459 @@ class TestExperimentBranchScreenshotForms(BranchesPostDataMixin, RequestFormTest
 
         self.assertFalse(form.is_valid())
         self.assertIn("branch_index", form.errors)
+
+
+class TestDraftToReviewForm(
+    SlackEmojiMockMixin, SlackNotificationMockMixin, RequestFormTestCase
+):
+    def test_valid_transition(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            is_paused=False,
+        )
+        form = DraftToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        experiment = form.save()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.DRAFT)
+        self.assertEqual(experiment.status_next, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.REVIEW)
+        self.assertFalse(experiment.is_paused)
+
+        changelog = experiment.changes.latest("changed_on")
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertIn("requested launch without Preview", changelog.message)
+
+    @parameterized.expand(
+        [
+            (
+                NimbusExperiment.Status.PREVIEW,
+                NimbusExperiment.Status.PREVIEW,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+            (
+                NimbusExperiment.Status.DRAFT,
+                NimbusExperiment.Status.LIVE,
+                NimbusExperiment.PublishStatus.REVIEW,
+                False,
+            ),
+            (
+                NimbusExperiment.Status.LIVE,
+                None,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+        ]
+    )
+    def test_invalid_transition(self, status, status_next, publish_status, is_paused):
+        experiment = NimbusExperimentFactory.create(
+            status=status,
+            status_next=status_next,
+            publish_status=publish_status,
+            is_paused=is_paused,
+        )
+        form = DraftToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertFalse(form.is_valid())
+        self.assertIn(
+            "Cannot perform this action: experiment must be in state",
+            form.errors["__all__"][0],
+        )
+
+    def test_skips_slack_when_disabled(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            enable_review_slack_notifications=False,
+        )
+        form = DraftToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        form.save()
+
+        self.mock_slack_task.assert_not_called()
+
+    @patch("experimenter.nimbus_ui.new.forms.nimbus_send_slack_notification")
+    def test_sends_slack_when_enabled(self, mock_send_slack):
+        mock_send_slack.return_value = ("1234567890.123456", "C123456")
+
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            enable_review_slack_notifications=True,
+        )
+        form = DraftToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        form.save()
+
+        mock_send_slack.assert_called_once()
+
+        alert = NimbusAlert.objects.get(
+            experiment=experiment,
+            alert_type=NimbusConstants.AlertType.LAUNCH_REQUEST,
+        )
+        self.assertEqual(alert.slack_thread_id, "1234567890.123456")
+        self.assertEqual(alert.slack_channel_id, "C123456")
+
+    @patch("experimenter.slack.tasks.add_emoji_to_message_async.delay")
+    @patch("experimenter.nimbus_ui.new.forms.nimbus_send_slack_notification")
+    def test_sends_slack_and_adds_pending_emoji(self, mock_send_slack, mock_emoji_task):
+        mock_send_slack.return_value = ("1234567890.123456", "C123456")
+
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            enable_review_slack_notifications=True,
+        )
+        form = DraftToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        form.save()
+
+        mock_emoji_task.assert_called_once_with(
+            experiment.id,
+            NimbusConstants.AlertType.LAUNCH_REQUEST,
+            SlackConstants.EmojiReaction.PENDING,
+        )
+
+    @patch("experimenter.slack.tasks.add_emoji_to_message_async.delay")
+    @patch("experimenter.nimbus_ui.new.forms.nimbus_send_slack_notification")
+    def test_adds_lock_emoji_for_secure_collection(
+        self, mock_send_slack, mock_emoji_task
+    ):
+        mock_send_slack.return_value = ("1234567890.123456", "C123456")
+
+        secure_feature = NimbusFeatureConfigFactory.create(
+            slug=NimbusConstants.DESKTOP_PREFFLIPS_SLUG,
+            application=NimbusExperiment.Application.DESKTOP,
+        )
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            enable_review_slack_notifications=True,
+            application=NimbusExperiment.Application.DESKTOP,
+            feature_configs=[secure_feature],
+        )
+        form = DraftToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        form.save()
+
+        emoji_calls = [call[0] for call in mock_emoji_task.call_args_list]
+        alert_type = NimbusConstants.AlertType.LAUNCH_REQUEST
+        self.assertIn(
+            (experiment.id, alert_type, SlackConstants.EmojiReaction.PENDING),
+            emoji_calls,
+        )
+        self.assertIn(
+            (experiment.id, alert_type, SlackConstants.EmojiReaction.SECURE),
+            emoji_calls,
+        )
+
+
+class TestPreviewToReviewForm(
+    SlackEmojiMockMixin, SlackNotificationMockMixin, RequestFormTestCase
+):
+    def test_valid_transition(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.PREVIEW,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            is_paused=False,
+        )
+        experiment.published_dto = NimbusExperimentSerializer(experiment).data
+        experiment.save()
+
+        form = PreviewToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        experiment = form.save()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.DRAFT)
+        self.assertEqual(experiment.status_next, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.REVIEW)
+        self.assertFalse(experiment.is_paused)
+        self.assertEqual(experiment.published_dto, None)
+
+        changelog = experiment.changes.latest("changed_on")
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertIn("requested launch from Preview", changelog.message)
+
+    @parameterized.expand(
+        [
+            (
+                NimbusExperiment.Status.DRAFT,
+                None,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+            (
+                NimbusExperiment.Status.PREVIEW,
+                NimbusExperiment.Status.PREVIEW,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+            (
+                NimbusExperiment.Status.LIVE,
+                None,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+        ]
+    )
+    def test_invalid_transition(self, status, status_next, publish_status, is_paused):
+        experiment = NimbusExperimentFactory.create(
+            status=status,
+            status_next=status_next,
+            publish_status=publish_status,
+            is_paused=is_paused,
+        )
+        form = PreviewToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertFalse(form.is_valid())
+        self.assertIn(
+            "Cannot perform this action: experiment must be in state",
+            form.errors["__all__"][0],
+        )
+
+    def test_skips_slack_when_disabled(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.PREVIEW,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            enable_review_slack_notifications=False,
+        )
+        experiment.published_dto = NimbusExperimentSerializer(experiment).data
+        experiment.save()
+
+        form = PreviewToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        form.save()
+
+        self.mock_slack_task.assert_not_called()
+
+    @patch("experimenter.nimbus_ui.new.forms.nimbus_send_slack_notification")
+    def test_sends_slack_when_enabled(self, mock_send_slack):
+        mock_send_slack.return_value = ("1234567890.123456", "C123456")
+
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.PREVIEW,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            enable_review_slack_notifications=True,
+        )
+        experiment.published_dto = NimbusExperimentSerializer(experiment).data
+        experiment.save()
+
+        form = PreviewToReviewForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        form.save()
+
+        # For launch requests, the function is called synchronously (not .delay())
+        mock_send_slack.assert_called_once()
+
+        # Verify NimbusAlert was created with thread ID
+        alert = NimbusAlert.objects.get(
+            experiment=experiment,
+            alert_type=NimbusConstants.AlertType.LAUNCH_REQUEST,
+        )
+        self.assertEqual(alert.slack_thread_id, "1234567890.123456")
+        self.assertEqual(alert.slack_channel_id, "C123456")
+
+
+class TestReviewToDraftForm(SlackEmojiMockMixin, RequestFormTestCase):
+    def test_valid_transition(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=NimbusExperiment.Status.LIVE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+            is_paused=False,
+        )
+        experiment.published_dto = NimbusExperimentSerializer(experiment).data
+        experiment.save()
+
+        form = ReviewToDraftForm(
+            data={"changelog_message": "Needs further updates."},
+            instance=experiment,
+            request=self.request,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
+        experiment = form.save()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.DRAFT)
+        self.assertEqual(experiment.status_next, None)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.IDLE)
+        self.assertFalse(experiment.is_paused)
+        self.assertEqual(experiment.published_dto, None)
+
+        changelog = experiment.changes.latest("changed_on")
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertIn(
+            "rejected the review with reason: Needs further updates.", changelog.message
+        )
+        self.mock_emoji_task.assert_called_once_with(
+            experiment.id,
+            NimbusConstants.AlertType.LAUNCH_REQUEST,
+            SlackConstants.EmojiReaction.CANCEL,
+        )
+
+    @parameterized.expand(
+        [
+            (
+                NimbusExperiment.Status.DRAFT,
+                None,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+            (
+                NimbusExperiment.Status.PREVIEW,
+                NimbusExperiment.Status.PREVIEW,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+            (
+                NimbusExperiment.Status.LIVE,
+                None,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+        ]
+    )
+    def test_invalid_transition(self, status, status_next, publish_status, is_paused):
+        experiment = NimbusExperimentFactory.create(
+            status=status,
+            status_next=status_next,
+            publish_status=publish_status,
+            is_paused=is_paused,
+        )
+        form = ReviewToDraftForm(data={}, instance=experiment, request=self.request)
+        self.assertFalse(form.is_valid())
+        self.assertIn(
+            "Cannot perform this action: experiment must be in state",
+            form.errors["__all__"][0],
+        )
+
+    def test_review_to_draft_form_with_cancel_message(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=NimbusExperiment.Status.LIVE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+        )
+        experiment.published_dto = NimbusExperimentSerializer(experiment).data
+        experiment.save()
+
+        form = ReviewToDraftForm(
+            data={"cancel_message": "Review was withdrawn by the user."},
+            instance=experiment,
+            request=self.request,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
+        experiment = form.save()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.DRAFT)
+        self.assertEqual(experiment.status_next, None)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.IDLE)
+        self.assertEqual(experiment.published_dto, None)
+
+        changelog = experiment.changes.latest("changed_on")
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertIn(f"{self.user} Review was withdrawn by the user.", changelog.message)
+
+
+class TestReviewToApproveForm(
+    KintoPushQueueMockMixin,
+    AllocateBucketRangeMockMixin,
+    SlackEmojiMockMixin,
+    MetricsMockMixin,
+    RequestFormTestCase,
+):
+    def test_valid_transition(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.DRAFT,
+            status_next=NimbusExperiment.Status.LIVE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+            is_paused=False,
+        )
+        form = ReviewToApproveForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        experiment = form.save()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.DRAFT)
+        self.assertEqual(experiment.status_next, NimbusExperiment.Status.LIVE)
+        self.assertEqual(
+            experiment.publish_status, NimbusExperiment.PublishStatus.APPROVED
+        )
+        self.assertFalse(experiment.is_paused)
+
+        changelog = experiment.changes.latest("changed_on")
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertIn("approved the review.", changelog.message)
+        self.mock_push_task.assert_called_once_with(
+            countdown=5, args=[experiment.kinto_collection]
+        )
+        self.mock_allocate_bucket_range.assert_called_once()
+        self.mock_remove_emoji_task.assert_called_once_with(
+            experiment.id,
+            NimbusConstants.AlertType.LAUNCH_REQUEST,
+            SlackConstants.EmojiReaction.PENDING,
+        )
+        self.mock_emoji_task.assert_called_once_with(
+            experiment.id,
+            NimbusConstants.AlertType.LAUNCH_REQUEST,
+            SlackConstants.EmojiReaction.APPROVE,
+        )
+
+    @parameterized.expand(
+        [
+            (
+                NimbusExperiment.Status.DRAFT,
+                None,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+            (
+                NimbusExperiment.Status.PREVIEW,
+                NimbusExperiment.Status.PREVIEW,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+            (
+                NimbusExperiment.Status.LIVE,
+                None,
+                NimbusExperiment.PublishStatus.IDLE,
+                False,
+            ),
+        ]
+    )
+    def test_invalid_transition(self, status, status_next, publish_status, is_paused):
+        experiment = NimbusExperimentFactory.create(
+            status=status,
+            status_next=status_next,
+            publish_status=publish_status,
+            is_paused=is_paused,
+        )
+        form = ReviewToApproveForm(data={}, instance=experiment, request=self.request)
+        self.assertFalse(form.is_valid())
+        self.assertIn(
+            "Cannot perform this action: experiment must be in state",
+            form.errors["__all__"][0],
+        )
+
+    def test_review_timing_metric(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.LAUNCH_REVIEW_REQUESTED
+        )
+
+        form = ReviewToApproveForm(data={}, instance=experiment, request=self.request)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        experiment = form.save()
+
+        self.mock_metrics.timing.assert_called_once()
