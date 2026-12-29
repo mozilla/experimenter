@@ -22,6 +22,10 @@ account-sync-per-device:
     enabled:
       type: boolean
       description: If true, this device uses the new semantics. Once set to true this should never be set back to false.
+    per-device-notice-enabled:
+      type: boolean
+      description: |
+        If true, the notice explaining per-device Sync choices is shown in Sync settings. Only has an effect when `enabled` is true as well.
 addressbar-focus-mode:
   description: |
     When starting to edit the current URL show the website details in the awesomebar instead of the addressbar.
@@ -475,6 +479,9 @@ listen-to-page:
     enabled:
       type: boolean
       description: If true, listen to page will be enabled
+    refactor-enabled:
+      type: boolean
+      description: If true, listen to page will use the refactored implementation
 lna-blocking:
   description: Feature that allows blocking local network or device access.
   hasExposure: true
@@ -1117,6 +1124,20 @@ top-sites-suggestions:
     enabled:
       type: boolean
       description: If true, top sites suggestions are shown when searching from a website.
+trackers-blocked-animation:
+  description: |
+    The animation shown in the toolbar after a page with blocked trackers finishes loading.
+  hasExposure: true
+  exposureDescription: ''
+  variables:
+    mode:
+      type: string
+      description: |
+        Which animation is shown. The full animation is only shown for 48 hours from the first time it plays.
+      enum:
+      - control
+      - full-then-none
+      - full-then-subtle
 tracking-protection-experimentation:
   description: Experimental controls for tracking protection behavior
   hasExposure: true
