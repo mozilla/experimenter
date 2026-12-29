@@ -9105,6 +9105,46 @@ class TestExperimentReviewControls(TestCase):
         self.assertEqual(controls["approve_url"], "nimbus-ui-new-review-to-approve")
         self.assertEqual(controls["reject_url"], "nimbus-ui-new-review-to-draft")
 
+    @parameterized.expand(
+        [
+            (
+                NimbusExperiment.Status.LIVE,
+                "nimbus-ui-new-approve-end-enrollment",
+                "nimbus-ui-new-cancel-end-enrollment",
+            ),
+            (
+                NimbusExperiment.Status.COMPLETE,
+                "nimbus-ui-new-approve-end-experiment",
+                "nimbus-ui-new-cancel-end-experiment",
+            ),
+        ]
+    )
+    def test_experiment_review_controls_for_live_review(
+        self, status_next, approve_url, reject_url
+    ):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=status_next,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+        )
+        controls = experiment.sidebar_review_controls
+        self.assertEqual(controls["approve_url"], approve_url)
+        self.assertEqual(controls["reject_url"], reject_url)
+
+    @parameterized.expand(
+        [
+            (NimbusExperiment.Status.COMPLETE, datetime.date(2026, 1, 8), True),
+            (NimbusExperiment.Status.COMPLETE, None, False),
+            (NimbusExperiment.Status.LIVE, datetime.date(2026, 1, 8), False),
+        ]
+    )
+    def test_has_observed(self, status, enrollment_end_date, expected):
+        experiment = NimbusExperimentFactory.create(
+            status=status,
+            _enrollment_end_date=enrollment_end_date,
+        )
+        self.assertEqual(experiment.has_observed, expected)
+
     def test_experiment_review_controls_none_when_not_in_review(self):
         experiment = NimbusExperimentFactory.create(
             status=NimbusExperiment.Status.DRAFT,

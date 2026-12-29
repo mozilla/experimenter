@@ -26,7 +26,11 @@ from experimenter.nimbus_ui.new.forms import (
     AdvancePhaseReviewRejectRolloutForm,
     AdvancePhaseReviewRolloutForm,
     AnalysisCardForm,
+    ApproveEndEnrollmentForm,
+    ApproveEndExperimentForm,
     AudienceCardForm,
+    CancelEndEnrollmentForm,
+    CancelEndExperimentForm,
     CollaboratorsForm,
     DisabledToLiveDuplicatePhaseReviewRolloutForm,
     DisabledToLiveReviewApproveRolloutForm,
@@ -46,9 +50,11 @@ from experimenter.nimbus_ui.new.forms import (
     ExperimentBranchScreenshotCreateForm,
     ExperimentBranchScreenshotDeleteForm,
     ExperimentPlanCardForm,
+    LiveToCompleteForm,
     LiveToDisabledReviewApproveRolloutForm,
     LiveToDisabledReviewRejectRolloutForm,
     LiveToDisabledReviewRolloutForm,
+    LiveToEndEnrollmentForm,
     NimbusDeliveryCreateForm,
     NimbusDeliverySidebarCloneForm,
     NimbusFirefoxLabsCreateForm,
@@ -1056,6 +1062,30 @@ class NewReviewToDraftView(ExperimentStatusUpdateView):
 
 class NewReviewToApproveView(ExperimentStatusUpdateView):
     form_class = ReviewToApproveForm
+
+
+class NewLiveToEndEnrollmentView(ExperimentStatusUpdateView):
+    form_class = LiveToEndEnrollmentForm
+
+
+class NewApproveEndEnrollmentView(ExperimentStatusUpdateView):
+    form_class = ApproveEndEnrollmentForm
+
+
+class NewLiveToCompleteView(ExperimentStatusUpdateView):
+    form_class = LiveToCompleteForm
+
+
+class NewApproveEndExperimentView(ExperimentStatusUpdateView):
+    form_class = ApproveEndExperimentForm
+
+
+class NewCancelEndEnrollmentView(ExperimentStatusUpdateView):
+    form_class = CancelEndEnrollmentForm
+
+
+class NewCancelEndExperimentView(ExperimentStatusUpdateView):
+    form_class = CancelEndExperimentForm
 
 
 class AdvancePhaseReviewRolloutView(StatusUpdateView):
