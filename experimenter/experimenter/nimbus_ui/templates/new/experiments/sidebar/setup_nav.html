@@ -2,19 +2,51 @@
      {% if oob %}hx-swap-oob="true"{% endif %}
      class="d-flex flex-column gap-1">
   <a href="#rollout-card-overview"
-     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">Overview</a>
+     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">
+    {% include "new/common/sidebar/setup_item_health.html" with card_id="overview" %}
+
+    Overview
+  </a>
   <a href="#rollout-card-plan"
-     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">Experiment plan</a>
+     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">
+    {% include "new/common/sidebar/setup_item_health.html" with card_id="plan" %}
+
+    Experiment plan
+  </a>
   <a href="#rollout-card-audience"
-     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">Audience</a>
+     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">
+    {% include "new/common/sidebar/setup_item_health.html" with card_id="audience" %}
+
+    Audience
+  </a>
   <a href="#rollout-card-branches"
-     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">Features &amp; Branches</a>
+     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">
+    {% include "new/common/sidebar/setup_item_health.html" with card_id="branches" %}
+
+    Features &amp; Branches
+  </a>
   <a href="#rollout-card-analysis"
-     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">Analysis</a>
+     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">
+    {% include "new/common/sidebar/setup_item_health.html" with card_id="analysis" %}
+
+    Analysis
+  </a>
   <a href="#rollout-card-signoff"
-     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">Sign-Offs</a>
+     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">
+    {% include "new/common/sidebar/setup_item_health.html" with card_id="signoff" %}
+
+    Sign-Offs
+  </a>
   <a href="#rollout-card-risks"
-     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">Risks</a>
+     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">
+    {% include "new/common/sidebar/setup_item_health.html" with card_id="risks" %}
+
+    Risks
+  </a>
   <a href="#rollout-card-qa"
-     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">QA</a>
+     class="text-decoration-none d-flex align-items-center gap-2 rounded-2 py-1 px-2 small text-body">
+    {% include "new/common/sidebar/setup_item_health.html" with card_id="qa" %}
+
+    QA
+  </a>
 </div>

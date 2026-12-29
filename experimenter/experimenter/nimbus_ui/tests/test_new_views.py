@@ -52,6 +52,10 @@ from experimenter.nimbus_ui.new.forms import (
     SignoffCardForm,
 )
 from experimenter.nimbus_ui.new.views import RolloutSetupProgressMixin
+from experimenter.nimbus_ui.templatetags.error_helpers import (
+    flatten_errors,
+    get_branch_review_errors,
+)
 from experimenter.nimbus_ui.tests.test_new_forms import BranchesPostDataMixin
 from experimenter.openidc.tests.factories import UserFactory
 from experimenter.outcomes import Outcomes
@@ -2257,6 +2261,122 @@ class TestNimbusNewExperimentDetailView(AuthTestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+    def test_setup_progress_complete_when_review_valid(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.LAUNCH_APPROVE_APPROVE,
+            is_rollout=False,
+            is_firefox_labs_opt_in=False,
+            firefox_min_version=NimbusExperiment.Version.FIREFOX_120,
+        )
+
+        response = self.client.get(
+            reverse("new-nimbus-ui-experiment-detail", kwargs={"slug": experiment.slug})
+        )
+
+        self.assertEqual(response.context["setup_completion_percent"], 100)
+        self.assertEqual(response.context["setup_issues_count"], 0)
+        self.assertEqual(response.context["setup_issues"], [])
+
+    def test_setup_progress_reports_issues_grouped_by_card(self):
+        experiment = NimbusExperimentFactory.create(
+            public_description="",
+            hypothesis=NimbusExperiment.HYPOTHESIS_DEFAULT,
+            total_enrolled_clients=0,
+            feature_configs=[],
+            is_rollout=False,
+            is_firefox_labs_opt_in=False,
+        )
+
+        response = self.client.get(
+            reverse("new-nimbus-ui-experiment-detail", kwargs={"slug": experiment.slug})
+        )
+
+        context = response.context
+        self.assertLess(context["setup_completion_percent"], 100)
+        self.assertEqual(
+            context["setup_issues_count"],
+            sum(
+                len(field["messages"])
+                for group in context["setup_issues"]
+                for field in group["fields"]
+            ),
+        )
+        issues_by_card = {group["card_id"]: group for group in context["setup_issues"]}
+        self.assertEqual(issues_by_card["overview"]["section"], "Overview")
+        self.assertEqual(issues_by_card["plan"]["section"], "Experiment plan")
+        self.assertEqual(issues_by_card["branches"]["section"], "Features & Branches")
+        self.assertEqual(
+            {field["label"] for field in issues_by_card["overview"]["fields"]},
+            {"Hypothesis", "Public Description"},
+        )
+        self.assertIn(
+            "Expected Enrolled Clients",
+            {field["label"] for field in issues_by_card["plan"]["fields"]},
+        )
+        self.assertIn("overview", context["setup_issue_card_ids"])
+
+    def test_branch_review_errors_are_shown_inline_on_branches_card(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=False,
+            is_firefox_labs_opt_in=False,
+        )
+        experiment.reference_branch.description = ""
+        experiment.reference_branch.save()
+        treatment_branch = experiment.treatment_branches[0]
+        treatment_branch.description = ""
+        treatment_branch.save()
+
+        response = self.client.get(
+            reverse("new-nimbus-ui-experiment-detail", kwargs={"slug": experiment.slug})
+        )
+
+        validation_errors = response.context["validation_errors"]
+        for branch in (experiment.reference_branch, treatment_branch):
+            self.assertEqual(
+                set(get_branch_review_errors(validation_errors, experiment, branch)),
+                {"description"},
+            )
+
+    def test_screenshot_errors_listed_under_gallery_on_card(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=False,
+            is_firefox_labs_opt_in=False,
+        )
+        experiment.reference_branch.screenshots.all().delete()
+        experiment.reference_branch.screenshots.create(description="")
+
+        response = self.client.get(
+            reverse("new-nimbus-ui-experiment-detail", kwargs={"slug": experiment.slug})
+        )
+
+        self.assertContains(response, "This field may not be blank.")
+
+    def test_screenshot_description_error_is_shown_under_screenshot(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            is_rollout=False,
+            is_firefox_labs_opt_in=False,
+        )
+        screenshot = experiment.reference_branch.screenshots.first()
+        screenshot.description = ""
+        screenshot.save()
+
+        response = self.client.get(
+            reverse("new-nimbus-ui-experiment-detail", kwargs={"slug": experiment.slug})
+        )
+
+        branch_errors = get_branch_review_errors(
+            response.context["validation_errors"],
+            experiment,
+            experiment.reference_branch,
+        )
+        self.assertEqual(
+            flatten_errors(branch_errors["screenshots"]),
+            ["This field may not be blank."],
+        )
 
 
 class TestNewOverviewUpdateView(NewViewTestMixin, AuthTestCase):
