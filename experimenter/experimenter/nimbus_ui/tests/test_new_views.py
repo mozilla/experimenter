@@ -5726,6 +5726,234 @@ class TestExperimentLaunchViews(AuthTestCase):
         self.assertEqual(experiment.status_next, None)
         self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.IDLE)
 
+    def test_invalid_submission(self):
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED
+        )
+
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-live-to-end-enrollment", kwargs={"slug": experiment.slug}
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            "Cannot perform this action: experiment must be in state",
+            response.context["update_status_form_errors"][0],
+        )
+
+        experiment.refresh_from_db()
+        self.assertEqual(
+            experiment.status,
+            NimbusExperiment.Status.DRAFT,
+            "Status has not changed (form was not submitted)",
+        )
+
+    def test_live_to_end_enrollment_view(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            is_paused=False,
+        )
+
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-live-to-end-enrollment", kwargs={"slug": experiment.slug}
+            ),
+        )
+        self.assertEqual(response.status_code, 200)
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.status_next, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.REVIEW)
+        self.assertTrue(experiment.is_paused)
+
+    def test_live_to_complete_view(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=None,
+            publish_status=NimbusExperiment.PublishStatus.IDLE,
+            is_paused=False,
+        )
+
+        response = self.client.post(
+            reverse("nimbus-ui-new-live-to-complete", kwargs={"slug": experiment.slug}),
+        )
+        self.assertEqual(response.status_code, 200)
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.status_next, NimbusExperiment.Status.COMPLETE)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.REVIEW)
+
+    def test_approve_end_enrollment_view(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=NimbusExperiment.Status.LIVE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+            is_paused=True,
+        )
+
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-approve-end-enrollment", kwargs={"slug": experiment.slug}
+            ),
+        )
+        self.assertEqual(response.status_code, 200)
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.status_next, NimbusExperiment.Status.LIVE)
+        self.assertEqual(
+            experiment.publish_status, NimbusExperiment.PublishStatus.APPROVED
+        )
+        self.assertTrue(experiment.is_paused)
+
+    def test_approve_end_experiment_view(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=NimbusExperiment.Status.COMPLETE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+            is_paused=True,
+        )
+
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-approve-end-experiment", kwargs={"slug": experiment.slug}
+            ),
+        )
+        self.assertEqual(response.status_code, 200)
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.status_next, NimbusExperiment.Status.COMPLETE)
+        self.assertEqual(
+            experiment.publish_status, NimbusExperiment.PublishStatus.APPROVED
+        )
+        self.assertTrue(experiment.is_paused)
+
+    def test_reject_end_enrollment_view(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=NimbusExperiment.Status.LIVE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+            is_paused=True,
+        )
+
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-cancel-end-enrollment",
+                kwargs={"slug": experiment.slug},
+            ),
+            data={
+                "changelog_message": "Enrollment should continue.",
+                "action_type": "end_enrollment",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.status_next, None)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.IDLE)
+        self.assertFalse(experiment.is_paused)
+
+        changelog = experiment.changes.latest("changed_on")
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertIn(
+            "rejected the review with reason: Enrollment should continue.",
+            changelog.message,
+        )
+
+    def test_cancel_end_enrollment_view(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=NimbusExperiment.Status.LIVE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+            is_paused=True,
+        )
+
+        cancel_msg = NimbusUIConstants.CancelRequestMessages.END_ENROLLMENT.value
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-cancel-end-enrollment",
+                kwargs={"slug": experiment.slug},
+            ),
+            data={
+                "cancel_message": cancel_msg,
+                "action_type": "end_enrollment",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.status_next, None)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.IDLE)
+        self.assertFalse(experiment.is_paused)
+
+        changelog = experiment.changes.latest("changed_on")
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertIn(cancel_msg, changelog.message)
+
+    def test_reject_end_experiment_view(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=NimbusExperiment.Status.COMPLETE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+            is_paused=True,
+        )
+
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-cancel-end-experiment",
+                kwargs={"slug": experiment.slug},
+            ),
+            data={
+                "changelog_message": "Experiment should continue.",
+                "action_type": "end_experiment",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.status_next, None)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.IDLE)
+        self.assertTrue(experiment.is_paused)
+
+        changelog = experiment.changes.latest("changed_on")
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertIn(
+            "rejected the review with reason: Experiment should continue.",
+            changelog.message,
+        )
+
+    def test_cancel_end_experiment_view(self):
+        experiment = NimbusExperimentFactory.create(
+            status=NimbusExperiment.Status.LIVE,
+            status_next=NimbusExperiment.Status.COMPLETE,
+            publish_status=NimbusExperiment.PublishStatus.REVIEW,
+            is_paused=True,
+        )
+
+        cancel_msg = NimbusUIConstants.CancelRequestMessages.END_EXPERIMENT.value
+        response = self.client.post(
+            reverse(
+                "nimbus-ui-new-cancel-end-experiment",
+                kwargs={"slug": experiment.slug},
+            ),
+            data={
+                "cancel_message": cancel_msg,
+                "action_type": "end_experiment",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        experiment.refresh_from_db()
+        self.assertEqual(experiment.status, NimbusExperiment.Status.LIVE)
+        self.assertEqual(experiment.status_next, None)
+        self.assertEqual(experiment.publish_status, NimbusExperiment.PublishStatus.IDLE)
+        self.assertTrue(experiment.is_paused)
+
+        changelog = experiment.changes.latest("changed_on")
+        self.assertEqual(changelog.changed_by, self.user)
+        self.assertIn(cancel_msg, changelog.message)
+
     def test_review_to_approve_view(self):
         experiment = NimbusExperimentFactory.create(
             status=NimbusExperiment.Status.DRAFT,

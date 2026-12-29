@@ -1,0 +1,12 @@
+<span class="d-inline-block w-100"
+      {% if experiment.publish_status != "Idle" %}data-bs-toggle="tooltip" data-bs-title="{{ NimbusUIConstants.ROLLOUT_REVIEW_PENDING_TOOLTIP }}"{% endif %}>
+  <button type="button"
+          id="{{ button_id }}"
+          class="btn {{ button_class }} btn-sm w-100 d-flex align-items-center justify-content-center gap-2 confirm-unsaved-changes{% if experiment.publish_status != "Idle" %} opacity-50{% else %} sidebar-action-button{% endif %}"
+          {% if experiment.publish_status != "Idle" %} disabled aria-disabled="true" {% else %} hx-post="{% url url_name experiment.slug %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-disabled-elt=".sidebar-action-button" {% endif %}>
+    {% include "new/common/sidebar/transition_spinner.html" %}
+
+    <i class="{{ icon }}"></i>
+    {{ label }}
+  </button>
+</span>

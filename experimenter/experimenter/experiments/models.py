@@ -1075,6 +1075,12 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
         return self.status == self.Status.LIVE and self.is_paused_published
 
     @property
+    def has_observed(self):
+        return self.is_complete and bool(
+            self.actual_enrollment_end_date or self.is_paused_published
+        )
+
+    @property
     def is_started(self):
         return self.status in (self.Status.LIVE, self.Status.COMPLETE)
 
@@ -1577,14 +1583,30 @@ class NimbusExperiment(NimbusConstants, TargetingConstants, FilterMixin, models.
 
     @property
     def experiment_review_controls(self):
-        if self.is_review and self.status_next == self.Status.LIVE:
-            return {
+        if self.publish_status != self.PublishStatus.REVIEW:
+            return None
+
+        transitions = {
+            (self.Status.DRAFT, self.Status.LIVE): {
                 "action_label": "Launch Experiment",
                 "approve_url": "nimbus-ui-new-review-to-approve",
                 "reject_url": "nimbus-ui-new-review-to-draft",
                 "approval_blocked_by_setup_issues": True,
-            }
-        return None
+            },
+            (self.Status.LIVE, self.Status.LIVE): {
+                "action_label": "Start Observation",
+                "approve_url": "nimbus-ui-new-approve-end-enrollment",
+                "reject_url": "nimbus-ui-new-cancel-end-enrollment",
+                "approval_blocked_by_setup_issues": False,
+            },
+            (self.Status.LIVE, self.Status.COMPLETE): {
+                "action_label": "End Experiment",
+                "approve_url": "nimbus-ui-new-approve-end-experiment",
+                "reject_url": "nimbus-ui-new-cancel-end-experiment",
+                "approval_blocked_by_setup_issues": False,
+            },
+        }
+        return transitions.get((self.status, self.status_next))
 
     @property
     def sidebar_review_controls(self):
