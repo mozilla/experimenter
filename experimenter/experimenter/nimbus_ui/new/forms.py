@@ -2003,6 +2003,50 @@ class PreviewToDraftRolloutForm(UpdateStatusForm):
         return experiment
 
 
+# Experiment Preview transitions
+
+
+class DraftToPreviewForm(UpdateStatusForm):
+    required_status = NimbusExperiment.Status.DRAFT
+    required_status_next = None
+    required_publish_status = NimbusExperiment.PublishStatus.IDLE
+    required_is_paused = False
+
+    status = NimbusExperiment.Status.PREVIEW
+    status_next = None
+    publish_status = NimbusExperiment.PublishStatus.IDLE
+
+    def get_changelog_message(self):
+        return f"{self.request.user} launched experiment to Preview"
+
+    @transaction.atomic
+    def save(self, commit=True):
+        experiment = super().save(commit=commit)
+        experiment.allocate_bucket_range()
+        nimbus_synchronize_preview_experiments_in_kinto.apply_async(countdown=5)
+        return experiment
+
+
+class PreviewToDraftForm(UpdateStatusForm):
+    required_status = NimbusExperiment.Status.PREVIEW
+    required_status_next = None
+    required_publish_status = NimbusExperiment.PublishStatus.IDLE
+    required_is_paused = False
+
+    status = NimbusExperiment.Status.DRAFT
+    status_next = None
+    publish_status = NimbusExperiment.PublishStatus.IDLE
+
+    def get_changelog_message(self):
+        return f"{self.request.user} moved the experiment back to Draft"
+
+    @transaction.atomic
+    def save(self, commit=True):
+        experiment = super().save(commit=commit)
+        nimbus_synchronize_preview_experiments_in_kinto.apply_async(countdown=5)
+        return experiment
+
+
 # Phase advance transitions
 
 
@@ -2589,6 +2633,23 @@ class RolloutPlanCreateForm(RolloutScheduleForm):
             phases=self.submitted_phases(),
         )
         return self.instance
+
+
+class ToggleArchiveForm(NimbusChangeLogFormMixin, forms.ModelForm):
+    class Meta:
+        model = NimbusExperiment
+        fields = []
+
+    @transaction.atomic
+    def save(self):
+        self.instance.is_archived = not self.instance.is_archived
+        super().save()
+        return self.instance
+
+    def get_changelog_message(self):
+        return (
+            f"{self.request.user} set the Is Archived Flag to {self.instance.is_archived}"
+        )
 
 
 class SubscribeForm(NimbusChangeLogFormMixin, forms.ModelForm):
