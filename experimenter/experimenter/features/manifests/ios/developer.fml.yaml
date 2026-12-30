@@ -311,6 +311,17 @@ features:
           Whether or not this feature is enabled
         type: Boolean
         default: true
+  homepage-web-widget-feature:
+    description: |
+      Controls the homepage web widget, a homepage section that renders  web widgets inside a native shell.
+    no-lint:
+    - MISSING_CONTACTS
+    variables:
+      enabled:
+        description: |
+          Whether or not the homepage web widget is shown.
+        type: Boolean
+        default: false
   hosted-summarizer-feature:
     description: |
       This feature enables the hosted summarizer feature.
@@ -1217,7 +1228,7 @@ features:
         description: |
           Whether to display the notification banner redesign. If false the previous design will be displayed.
         type: Boolean
-        default: false
+        default: true
       max-reminders-count:
         description: |
           Maximum number of ToU bottom sheet reminders that can be displayed
@@ -1227,7 +1238,7 @@ features:
         description: |
           The Unix timestamp in seconds when the notification banner should start appearing. 0 means the banner is not shown.
         type: Int
-        default: 1765929600000
+        default: 1797249600000
       status:
         description: |
           Enables the feature
@@ -1280,19 +1291,30 @@ features:
           Shows a toast when the proxy leak guard blocks content that would bypass the VPN.
         type: Boolean
         default: true
-      onboarding-sheet:
-        description: |
-          Shows the VPN onboarding sheet the first time a website is opened.
-        type: Boolean
-        default: true
       reconnect-at-launch:
         description: |
           Reconnects the VPN at launch if it was on when the app was closed, blocking browsing until it connects.
         type: Boolean
         default: true
+      reload-after-expired-pass:
+        description: |
+          Reloads the selected tab if it shows a VPN connection error after an expired proxy pass is rotated on resume.
+        type: Boolean
+        default: true
       status-pill:
         description: |
           Briefly shows the VPN status below the top bar when returning to the app.
+        type: Boolean
+        default: true
+  vpn-onboarding-feature:
+    description: |
+      Shows the VPN onboarding sheet the first time a website is opened.
+    no-lint:
+    - MISSING_CONTACTS
+    variables:
+      enabled:
+        description: |
+          Whether or not this feature is enabled
         type: Boolean
         default: true
   wallpaper-engagement-sheet-feature:
