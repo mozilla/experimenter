@@ -3320,6 +3320,26 @@ LAPSED_USER_WINDOWS_ONLY = NimbusTargetingConfig(
     application_choice_names=(Application.DESKTOP.name,),
 )
 
+LAPSED_USER_NO_URLBAR_SEARCH = NimbusTargetingConfig(
+    name="Lapsed users (no activity or address bar searches in the past 28 days)",
+    slug="lapsed_user_28_days_no_urlbar_search",
+    description=(
+        "Lapsed users (no browsing history in 28 days) who also haven't searched "
+        "from the address bar in 28 days, excluding profiles whose history can't "
+        "show activity"
+    ),
+    targeting=(
+        f"{LAPSED_USER.targeting} && {NO_URLBAR_SEARCH_28_DAYS}"
+        " && !('privacy.sanitize.sanitizeOnShutdown'|preferenceValue)"
+        " && !('browser.privatebrowsing.autostart'|preferenceValue)"
+        " && 'places.history.enabled'|preferenceValue"
+    ),
+    desktop_telemetry="",
+    sticky_required=True,
+    is_first_run_required=False,
+    application_choice_names=(Application.DESKTOP.name,),
+)
+
 RESURRECTED_USER_WINDOWS_PREVIOUS_SESSION_28_DAYS = NimbusTargetingConfig(
     name="Resurrected Windows users (previous session ended 28 or more days ago)",
     slug="resurrected_user_previous_session_28_days_windows",
