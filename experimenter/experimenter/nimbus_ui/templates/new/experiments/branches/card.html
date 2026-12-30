@@ -23,7 +23,8 @@
      hx-trigger="rolloutSaved from:body"
      hx-select="#rollout-branches-body"
      hx-swap="outerHTML"
-     hx-sync="closest .rollout-card:abort">
+     hx-sync="closest .rollout-card:abort"
+     hx-disinherit="*">
   {# Experiment settings #}
   {% with setting_id="warn-schema" label="Warn only on feature schema validation failure" value=experiment.warn_feature_schema %}
     {% partial setting_row %}
@@ -66,17 +67,24 @@
             {% include "new/common/validation_errors.html" with errors=errors.description %}
 
           </div>
-          <div class="small text-secondary text-nowrap">
-            Ratio:
-            <span class="text-body">
-              {% if experiment.equal_branch_ratio %}
-                Equal
-              {% else %}
-                {{ branch.ratio }}
-              {% endif %}
-            </span>
-            {% include "new/common/validation_errors.html" with errors=errors.ratio %}
+          <div class="d-flex flex-column align-items-end gap-2">
+            <button type="button"
+                    class="btn btn-outline-primary btn-sm text-nowrap"
+                    data-testid="promote-rollout"
+                    data-bs-toggle="modal"
+                    data-bs-target="#promoteToRolloutModal-{{ branch.slug }}">Promote to Rollout</button>
+            <div class="small text-secondary text-nowrap">
+              Ratio:
+              <span class="text-body">
+                {% if experiment.equal_branch_ratio %}
+                  Equal
+                {% else %}
+                  {{ branch.ratio }}
+                {% endif %}
+              </span>
+              {% include "new/common/validation_errors.html" with errors=errors.ratio %}
 
+            </div>
           </div>
         </div>
         {% for feature_value in branch.feature_values.all %}
@@ -93,6 +101,8 @@
         {% include "new/common/validation_errors.html" with errors=errors.screenshots|flatten_errors %}
 
       </div>
+      {% include "new/experiments/branches/promote_to_rollout_modal.html" %}
+
     </div>
   {% endfor %}
 </div>

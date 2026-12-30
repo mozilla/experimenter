@@ -57,6 +57,7 @@ from experimenter.nimbus_ui.new.forms import (
     LiveToEndEnrollmentForm,
     NimbusDeliveryCreateForm,
     NimbusDeliverySidebarCloneForm,
+    NimbusExperimentPromoteToRolloutForm,
     NimbusFirefoxLabsCreateForm,
     NimbusRolloutCreateForm,
     NimbusRolloutPromoteToExperimentForm,
@@ -134,6 +135,15 @@ class PromoteToExperimentFormMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["promote_to_experiment_form"] = NimbusRolloutPromoteToExperimentForm(
+            instance=self.object
+        )
+        return context
+
+
+class PromoteToRolloutFormMixin:
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["promote_to_rollout_form"] = NimbusExperimentPromoteToRolloutForm(
             instance=self.object
         )
         return context
@@ -548,6 +558,7 @@ class NimbusNewExperimentDetailView(
     PrefetchExperimentQuerysetMixin,
     ExperimentSetupProgressMixin,
     NimbusDeliveryViewMixin,
+    PromoteToRolloutFormMixin,
     CloneExperimentFormMixin,
     DetailView,
 ):
@@ -762,7 +773,7 @@ class NewRolloutScreenshotDeleteView(
     save_without_explicit_submit = True
 
 
-class NewBranchesUpdateView(CardMixin, NewCardUpdateView):
+class NewBranchesUpdateView(PromoteToRolloutFormMixin, CardMixin, NewCardUpdateView):
     form_class = ExperimentBranchesForm
     display_template = "new/experiments/branches/card.html"
     template_name = "new/experiments/branches/edit_form.html"
@@ -1242,6 +1253,10 @@ class NewPromoteToExperimentView(NewCloneView):
 
     def get_success_redirect_url(self):
         return super(NewCloneView, self).get_success_redirect_url()
+
+
+class NewPromoteToRolloutView(NewPromoteToExperimentView):
+    form_class = NimbusExperimentPromoteToRolloutForm
 
 
 class NewToggleArchiveView(
