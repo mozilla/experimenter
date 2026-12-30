@@ -399,6 +399,38 @@ class NimbusRolloutPromoteToExperimentForm(NimbusDeliverySidebarCloneForm):
         return experiment
 
 
+class NimbusExperimentPromoteToRolloutForm(
+    NimbusDeliverySidebarCloneForm, NimbusChangeLogFormMixin, forms.ModelForm
+):
+    owner = forms.ModelChoiceField(
+        User.objects.all(),
+        widget=forms.widgets.HiddenInput(),
+    )
+    name = forms.CharField(
+        required=True, widget=forms.TextInput(attrs={"class": "form-control"})
+    )
+    slug = forms.CharField(
+        required=False,
+        widget=forms.widgets.HiddenInput(),
+    )
+    branch_slug = forms.CharField(
+        widget=forms.HiddenInput(),
+        required=False,
+    )
+
+    class Meta:
+        model = NimbusExperiment
+        fields = ["owner", "name", "slug"]
+
+    @transaction.atomic
+    def save(self):
+        return self.instance.clone(
+            self.cleaned_data["name"],
+            self.cleaned_data["owner"],
+            self.cleaned_data["branch_slug"],
+        )
+
+
 class NimbusBranchFeatureValueForm(forms.ModelForm):
     value = forms.CharField(
         required=False,

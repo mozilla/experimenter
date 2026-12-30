@@ -246,6 +246,7 @@ class TestOldRolloutUIRedirectMixin(AuthTestCase):
         "nimbus-ui-new-unsubscribe",
         "nimbus-ui-new-clone",
         "nimbus-ui-new-promote-to-experiment",
+        "nimbus-ui-new-promote-to-rollout",
         "nimbus-ui-new-toggle-archive",
         "nimbus-ui-new-toggle-review-slack-notifications",
         "nimbus-ui-new-draft-to-review-rollout",
@@ -2251,6 +2252,7 @@ class TestNimbusNewExperimentDetailView(AuthTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "new/experiments/experiment_detail.html")
+        self.assertEqual(response.context["promote_to_rollout_form"].instance, experiment)
 
     def test_rollout_is_not_found(self):
         rollout = NimbusExperimentFactory.create_with_lifecycle(
@@ -5360,6 +5362,50 @@ class TestNewPromoteToExperimentView(AuthTestCase):
         self.assertTrue(response.context["form"].errors)
         self.assertEqual(response.context["experiment"], rollout)
         self.assertFalse(NimbusExperiment.objects.filter(is_rollout=False).exists())
+
+
+class TestNewPromoteToRolloutView(AuthTestCase):
+    def setUp(self):
+        super().setUp()
+        self.experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=NimbusExperiment.Application.DESKTOP,
+            firefox_min_version=NimbusExperiment.Version.FIREFOX_120,
+        )
+
+    def _promote_to_rollout(self, name="Promoted Rollout"):
+        return self.client.post(
+            reverse(
+                "nimbus-ui-new-promote-to-rollout",
+                kwargs={"slug": self.experiment.slug},
+            ),
+            {"name": name, "branch_slug": self.experiment.reference_branch.slug},
+            headers={"Hx-Request": "true"},
+        )
+
+    def test_post_clones_branch_to_rollout(self):
+        response = self._promote_to_rollout()
+
+        self.assertEqual(response.status_code, 200)
+        rollout = NimbusExperiment.objects.get(slug="promoted-rollout")
+        self.assertTrue(rollout.is_rollout)
+        self.assertEqual(rollout.application, NimbusExperiment.Application.DESKTOP)
+        self.assertEqual(rollout.owner, self.user)
+        self.assertEqual(
+            rollout.firefox_min_version, NimbusExperiment.Version.FIREFOX_120
+        )
+        self.assertEqual(
+            rollout.reference_branch.slug, self.experiment.reference_branch.slug
+        )
+        self.assertEqual(rollout.branches.count(), 1)
+
+    def test_form_invalid_renders_with_experiment_context(self):
+        response = self._promote_to_rollout(name="$.")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["experiment"], self.experiment)
+        self.assertTrue(response.context["form"].errors)
+        self.assertFalse(NimbusExperiment.objects.filter(is_rollout=True).exists())
 
 
 class TestNewToggleArchiveView(AuthTestCase):

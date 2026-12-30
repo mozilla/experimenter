@@ -1,0 +1,30 @@
+<div class="modal fade"
+     id="promoteToRolloutModal-{{ branch.slug }}"
+     tabindex="-1"
+     aria-labelledby="promoteToRolloutModalLabel-{{ branch.slug }}"
+     aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5"
+            id="promoteToRolloutModalLabel-{{ branch.slug }}">Promote {{ branch.name }} to Rollout</h1>
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Close"></button>
+      </div>
+      <div class="modal-body bg-body-tertiary">
+        <form id="promoteToRolloutForm-{{ branch.slug }}"
+              class="confirm-unsaved-changes"
+              hx-post="{% url 'nimbus-ui-new-promote-to-rollout' experiment.slug %}"
+              hx-vals='{"branch_slug": "{{ branch.slug }}"}'
+              hx-target="this">
+          {% with form_id_prefix="promote-"|add:branch.slug %}
+            {% include "new/common/clone_form.html" with form=promote_to_rollout_form branch_slug=branch.slug %}
+
+          {% endwith %}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
