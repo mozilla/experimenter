@@ -1,0 +1,5 @@
+{% extends "new/common/audience_overlap_warnings.html" %}
+
+{% block warnings %}
+  {% with warnings=experiment.audience_overlap_warnings %}{{ block.super }}{% endwith %}
+{% endblock warnings %}

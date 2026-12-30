@@ -84,6 +84,7 @@
                 Unenrollment {{ summary.unenrollment_rate|floatformat:1 }}%
               </span>
             {% endif %}
+            {% block branch_health_badges %}{% endblock %}
           </div>
           <table class="table align-middle mb-0">
             <thead>
@@ -92,6 +93,7 @@
                 <th class="text-secondary fw-normal text-end">Enrolled</th>
                 <th class="text-secondary fw-normal text-end">Unenrolled</th>
                 <th class="text-secondary fw-normal text-end">Top Unenroll Reason</th>
+                {% block branch_headers %}{% endblock %}
               </tr>
             </thead>
             <tbody>
@@ -100,17 +102,20 @@
                 <td class="text-end">{{ summary.total_enrollments }}</td>
                 <td class="text-end">{{ summary.total_unenrollments }}</td>
                 <td></td>
+                {% block branch_total_cells %}{% endblock %}
               </tr>
               {% for branch in summary.branches %}
-                <tr class="small text-body">
+                <tr class="small text-body {% block branch_row_class %}{% endblock %}">
                   <td>{{ branch.name }}</td>
                   <td class="text-end">{{ branch.enrollments }}</td>
                   <td class="text-end">{{ branch.unenrollments }}</td>
                   <td class="text-end">{{ branch.top_reason|default:"— Not Set" }}</td>
+                  {% block branch_cells %}{% endblock %}
                 </tr>
               {% empty %}
                 <tr>
-                  <td colspan="4" class="small text-secondary">No branch data available</td>
+                  <td colspan="{% block branch_column_count %}4{% endblock %}"
+                      class="small text-secondary">No branch data available</td>
                 </tr>
               {% endfor %}
             </tbody>
