@@ -690,7 +690,7 @@ class NewExperimentPlanUpdateView(CardMixin, NewCardUpdateView):
 class NewAudienceUpdateView(CardMixin, NewCardUpdateView):
     form_class = AudienceCardForm
     display_template = "new/rollouts/audience/card.html"
-    experiment_display_template = "new/common/cards/audience/card.html"
+    experiment_display_template = "new/experiments/audience/card.html"
     template_name = "new/common/cards/audience/edit_form.html"
 
     def render_valid_response(self):

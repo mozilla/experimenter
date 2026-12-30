@@ -1,0 +1,35 @@
+{% extends "new/common/cards/monitoring/card.html" %}
+
+{% load nimbus_extras %}
+
+{% block branch_health_badges %}
+  {% if summary.is_srm %}
+    <span class="badge rounded-pill fw-normal small text-warning-emphasis bg-warning-subtle d-inline-flex align-items-center gap-1"
+          data-bs-toggle="tooltip"
+          title="p-value {{ summary.srm_p_value|format_p_value }} (threshold: < {{ NimbusUIConstants.SRM_P_VALUE_THRESHOLD_DISPLAY }})">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      SRM Mismatch
+    </span>
+  {% else %}
+    <span class="badge rounded-pill fw-normal small text-success-emphasis bg-success-subtle d-inline-flex align-items-center gap-1">
+      <i class="fa-solid fa-circle-check"></i>
+      Branch Ratio Healthy
+    </span>
+  {% endif %}
+{% endblock branch_health_badges %}
+{% block branch_headers %}
+  <th class="text-secondary fw-normal text-end text-nowrap">Expected Ratio</th>
+  <th class="text-secondary fw-normal text-end text-nowrap">Actual Ratio</th>
+{% endblock branch_headers %}
+{% block branch_total_cells %}
+  <td></td>
+  <td></td>
+{% endblock branch_total_cells %}
+{% block branch_row_class %}
+  {% if summary.is_srm %}table-warning{% endif %}
+{% endblock branch_row_class %}
+{% block branch_cells %}
+  <td class="text-end">{{ branch.expected_ratio|floatformat:1 }}%</td>
+  <td class="text-end">{{ branch.actual_ratio|floatformat:1 }}%</td>
+{% endblock branch_cells %}
+{% block branch_column_count %}6{% endblock %}

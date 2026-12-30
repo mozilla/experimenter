@@ -1,0 +1,6 @@
+{% extends "new/common/cards/audience/card.html" %}
+
+{% block audience_oob_warnings %}
+  {% include "new/experiments/audience_overlap_warnings.html" with oob=True %}
+
+{% endblock %}

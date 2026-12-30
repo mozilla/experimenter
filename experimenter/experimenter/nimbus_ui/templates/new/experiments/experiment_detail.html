@@ -15,8 +15,16 @@
 {% block main_content %}
   {% devtools_integration experiment "rollout" %}
   <div id="ExperimentSummary" class="d-flex flex-column gap-4">
-    {% include "new/common/audience_overlap_warnings.html" %}
+    {% include "new/experiments/audience_overlap_warnings.html" %}
 
+    {% if experiment.monitoring_data %}
+      {% include "new/common/cards/detail_card.html" with card_id="monitoring" title=NimbusUIConstants.MONITORING_CARD_TITLE subtitle="Enrollment funnel and branch health" show_edit_btn=False body_template="new/experiments/monitoring/card.html" %}
+
+    {% endif %}
+    {% if experiment.is_draft or experiment.sizing_eligible_count is not None %}
+      {% include "new/common/cards/detail_card.html" with card_id="population_sizing" title=NimbusUIConstants.POPULATION_SIZING_CARD_TITLE subtitle="Estimated eligible clients" show_edit_btn=False body_template="new/common/cards/population_sizing/card.html" %}
+
+    {% endif %}
     {% if experiment.is_preview and experiment.is_desktop %}
       <div class="d-flex flex-column gap-2" id="experiment-preview-section">
         {% include "new/common/cards/detail_card.html" with card_id="preview" title="Preview links & testing details" subtitle="Branch experiences" show_edit_btn=False body_template="new/experiments/preview/card.html" %}
@@ -25,7 +33,7 @@
     {% endif %}
     {% include "new/common/cards/detail_card.html" with card_id="overview" title="Overview" show_edit_btn=experiment.is_draft body_template="new/experiments/overview/card.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="plan" title="Experiment plan" show_edit_btn=experiment.is_draft body_template="new/experiments/plan/card.html" %}
-    {% include "new/common/cards/detail_card.html" with card_id="audience" title="Audience" show_edit_btn=experiment.is_draft named_save=True body_template="new/common/cards/audience/card.html" %}
+    {% include "new/common/cards/detail_card.html" with card_id="audience" title="Audience" show_edit_btn=experiment.is_draft named_save=True body_template="new/experiments/audience/card.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="branches" title="Features & Branches" show_edit_btn=experiment.is_draft save_form_id="branches-form" named_save=True body_template="new/experiments/branches/card.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="analysis" title="Analysis" show_edit_btn=experiment.is_draft body_template="new/experiments/analysis/card.html" %}
     {% include "new/common/cards/detail_card.html" with card_id="signoff" title="Sign-Offs" show_edit_btn=True body_template="new/common/cards/signoff/card.html" %}
