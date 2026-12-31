@@ -1,3 +1,4 @@
+{% load nimbus_extras %}
 {% load widget_tweaks %}
 
 <div id="rollout-analysis-body">
@@ -54,5 +55,58 @@
 
       </div>
     </div>
+    {% if form.highwind_analysis %}
+      <div>
+        <div class="small text-body mb-2">
+          Guardrails
+          <span class="d-block text-secondary fw-normal">Analysed for every experiment on this application, so they cannot be turned off.</span>
+        </div>
+        <div class="rounded-3 border p-3">
+          {% for metric in form.guardrails %}
+            <div class="form-check">
+              <input class="form-check-input"
+                     type="checkbox"
+                     checked
+                     disabled
+                     id="guardrail-{{ metric.slug }}">
+              <label class="form-check-label" for="guardrail-{{ metric.slug }}">{{ metric.friendly_name }}</label>
+            </div>
+          {% empty %}
+            <p class="text-muted mb-0">This application declares no guardrails yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <label for="metric-search" class="small text-body mb-2">
+          Metrics
+          <span class="d-block text-secondary fw-normal">Everything this application can measure. Choosing an outcome above checks the metrics it covers.</span>
+        </label>
+        {{ form.outcome_metrics|json_script:"outcome-metrics" }}
+        <input type="search"
+               id="metric-search"
+               class="form-control mb-2"
+               placeholder="Search metrics"
+               autocomplete="off">
+        <div id="metric-list"
+             class="rounded-3 border p-3 overflow-auto"
+             style="max-height: 20rem">
+          {% for checkbox in form.metrics %}
+            <div class="form-check"
+                 data-metric-name="{{ checkbox.choice_label|lower }}">
+              {{ checkbox.tag }}
+              <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+              {% with outcomes=form.metric_outcomes|dict_get:checkbox.data.value %}
+                {% if outcomes %}<small class="text-muted ms-1">{{ outcomes|join:", " }}</small>{% endif %}
+              {% endwith %}
+            </div>
+          {% empty %}
+            <p class="text-muted mb-0">This application declares no metrics yet.</p>
+          {% endfor %}
+        </div>
+        {% for error in form.metrics.errors %}<div class="form-text text-danger">{{ error }}</div>{% endfor %}
+        {% include "new/common/validation_errors.html" with errors=validation_errors.metrics %}
+
+      </div>
+    {% endif %}
   </form>
 </div>

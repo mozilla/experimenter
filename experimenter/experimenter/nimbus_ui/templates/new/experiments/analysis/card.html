@@ -38,6 +38,23 @@
 
         </div>
       </div>
+      {% if highwind_analysis %}
+        <div class="col-12">
+          <div class="bg-body-tertiary rounded-3 px-3 py-2">
+            <div class="small text-secondary mb-1">Metrics</div>
+            <div id="rollout-analysis-metrics" class="text-body">
+              {% for name in metric_names %}
+                {{ name }}
+                {% if not forloop.last %},{% endif %}
+              {% empty %}
+                — Not Set
+              {% endfor %}
+            </div>
+            {% include "new/common/validation_errors.html" with errors=validation_errors.metrics %}
+
+          </div>
+        </div>
+      {% endif %}
     </div>
   </div>
 {% endblock %}

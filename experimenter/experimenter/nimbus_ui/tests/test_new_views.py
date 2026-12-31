@@ -40,6 +40,8 @@ from experimenter.experiments.tests.factories import (
     TagFactory,
 )
 from experimenter.kinto.tasks import nimbus_check_kinto_push_queue_by_collection
+from experimenter.metrics import NimbusMetrics
+from experimenter.metrics.tests import mock_nimbus_metrics
 from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.nimbus_ui.new.forms import (
     AnalysisCardForm,
@@ -2581,6 +2583,41 @@ class TestNewAnalysisUpdateView(NewViewTestMixin, AuthTestCase):
         experiment.refresh_from_db()
         self.assertEqual(experiment.outcomes, [outcome])
         self.assertEqual(experiment.segments, [segment])
+
+    @mock_nimbus_metrics
+    def test_post_updates_metrics_and_segments(self):
+        NimbusMetrics.clear_cache()
+        self.addCleanup(NimbusMetrics.clear_cache)
+        SiteFlag.objects.create(
+            name=SiteFlagNameChoices.HIGHWIND_ANALYSIS.name, value=True
+        )
+        application = NimbusExperiment.Application.DESKTOP
+        experiment = NimbusExperimentFactory.create_with_lifecycle(
+            NimbusExperimentFactory.Lifecycles.CREATED,
+            application=application,
+            is_rollout=False,
+            outcomes=[],
+            metrics=[],
+            segments=[],
+        )
+        segments = Segments.by_application(application)
+        segment1 = segments[0]
+        segment2 = segments[1]
+
+        response = self.client.post(
+            reverse(self.url_name, kwargs={"slug": experiment.slug}),
+            {
+                "outcomes": ["search"],
+                "metrics": ["uri_count"],
+                "segments": [segment1.slug, segment2.slug],
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        experiment = NimbusExperiment.objects.get(slug=experiment.slug)
+        self.assertEqual(experiment.outcomes, ["search"])
+        self.assertEqual(experiment.metrics, ["ad_clicks", "search_count", "uri_count"])
+        self.assertEqual(experiment.segments, [segment1.slug, segment2.slug])
 
 
 class TestNewExperimentPlanUpdateView(NewViewTestMixin, AuthTestCase):

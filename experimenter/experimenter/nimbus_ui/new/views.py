@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.views.generic import CreateView, DetailView
 from django.views.generic.edit import UpdateView
 
+from experimenter.base.models import SiteFlag, SiteFlagNameChoices
 from experimenter.experiments.api.v5.serializers import (
     NimbusReviewSerializer,
     NimbusRolloutReviewSerializer,
@@ -16,6 +17,7 @@ from experimenter.experiments.constants import (
     NimbusConstants,
 )
 from experimenter.experiments.models import NimbusExperiment, Tag
+from experimenter.metrics import NimbusMetrics
 from experimenter.nimbus_ui.constants import NimbusUIConstants
 from experimenter.nimbus_ui.filtersets import (
     TagSearchFilterSet,
@@ -263,7 +265,21 @@ def build_experiment_context(experiment):
         )
         for segment in experiment.segments
     ]
+
+    highwind_analysis = SiteFlag.objects.value(SiteFlagNameChoices.HIGHWIND_ANALYSIS)
+    metric_names = []
+    if highwind_analysis:
+        catalog = NimbusMetrics.by_application(experiment.application)
+        friendly_names = {metric.slug: metric.friendly_name for metric in catalog.metrics}
+        metric_names = sorted(
+            friendly_names.get(slug, slug)
+            for slug in experiment.metrics
+            if slug not in catalog.guardrails
+        )
+
     context = {
+        "highwind_analysis": highwind_analysis,
+        "metric_names": metric_names,
         "RISK_QUESTIONS": RISK_QUESTIONS,
         "EXTERNAL_URLS": EXTERNAL_URLS,
         "outcome_links": outcome_links,
