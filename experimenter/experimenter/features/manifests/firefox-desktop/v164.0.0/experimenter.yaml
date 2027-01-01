@@ -148,15 +148,6 @@ search:
         Feature gate for highlight to search, the actions menu shown when text
         is selected on a page. Does not affect the user's own settings for the
         menu or its individual actions.
-    highlightToSearchIgnoredSites:
-      type: string
-      setPref:
-        branch: default
-        pref: browser.highlightToSearch.ignoredSites
-      description: >-
-        Comma-separated sites where the highlight to search actions menu is not
-        shown, because the page has its own menu for selected text. A site also
-        matches its subdomains.
     highlightToSearchDetectPageMenus:
       type: boolean
       setPref:
@@ -697,6 +688,31 @@ urlbar:
       description: >-
         semantic similarity distance threshold (0.0 - 1.0)
         defaulted at 0.4.
+    semanticHistoryDistanceThresholdMax:
+      type: string
+      setPref:
+        branch: user
+        pref: browser.urlbar.suggest.semanticHistory.distanceThresholdMax
+      description: >-
+        Upper bound (0.0 - 2.0) of the semantic distance threshold, which
+        ramps up with the query length. The threshold is
+        `semanticHistoryDistanceThreshold` for a query of
+        `suggestSemanticHistoryMinLength` characters and grows by
+        `semanticHistoryDistanceThresholdPerChar` for each additional
+        character in the query, up to this value. When unset or lower than
+        the base threshold, the base threshold is used for any query length.
+    semanticHistoryDistanceThresholdPerChar:
+      type: string
+      setPref:
+        branch: user
+        pref: browser.urlbar.suggest.semanticHistory.distanceThresholdPerChar
+      description: >-
+        Amount added to the semantic distance threshold for each character in
+        the query beyond `suggestSemanticHistoryMinLength`, capped by
+        `semanticHistoryDistanceThresholdMax`. The domain and path of URLs
+        count, but their scheme, query and fragment don't, nor does extra
+        whitespace. Domain scoped searches do include the words from the URL
+        query and fragment. Defaulted at 0 (no ramp).
     semanticHistorySmartwindowDistanceThreshold:
       type: string
       setPref:
@@ -4035,12 +4051,6 @@ networkPrioritization:
       setPref:
         branch: default
         pref: "network.fetchpriority.adjustments.images.auto"
-    lowerTrackersPriority:
-      description: Whether to lower priority of resources on the tracking protection list
-      type: boolean
-      setPref:
-        branch: default
-        pref: "privacy.trackingprotection.lower_network_priority"
     enableHttpTailing:
       description: Whether certain requests, mainly trackers, are put to the "tail", behind other requests
       type: boolean
@@ -6079,6 +6089,24 @@ screenSharing:
       type: boolean
       fallbackPref: browser.screensharing-revamp.enabled
       description: Whether the revamped screen sharing UX is enabled.
+    windowCaptureWgc:
+      type: boolean
+      setPref:
+        branch: default
+        pref: media.webrtc.capture.window.allow-wgc
+      description: >-
+        Capture shared windows on Windows via Windows Graphics Capture, which
+        makes Windows draw a border around the shared window. Set together
+        with `enabled`.
+    screenCaptureWgc:
+      type: boolean
+      setPref:
+        branch: default
+        pref: media.webrtc.capture.screen.allow-wgc
+      description: >-
+        Capture shared screens on Windows via Windows Graphics Capture, which
+        makes Windows draw a border around the shared screen. Set together
+        with `enabled`.
 
 jpeg-xl:
   description: "JPEG-XL"
@@ -6231,6 +6259,13 @@ ipProtection:
         pref: browser.ipProtection.upgradeNotAvailable
       description: >-
         Hides Mozilla VPN promotions for users in regions where it is unavailable
+    promo:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.ipProtection.features.promo
+      description: >-
+        Enables the IP Protection promo.
 
 webApps:
   description: Enables or disables web apps.
@@ -6557,6 +6592,14 @@ smartWindow:
         Enables Smart Page creation entries in the page, tab, and tab group
         context menus. Existing Smart Window and AI Tab eligibility checks
         still apply.
+    smartFormFillEnableInClassic:
+      type: boolean
+      setPref:
+        branch: user
+        pref: browser.smartwindow.smartformfill.enableInClassic
+      description: >-
+        Offers Smart Form Fill in Classic Windows when true. Existing Smart
+        Form Fill eligibility checks still apply.
     authImpl:
       type: string
       enum:
@@ -6577,9 +6620,12 @@ smartWindow:
       enum:
         - fetch
         - tab
+        - modal
       description: >-
         How Smart Window obtains a guest token: "fetch" requests it in the
-        background, "tab" opens the guest verification page in a tab.
+        background, "tab" opens the guest verification page in a tab, "modal"
+        requests it in the background and shows the verification page in a
+        modal if Fastly asks for a challenge.
     smartbarIntent:
       type: string
       fallbackPref: browser.smartwindow.smartbar.intent
@@ -6592,6 +6638,161 @@ smartWindow:
         intent classifier. The urlbar Ask suggestion still appears when pinned
         to search. While pinned, detected_intent telemetry reports the pinned
         value rather than the classifier's for non-navigate requests.
+
+smartActionsToolbar:
+  description: >-
+    The Smart Window suggestions toolbar (Page Suggestions), which shows
+    actions for the current page below the toolbars. Leaves out the prefs
+    users can change from its menus and Settings outside the experimental
+    items, since changing a pref Nimbus set would unenroll them.
+  owner: edilee@mozilla.com
+  hasExposure: true
+  exposureDescription: >-
+    Recorded the first time in a session that the toolbar updates for a Smart
+    Window, whether or not it's enabled to show there.
+  variables:
+    actionCount:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.actionCount
+      description: >-
+        How many buttons the toolbar shows in all.
+    autoSuggest:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.autoSuggest
+      description: >-
+        Asks the model for a page's suggestions on its own, rather than only
+        when the user clicks the button asking for them.
+    blockedActions:
+      type: string
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.blockedActions
+      description: >-
+        Comma-separated action types to turn off, from the model and found on
+        the device, and leave out of Customize Suggestions: chat, search,
+        jump, watch, smart_page, group, back_to_results or resume.
+    blockedKinds:
+      type: string
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.blockedKinds
+      description: >-
+        Comma-separated page kinds whose actions found on the device to turn
+        off, like recipe, product or event.
+    continueChat:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.continueChat
+      description: >-
+        Continues the sidebar's chat when a chat suggestion is clicked, rather
+        than starting a new one.
+    enabled:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.enabled
+      description: >-
+        Shows the toolbar in Smart Windows, after the user's consent.
+    localActions:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.localActions
+      description: >-
+        Shows actions found on the device from what the page declares, like
+        watching an event or picking up a journey.
+    maxLabelLength:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.maxLabelLength
+      description: >-
+        How many characters of a suggestion from the model to keep, as its
+        label and as what a chat or search sends.
+    metadataListLength:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.metadataListLength
+      description: >-
+        How many items of each list the page declares the prompt includes.
+    metadataTextLength:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.metadataTextLength
+      description: >-
+        How many characters of each text the page declares the prompt
+        includes.
+    modelTypes:
+      type: string
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.modelTypes
+      description: >-
+        Comma-separated action types the model can suggest without the
+        experimental items: chat, search, jump, watch or smart_page.
+    moveChatsToSidebar:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.moveChatsToSidebar
+      description: >-
+        Moves the toolbar's chat suggestions to the open sidebar's starters.
+    openSearchInTab:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.openSearchInTab
+      description: >-
+        Opens a search suggestion in a new tab without a modifier key.
+    pageInfoRetries:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.pageInfoRetries
+      description: >-
+        How many times to read what a loading page declares before giving up.
+    pageInfoWaitMs:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.pageInfoWaitMs
+      description: >-
+        How long to wait between reads of what a loading page declares.
+    refreshDelayMs:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.refreshDelayMs
+      description: >-
+        How long a new page stays before the toolbar asks about it on its own.
+    sidebarMenu:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.sidebarMenu
+      description: >-
+        Offers where page suggestions show in the sidebar's menu.
+    skipPlaceholders:
+      type: string
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.skipPlaceholders
+      description: >-
+        Comma-separated prompt placeholders to leave empty, like page_text.
+    suggestionCache:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.suggestionCache
+      description: >-
+        How many pages each window keeps suggestions for.
 
 smartWindowAgentWatch:
   description: >-
